@@ -16,18 +16,11 @@ const SmoothScroller = () => {
     const { isTablet } = useWindowSize();
     const pathname = usePathname();
 
-    const raf = useCallback((time: number) => {
-        if (lenisRef.current) {
-            lenisRef.current.raf(time);
-        }
-        rafRef.current = requestAnimationFrame(raf);
-    }, []);
-
     const initializeLenis = useCallback(() => {
         if (lenisRef.current) return;
 
         lenisRef.current = new Lenis({
-            duration: isTablet ? 2.5 : 2.5,
+            duration: 1.2,
             easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
             wheelMultiplier: isTablet ? 0.8 : 1,
             touchMultiplier: isTablet ? 1 : 1.2,
@@ -40,8 +33,8 @@ const SmoothScroller = () => {
             (window as WindowWithLenis).lenis = lenisRef.current;
         }
 
-        rafRef.current = requestAnimationFrame(raf);
-    }, [isTablet, raf]);
+        lenisRef.current.raf(Date.now());
+    }, [isTablet]);
 
     const destroyLenis = useCallback(() => {
         if (rafRef.current) {
