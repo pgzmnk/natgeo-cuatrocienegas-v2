@@ -106,7 +106,9 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       const absDistance = Math.abs(distance);
       const t = Math.max(0, 1 - absDistance);
 
-      const opacity = absDistance < 0.5 ? 1 : t > 0 ? 0.5 + t * 0.5 : 0.3;
+      // Clean opacity calculation - only for indicators, not slides
+      const opacity = index === Math.round(progress) ? 1 :
+                     absDistance <= 1 ? 0.7 : 0.4;
       const scale = 0.5 + t * 0.5 * (distance < 0 ? 0.96 : 1);
       const y = isMobile ? 0 : absDistance * 3;
       const weight = 400 + t * 300;
@@ -148,6 +150,9 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
     if (!container || !inner || !slidesContainer || !line || !lineContainer) return;
 
+    // Force refresh on navigation
+    ScrollTrigger.refresh(true);
+
     const slidesCount = timeline.length;
 
     const updateVisuals = (slideIndex: number) => {
@@ -176,10 +181,14 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
     const initializeComponent = () => {
       gsap.set(container, { visibility: 'hidden' });
-      gsap.set(slidesContainer, { x: 0 });
+      gsap.set(slidesContainer, { x: 0, opacity: 1 });
       gsap.set(inner, { opacity: 0 });
       gsap.set([lineContainer, mobileIndicatorItems, desktopIndicator].filter(Boolean), { opacity: 0 });
       gsap.set(line, { scaleX: 0 });
+
+      // Ensure all slides are at full opacity
+      const slides = slidesContainer.querySelectorAll('[data-slide]');
+      gsap.set(slides, { opacity: 1 });
 
       currentSlideRef.current = 0;
       isAnimatingRef.current = false;
@@ -196,12 +205,14 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       isAnimatingRef.current = true;
       currentSlideRef.current = targetIndex;
 
+      // Update visuals once for the target
+      updateVisuals(targetIndex);
+
       gsap.to(slidesContainer, {
         x: -targetIndex * window.innerWidth,
         duration: immediate ? 0.3 : ANIMATION_CONFIG.SLIDE_DURATION,
         ease: ANIMATION_CONFIG.EASE,
         overwrite: true,
-        onUpdate: () => updateVisuals(currentSlideRef.current),
         onComplete: () => {
           isAnimatingRef.current = false;
         }
@@ -274,8 +285,6 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
         hideContent();
       }
     });
-
-    const canInteract = () => st.isActive && isVisible && !isAnimatingRef.current;
 
     const exitBoundary = (direction: number) => {
       if (isAnimatingRef.current) return;
@@ -508,7 +517,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
             );
 
             return (
-              <div key={index} className="relative w-screen h-full flex items-end justify-start px-4 sm:px-6 md:px-8 lg:px-16 pb-12 lg:pb-16" data-slide={index}>
+              <div key={index} className="relative w-screen h-full flex items-end justify-start px-4 sm:px-6 md:px-8 lg:px-16 pb-12 lg:pb-16 opacity-100" data-slide={index} style={{ opacity: 1 }}>
                 {hasLink && linkUrl ? (
                   <TransitionLink
                     href={linkUrl}

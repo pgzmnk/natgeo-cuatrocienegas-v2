@@ -7,6 +7,8 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import { useGSAP } from "@gsap/react";
+import { createSplitTextWithMask, cleanupSplitText } from '@/utils/splitTextUtils';
+import type { SplitTextInstance } from '@/utils/splitTextUtils';
 import { Icon } from '@iconify/react';
 import { getSequenceStrings } from '@/utils/sequenceLocalization';
 import type { SimpleLocale } from '@/i18n';
@@ -23,10 +25,6 @@ declare global {
   }
 }
 
-interface SplitTextInstance {
-  lines: HTMLElement[];
-  revert: () => void;
-}
 
 export type SequenceProps = SliceComponentProps<Content.SequenceSlice>;
 
@@ -198,6 +196,10 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     const container = containerRef.current;
     const inner = innerRef.current;
     const state = animState.current;
+
+    // Force refresh on navigation
+    ScrollTrigger.refresh(true);
+
     const textElements = Array.from(inner.querySelectorAll<HTMLDivElement>('.text-section-item')).sort((a, b) =>
       parseInt(a.getAttribute('data-section-index') || '0') - parseInt(b.getAttribute('data-section-index') || '0')
     );
@@ -216,22 +218,20 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     textElements.forEach((el, index) => {
       gsap.set(el, { autoAlpha: 0, visibility: 'hidden', zIndex: 0 });
 
+      // Clean existing state
+      el.querySelectorAll('.split-line-mask').forEach(mask => mask.remove());
+
       const textContent = el.querySelectorAll('h1, h2, h3, h4, h5, h6, p');
       const allLines: HTMLElement[] = [];
 
       textContent.forEach(textEl => {
-        const split = new SplitText(textEl, {
-          type: 'lines',
-          mask: 'lines',
-          linesClass: 'line++'
-        }) as unknown as SplitTextInstance;
-
+        const split = createSplitTextWithMask(textEl as HTMLElement);
         splitInstances.push(split);
         allLines.push(...split.lines);
       });
 
       textLines[index] = allLines;
-      gsap.set(allLines, { y: '100%', willChange: 'transform' });
+      gsap.set(allLines, { yPercent: 110, willChange: 'transform' });
     });
 
     imageElements.forEach(el => gsap.set(el, { opacity: 0 }));
@@ -325,7 +325,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
 
             if (prevEl && prevLines?.length) {
               tl.to(prevLines, {
-                y: exitY,
+                yPercent: exitY === '-100%' ? -110 : 110,
                 duration: 0.6,
                 ease: "power2.in",
                 stagger: 0.04
@@ -355,9 +355,9 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
                 duration: 0.3
               }, 0.6)
               .fromTo(newLines,
-                { y: '100%' },
+                { yPercent: 110 },
                 {
-                  y: '0%',
+                  yPercent: 0,
                   duration: 0.8,
                   stagger: 0.08,
                   ease: 'power2.out'
@@ -446,7 +446,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
             textElements.forEach((el, i) => {
               gsap.set(el, { opacity: 0, visibility: 'hidden', zIndex: 0 });
               if (textLines[i]) {
-                gsap.set(textLines[i], { y: '100%' });
+                gsap.set(textLines[i], { yPercent: 110 });
               }
             });
 
@@ -475,7 +475,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
             textElements.forEach((el, i) => {
               gsap.set(el, { opacity: 0, visibility: 'hidden', zIndex: 0 });
               if (textLines[i]) {
-                gsap.set(textLines[i], { y: '100%' });
+                gsap.set(textLines[i], { yPercent: 110 });
               }
             });
 
@@ -505,7 +505,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
 
         return () => {
           window.removeEventListener('wheel', handleWheel);
-          splitInstances.forEach(split => split.revert());
+          cleanupSplitText(container, splitInstances);
         };
       } else {
         const scrollDistance = 300;
