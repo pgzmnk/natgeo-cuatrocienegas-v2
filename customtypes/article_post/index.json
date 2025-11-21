@@ -1,0 +1,206 @@
+{
+  "id": "article_post",
+  "json": {
+    "Main": {
+      "uid": {
+        "type": "UID",
+        "config": {
+          "label": "UID"
+        }
+      },
+      "gps_coordinates": {
+        "type": "GeoPoint",
+        "config": {
+          "label": "GPS Coordinates (lat, lon)"
+        }
+      },
+      "article_main_image": {
+        "type": "Image",
+        "config": {
+          "label": "Article Main Image",
+          "constraint": {},
+          "thumbnails": []
+        }
+      },
+      "article_title": {
+        "type": "StructuredText",
+        "config": {
+          "label": "Article Title",
+          "placeholder": "",
+          "allowTargetBlank": false,
+          "multi": "heading1,heading2,heading3,heading4,heading5,heading6,preformatted,paragraph,rtl,strong,em"
+        }
+      },
+      "photograph_by": {
+        "type": "Text",
+        "config": {
+          "label": "Photograph by",
+          "placeholder": ""
+        }
+      },
+      "words_by": {
+        "type": "Text",
+        "config": {
+          "label": "Words By",
+          "placeholder": ""
+        }
+      },
+      "bottom_subtitle": {
+        "type": "Text",
+        "config": {
+          "label": "Bottom Subtitle",
+          "placeholder": ""
+        }
+      },
+      "as_told_by": {
+        "type": "Text",
+        "config": {
+          "label": "As told by",
+          "placeholder": ""
+        }
+      },
+      "enabled": {
+        "type": "Boolean",
+        "config": {
+          "label": "Enabled",
+          "placeholder_false": "false",
+          "placeholder_true": "true",
+          "default_value": false
+        }
+      },
+      "name": {
+        "type": "Text",
+        "config": {
+          "label": "Name",
+          "placeholder": ""
+        }
+      },
+      "description": {
+        "type": "Text",
+        "config": {
+          "label": "Description",
+          "placeholder": ""
+        }
+      },
+      "article_main_background_color": {
+        "type": "Color",
+        "config": {
+          "label": "Article Main Background Color",
+          "placeholder": "Please Enter Article Main Background Color"
+        }
+      },
+      "article_main_color": {
+        "type": "Color",
+        "config": {
+          "label": "Article Main Color",
+          "placeholder": ""
+        }
+      },
+      "article_header_font_color": {
+        "type": "Color",
+        "config": {
+          "label": "Article Header Font Color",
+          "placeholder": ""
+        }
+      },
+      "idx": {
+        "type": "Number",
+        "config": {
+          "label": "idx",
+          "placeholder": ""
+        }
+      },
+      "publication_date": {
+        "type": "Date",
+        "config": {
+          "label": "Publication Date",
+          "placeholder": ""
+        }
+      },
+      "slices": {
+        "type": "Slices",
+        "fieldset": "Slice Zone",
+        "config": {
+          "choices": {
+            "scrolly_three": {
+              "type": "SharedSlice"
+            },
+            "iframe": {
+              "type": "SharedSlice"
+            },
+            "three_js3_d_tiles": {
+              "type": "SharedSlice"
+            },
+            "gallery_carousel": {
+              "type": "SharedSlice"
+            },
+            "article_grid_block": {
+              "type": "SharedSlice"
+            },
+            "media_scale": {
+              "type": "SharedSlice"
+            },
+            "article_header_block": {
+              "type": "SharedSlice"
+            },
+            "article_hero": {
+              "type": "SharedSlice"
+            },
+            "sequence": {
+              "type": "SharedSlice"
+            },
+            "hero": {
+              "type": "SharedSlice"
+            },
+            "scale_video": {
+              "type": "SharedSlice"
+            },
+            "horizontal_scroll": {
+              "type": "SharedSlice"
+            },
+            "block_sequence": {
+              "type": "SharedSlice"
+            },
+            "before_after": {
+              "type": "SharedSlice"
+            },
+            "gallery_air_table": {
+              "type": "SharedSlice"
+            }
+          }
+        }
+      }
+    },
+    "SEO & Metadata": {
+      "meta_title": {
+        "config": {
+          "label": "Meta Title",
+          "placeholder": "A title of the page used for social media and search engines"
+        },
+        "type": "Text"
+      },
+      "meta_description": {
+        "config": {
+          "label": "Meta Description",
+          "placeholder": "A brief summary of the page"
+        },
+        "type": "Text"
+      },
+      "meta_image": {
+        "config": {
+          "constraint": {
+            "height": 1260,
+            "width": 2400
+          },
+          "label": "Meta Image",
+          "thumbnails": []
+        },
+        "type": "Image"
+      }
+    }
+  },
+  "label": "Article Post",
+  "repeatable": true,
+  "status": true,
+  "format": "page"
+}

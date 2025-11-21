@@ -1,0 +1,104 @@
+{
+  "id": "media_scale",
+  "type": "SharedSlice",
+  "name": "MediaScale",
+  "description": "MediaScale",
+  "variations": [
+    {
+      "id": "default",
+      "name": "Media (Image/Video)",
+      "docURL": "...",
+      "version": "initial",
+      "description": "Display an image or video from Prismic media library",
+      "imageUrl": "",
+      "primary": {
+        "media": {
+          "type": "Link",
+          "config": {
+            "label": "Media (Image or Video)",
+            "placeholder": "Select an image or video file",
+            "select": "media",
+            "allowText": true,
+            "variants": [
+              "Image",
+              "Video"
+            ]
+          }
+        },
+        "center_phrase": {
+          "type": "StructuredText",
+          "config": {
+            "label": "Center Phrase",
+            "placeholder": "Add a centered phrase or heading that appears on top of the media",
+            "allowTargetBlank": true,
+            "single": "paragraph,heading1,heading2,heading3,heading4,heading5,heading6,strong,em",
+            "labels": [
+              "quote",
+              "highlight"
+            ]
+          }
+        },
+        "media_title": {
+          "type": "Text",
+          "config": {
+            "label": "Media Title",
+            "placeholder": "e.g. The Crystal Waters of Cuatrocienegas"
+          }
+        },
+        "media_subtitle": {
+          "type": "Text",
+          "config": {
+            "label": "Media Subtitle",
+            "placeholder": "e.g. A unique desert ecosystem"
+          }
+        }
+      },
+      "items": {}
+    },
+    {
+      "id": "embed",
+      "name": "Embed (YouTube/Vimeo)",
+      "docURL": "...",
+      "version": "initial",
+      "description": "Embed a YouTube or Vimeo video via URL",
+      "imageUrl": "",
+      "primary": {
+        "embed_url": {
+          "type": "Text",
+          "config": {
+            "label": "Embed URL",
+            "placeholder": "e.g. https://www.youtube.com/watch?v=VIDEO_ID or https://vimeo.com/VIDEO_ID"
+          }
+        },
+        "center_phrase": {
+          "type": "StructuredText",
+          "config": {
+            "label": "Center Phrase",
+            "placeholder": "Add a centered phrase or heading that appears on top of the media",
+            "allowTargetBlank": true,
+            "single": "paragraph,heading1,heading2,heading3,heading4,heading5,heading6,strong,em",
+            "labels": [
+              "quote",
+              "highlight"
+            ]
+          }
+        },
+        "media_title": {
+          "type": "Text",
+          "config": {
+            "label": "Media Title",
+            "placeholder": "e.g. The Crystal Waters of Cuatrocienegas"
+          }
+        },
+        "media_subtitle": {
+          "type": "Text",
+          "config": {
+            "label": "Media Subtitle",
+            "placeholder": "e.g. A unique desert ecosystem"
+          }
+        }
+      },
+      "items": {}
+    }
+  ]
+}

@@ -1,0 +1,1620 @@
+{
+    "sheetsById": {
+        "Demo Sheet": {
+            "staticOverrides": {
+                "byObject": {
+                    "Camera": {
+                        "scale": {
+                            "x": 1,
+                            "y": 1,
+                            "z": 1
+                        },
+                        "rotation": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0.454708474895295
+                        },
+                        "position": {
+                            "x": -52.56556112116173,
+                            "y": -713.2267800140469,
+                            "z": -169.81033310627782
+                        },
+                        "far": 2000,
+                        "fov": 75,
+                        "near": 1
+                    }
+                }
+            },
+            "sequence": {
+                "subUnitsPerUnit": 30,
+                "length": 10,
+                "type": "PositionalSequence",
+                "tracksByObject": {
+                    "Camera": {
+                        "trackData": {
+                            "apUZh8NOWM": {
+                                "type": "BasicKeyframedTrack",
+                                "__debugName": "Camera:[\"position\",\"x\"]",
+                                "keyframes": [
+                                    {
+                                        "id": "D8zt3jjTnV",
+                                        "position": 0,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -180
+                                    },
+                                    {
+                                        "id": "faX5diefh5",
+                                        "position": 3,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 140
+                                    },
+                                    {
+                                        "id": "eGlB2CdAzr",
+                                        "position": 6,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 0.4
+                                    }
+                                ]
+                            },
+                            "2SRT3-sEHO": {
+                                "type": "BasicKeyframedTrack",
+                                "__debugName": "Camera:[\"position\",\"y\"]",
+                                "keyframes": [
+                                    {
+                                        "id": "qsoDrD_HvN",
+                                        "position": 0,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -500
+                                    },
+                                    {
+                                        "id": "cVwkJWvSU_",
+                                        "position": 3,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -700.3499999999998
+                                    },
+                                    {
+                                        "id": "N2XDfUJbPB",
+                                        "position": 6,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -770
+                                    }
+                                ]
+                            },
+                            "zqAcP8Y8Jh": {
+                                "type": "BasicKeyframedTrack",
+                                "__debugName": "Camera:[\"position\",\"z\"]",
+                                "keyframes": [
+                                    {
+                                        "id": "2iR2YfJXom",
+                                        "position": 0,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -490
+                                    },
+                                    {
+                                        "id": "dxE7ON2Trv",
+                                        "position": 3,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -490
+                                    },
+                                    {
+                                        "id": "i4ePSOehxK",
+                                        "position": 6,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -55
+                                    }
+                                ]
+                            },
+                            "Vt8vmZDV3B": {
+                                "type": "BasicKeyframedTrack",
+                                "__debugName": "Camera:[\"rotation\",\"x\"]",
+                                "keyframes": [
+                                    {
+                                        "id": "ZJaa8gpNiz",
+                                        "position": 0,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1.1400000000000006
+                                    },
+                                    {
+                                        "id": "gVNUU1AH_T",
+                                        "position": 3,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 0.7000000000000002
+                                    },
+                                    {
+                                        "id": "gueNZJ-H2E",
+                                        "position": 6,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -0.5300000000000008
+                                    }
+                                ]
+                            },
+                            "DqEJTmyApb": {
+                                "type": "BasicKeyframedTrack",
+                                "__debugName": "Camera:[\"rotation\",\"y\"]",
+                                "keyframes": [
+                                    {
+                                        "id": "Fg-r3DoqNn",
+                                        "position": 0,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -15.249999999999995
+                                    },
+                                    {
+                                        "id": "Z8pxkgiH51",
+                                        "position": 3,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -15.799999999999983
+                                    },
+                                    {
+                                        "id": "bLTCkZ2w4a",
+                                        "position": 6,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -18.420000000000268
+                                    }
+                                ]
+                            },
+                            "6oGeF41ls8": {
+                                "type": "BasicKeyframedTrack",
+                                "__debugName": "Camera:[\"rotation\",\"z\"]",
+                                "keyframes": [
+                                    {
+                                        "id": "vw1lI5LlXB",
+                                        "position": 0,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 0
+                                    },
+                                    {
+                                        "id": "93ywwb_oyX",
+                                        "position": 3,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -0.6900000000000004
+                                    },
+                                    {
+                                        "id": "gi3tbC9pXE",
+                                        "position": 6,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 0.3700000000000002
+                                    }
+                                ]
+                            },
+                            "_c4QUmMZ7u": {
+                                "type": "BasicKeyframedTrack",
+                                "__debugName": "Camera:[\"scale\",\"x\"]",
+                                "keyframes": [
+                                    {
+                                        "id": "0WrRAoIrvT",
+                                        "position": 0,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    },
+                                    {
+                                        "id": "BM3CfLlWUe",
+                                        "position": 3,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    },
+                                    {
+                                        "id": "sUEniSo1Jx",
+                                        "position": 6,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    }
+                                ]
+                            },
+                            "8REckdB8QH": {
+                                "type": "BasicKeyframedTrack",
+                                "__debugName": "Camera:[\"scale\",\"y\"]",
+                                "keyframes": [
+                                    {
+                                        "id": "XFVofXf509",
+                                        "position": 0,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    },
+                                    {
+                                        "id": "K_bBTPySS6",
+                                        "position": 3,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    },
+                                    {
+                                        "id": "IGSU5kWdEc",
+                                        "position": 6,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    }
+                                ]
+                            },
+                            "EiO41UAOek": {
+                                "type": "BasicKeyframedTrack",
+                                "__debugName": "Camera:[\"scale\",\"z\"]",
+                                "keyframes": [
+                                    {
+                                        "id": "dFE0jAALwU",
+                                        "position": 0,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    },
+                                    {
+                                        "id": "KsEGWeCopw",
+                                        "position": 3,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    },
+                                    {
+                                        "id": "NV1USa3Y_C",
+                                        "position": 6,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    }
+                                ]
+                            },
+                            "mI__eT-NzL": {
+                                "type": "BasicKeyframedTrack",
+                                "__debugName": "Camera:[\"near\"]",
+                                "keyframes": [
+                                    {
+                                        "id": "ze6F3MPFXK",
+                                        "position": 0,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    },
+                                    {
+                                        "id": "EZj4ARSeXD",
+                                        "position": 3,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    },
+                                    {
+                                        "id": "wX9F8dAgpn",
+                                        "position": 6,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    }
+                                ]
+                            },
+                            "eAYIaU750C": {
+                                "type": "BasicKeyframedTrack",
+                                "__debugName": "Camera:[\"far\"]",
+                                "keyframes": [
+                                    {
+                                        "id": "9h7J0p-2Ne",
+                                        "position": 0,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 2000
+                                    },
+                                    {
+                                        "id": "dSh1hmcW68",
+                                        "position": 3,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 2000
+                                    },
+                                    {
+                                        "id": "FN9O2LHb_v",
+                                        "position": 6,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 2000
+                                    }
+                                ]
+                            },
+                            "N12kdlh5MT": {
+                                "type": "BasicKeyframedTrack",
+                                "__debugName": "Camera:[\"fov\"]",
+                                "keyframes": [
+                                    {
+                                        "id": "fPqBjWhVmS",
+                                        "position": 0,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 75
+                                    },
+                                    {
+                                        "id": "AVGrwdGgiD",
+                                        "position": 3,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 75
+                                    },
+                                    {
+                                        "id": "u1hUAhKPOV",
+                                        "position": 6,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 75
+                                    }
+                                ]
+                            },
+                            "xNGIYx1xXa": {
+                                "type": "BasicKeyframedTrack",
+                                "__debugName": "Camera:[\"zoom\"]",
+                                "keyframes": [
+                                    {
+                                        "id": "XZJplXAYd5",
+                                        "position": 0,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    },
+                                    {
+                                        "id": "vKVSOBz95D",
+                                        "position": 3,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    },
+                                    {
+                                        "id": "s2_-Mi4jlN",
+                                        "position": 6,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    }
+                                ]
+                            }
+                        },
+                        "trackIdByPropPath": {
+                            "[\"position\",\"x\"]": "apUZh8NOWM",
+                            "[\"position\",\"y\"]": "2SRT3-sEHO",
+                            "[\"position\",\"z\"]": "zqAcP8Y8Jh",
+                            "[\"rotation\",\"x\"]": "Vt8vmZDV3B",
+                            "[\"rotation\",\"y\"]": "DqEJTmyApb",
+                            "[\"rotation\",\"z\"]": "6oGeF41ls8",
+                            "[\"scale\",\"x\"]": "_c4QUmMZ7u",
+                            "[\"scale\",\"y\"]": "8REckdB8QH",
+                            "[\"scale\",\"z\"]": "EiO41UAOek",
+                            "[\"near\"]": "mI__eT-NzL",
+                            "[\"far\"]": "eAYIaU750C",
+                            "[\"fov\"]": "N12kdlh5MT",
+                            "[\"zoom\"]": "xNGIYx1xXa"
+                        }
+                    }
+                }
+            }
+        },
+        "La Becerra Sheet": {
+            "staticOverrides": {
+                "byObject": {
+                    "Camera": {
+                        "position": {
+                            "x": -52.56556112116173,
+                            "y": -713.2267800140469,
+                            "z": -169.81033310627782
+                        }
+                    }
+                }
+            },
+            "sequence": {
+                "subUnitsPerUnit": 30,
+                "length": 10,
+                "type": "PositionalSequence",
+                "tracksByObject": {
+                    "Camera": {
+                        "trackData": {
+                            "AItdHQXzCI": {
+                                "type": "BasicKeyframedTrack",
+                                "__debugName": "Camera:[\"position\",\"x\"]",
+                                "keyframes": [
+                                    {
+                                        "id": "fpqjPGv9pe",
+                                        "position": 0,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -100
+                                    },
+                                    {
+                                        "id": "FQsLSkbI9U",
+                                        "position": 2,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -30
+                                    },
+                                    {
+                                        "id": "BL6hj-F_HO",
+                                        "position": 4,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -141
+                                    },
+                                    {
+                                        "id": "UR6G9aammj",
+                                        "position": 6,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -234.67
+                                    },
+                                    {
+                                        "id": "L18DX0NxXm",
+                                        "position": 10.033,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -234
+                                    }
+                                ]
+                            },
+                            "lq6j3_7mSM": {
+                                "type": "BasicKeyframedTrack",
+                                "__debugName": "Camera:[\"position\",\"y\"]",
+                                "keyframes": [
+                                    {
+                                        "id": "9xCBSImhpA",
+                                        "position": 0,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 245
+                                    },
+                                    {
+                                        "id": "ZNZYLz1GZe",
+                                        "position": 2,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -550
+                                    },
+                                    {
+                                        "id": "wdTfUEptzo",
+                                        "position": 4,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -644
+                                    },
+                                    {
+                                        "id": "dd01WwMkCh",
+                                        "position": 6,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -729.9399999999993
+                                    },
+                                    {
+                                        "id": "-5c9S_oNk1",
+                                        "position": 10.033,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -78
+                                    }
+                                ]
+                            },
+                            "Dq3mMfgNWV": {
+                                "type": "BasicKeyframedTrack",
+                                "__debugName": "Camera:[\"position\",\"z\"]",
+                                "keyframes": [
+                                    {
+                                        "id": "2jsou-JBOz",
+                                        "position": 0,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -260
+                                    },
+                                    {
+                                        "id": "8tVgHrsofu",
+                                        "position": 2,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -800
+                                    },
+                                    {
+                                        "id": "6cma2U4x9z",
+                                        "position": 4,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -623
+                                    },
+                                    {
+                                        "id": "3KYdMtCNis",
+                                        "position": 6,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -497.24999999999994
+                                    },
+                                    {
+                                        "id": "uP_rO_oFs0",
+                                        "position": 10.033,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -472
+                                    }
+                                ]
+                            },
+                            "ye2AP1Hi-X": {
+                                "type": "BasicKeyframedTrack",
+                                "__debugName": "Camera:[\"rotation\",\"x\"]",
+                                "keyframes": [
+                                    {
+                                        "id": "Sgetz4H3u0",
+                                        "position": 0,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -1.55
+                                    },
+                                    {
+                                        "id": "rSwTjaSh6S",
+                                        "position": 2,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -2.3
+                                    },
+                                    {
+                                        "id": "OGTzlShC7D",
+                                        "position": 4,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -2.2
+                                    },
+                                    {
+                                        "id": "W7yihC3KdU",
+                                        "position": 6,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -2.099999999999998
+                                    },
+                                    {
+                                        "id": "qu5bXyppYw",
+                                        "position": 10.033,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -1.5
+                                    }
+                                ]
+                            },
+                            "Noy_tdL8P8": {
+                                "type": "BasicKeyframedTrack",
+                                "__debugName": "Camera:[\"rotation\",\"y\"]",
+                                "keyframes": [
+                                    {
+                                        "id": "8UEw3JqSiQ",
+                                        "position": 0,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 0
+                                    },
+                                    {
+                                        "id": "c6cDlri3Vx",
+                                        "position": 2,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 0.4
+                                    },
+                                    {
+                                        "id": "7zg5zlrE5_",
+                                        "position": 4,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 0.4
+                                    },
+                                    {
+                                        "id": "i1paHZwpyY",
+                                        "position": 6,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 0.20000000000000004
+                                    },
+                                    {
+                                        "id": "ZFAAgq9UZh",
+                                        "position": 10.033,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 0
+                                    }
+                                ]
+                            },
+                            "Nw9LPXv6gY": {
+                                "type": "BasicKeyframedTrack",
+                                "__debugName": "Camera:[\"rotation\",\"z\"]",
+                                "keyframes": [
+                                    {
+                                        "id": "w9yF9BR5CT",
+                                        "position": 0,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -4.929999999999986
+                                    },
+                                    {
+                                        "id": "HidOiY1u94",
+                                        "position": 2,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -3.8
+                                    },
+                                    {
+                                        "id": "mgnszoDkBv",
+                                        "position": 4,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -3.8
+                                    },
+                                    {
+                                        "id": "U67oAa3tip",
+                                        "position": 6,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -3.8
+                                    },
+                                    {
+                                        "id": "t9tqzvMTGj",
+                                        "position": 10.033,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": -3.8
+                                    }
+                                ]
+                            },
+                            "HA6tANMZHv": {
+                                "type": "BasicKeyframedTrack",
+                                "__debugName": "Camera:[\"scale\",\"x\"]",
+                                "keyframes": [
+                                    {
+                                        "id": "qxx85puu6X",
+                                        "position": 0,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    },
+                                    {
+                                        "id": "Z-uu72MkKL",
+                                        "position": 2,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    },
+                                    {
+                                        "id": "6wvy8fvKWM",
+                                        "position": 4,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    },
+                                    {
+                                        "id": "oGajTFZCy2",
+                                        "position": 6,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    },
+                                    {
+                                        "id": "yj2_404Gyp",
+                                        "position": 10.033,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    }
+                                ]
+                            },
+                            "c1flm6LkCh": {
+                                "type": "BasicKeyframedTrack",
+                                "__debugName": "Camera:[\"scale\",\"y\"]",
+                                "keyframes": [
+                                    {
+                                        "id": "Z3mVi0c8Q3",
+                                        "position": 0,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    },
+                                    {
+                                        "id": "npg2Zm8fYC",
+                                        "position": 2,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    },
+                                    {
+                                        "id": "IJ5wUHZbCf",
+                                        "position": 4,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    },
+                                    {
+                                        "id": "dtycs2QDQO",
+                                        "position": 6,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    },
+                                    {
+                                        "id": "qbH0F20DR5",
+                                        "position": 10.033,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    }
+                                ]
+                            },
+                            "y5f_gnCFkn": {
+                                "type": "BasicKeyframedTrack",
+                                "__debugName": "Camera:[\"scale\",\"z\"]",
+                                "keyframes": [
+                                    {
+                                        "id": "LhgnEth7jo",
+                                        "position": 0,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    },
+                                    {
+                                        "id": "0Pqsy6F-fN",
+                                        "position": 2,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    },
+                                    {
+                                        "id": "JUeM5IgXNR",
+                                        "position": 4,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    },
+                                    {
+                                        "id": "Y7dyOmEy73",
+                                        "position": 6,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    },
+                                    {
+                                        "id": "OJSHVUm5Yx",
+                                        "position": 10.033,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    }
+                                ]
+                            },
+                            "23a8JUrUms": {
+                                "type": "BasicKeyframedTrack",
+                                "__debugName": "Camera:[\"near\"]",
+                                "keyframes": [
+                                    {
+                                        "id": "UMCGmvxjXS",
+                                        "position": 0,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    },
+                                    {
+                                        "id": "p6sqOGZISw",
+                                        "position": 2,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    },
+                                    {
+                                        "id": "eEEQrlMHf-",
+                                        "position": 4,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    },
+                                    {
+                                        "id": "Siwqt_4h8g",
+                                        "position": 6,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    },
+                                    {
+                                        "id": "_5IhYA5Q59",
+                                        "position": 10.033,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1
+                                    }
+                                ]
+                            },
+                            "EMgJkvbMv8": {
+                                "type": "BasicKeyframedTrack",
+                                "__debugName": "Camera:[\"far\"]",
+                                "keyframes": [
+                                    {
+                                        "id": "_hR9Rl9ptk",
+                                        "position": 0,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 2000
+                                    },
+                                    {
+                                        "id": "yExjUcwZ4y",
+                                        "position": 2,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 2000
+                                    },
+                                    {
+                                        "id": "e1KPPIdwCh",
+                                        "position": 4,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 2000
+                                    },
+                                    {
+                                        "id": "klRCLaO-Z3",
+                                        "position": 6,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 2000
+                                    },
+                                    {
+                                        "id": "vi2dmd_BAT",
+                                        "position": 10.033,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 2000
+                                    }
+                                ]
+                            },
+                            "c6TegZXoRZ": {
+                                "type": "BasicKeyframedTrack",
+                                "__debugName": "Camera:[\"fov\"]",
+                                "keyframes": [
+                                    {
+                                        "id": "JbCz_B-4SG",
+                                        "position": 0,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 50
+                                    },
+                                    {
+                                        "id": "53-62gAm2L",
+                                        "position": 2,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 50
+                                    },
+                                    {
+                                        "id": "WQDkzpdasb",
+                                        "position": 4,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 50
+                                    },
+                                    {
+                                        "id": "M4Hwc5ea6E",
+                                        "position": 6,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 50
+                                    },
+                                    {
+                                        "id": "eJcdTSqGh9",
+                                        "position": 10.033,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 50
+                                    }
+                                ]
+                            },
+                            "bAApX1G1_V": {
+                                "type": "BasicKeyframedTrack",
+                                "__debugName": "Camera:[\"zoom\"]",
+                                "keyframes": [
+                                    {
+                                        "id": "ZZ4-OCFE1Z",
+                                        "position": 0,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 0.6599999999999998
+                                    },
+                                    {
+                                        "id": "teVke67s_w",
+                                        "position": 2,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1.9400000000000008
+                                    },
+                                    {
+                                        "id": "J98ZF08caM",
+                                        "position": 4,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 1.9400000000000008
+                                    },
+                                    {
+                                        "id": "ziKgTSM3Gi",
+                                        "position": 6,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 2.8899999999999935
+                                    },
+                                    {
+                                        "id": "0cPblJWCZF",
+                                        "position": 10.033,
+                                        "connectedRight": true,
+                                        "handles": [
+                                            0.5,
+                                            1,
+                                            0.5,
+                                            0
+                                        ],
+                                        "type": "bezier",
+                                        "value": 2.8899999999999935
+                                    }
+                                ]
+                            }
+                        },
+                        "trackIdByPropPath": {
+                            "[\"position\",\"x\"]": "AItdHQXzCI",
+                            "[\"position\",\"y\"]": "lq6j3_7mSM",
+                            "[\"position\",\"z\"]": "Dq3mMfgNWV",
+                            "[\"rotation\",\"x\"]": "ye2AP1Hi-X",
+                            "[\"rotation\",\"y\"]": "Noy_tdL8P8",
+                            "[\"rotation\",\"z\"]": "Nw9LPXv6gY",
+                            "[\"scale\",\"x\"]": "HA6tANMZHv",
+                            "[\"scale\",\"y\"]": "c1flm6LkCh",
+                            "[\"scale\",\"z\"]": "y5f_gnCFkn",
+                            "[\"near\"]": "23a8JUrUms",
+                            "[\"far\"]": "EMgJkvbMv8",
+                            "[\"fov\"]": "c6TegZXoRZ",
+                            "[\"zoom\"]": "bAApX1G1_V"
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "definitionVersion": "0.4.0",
+    "revisionHistory": [
+        "L0mwsprwbt5MjXH5",
+        "bQpM6UKaPSdupnuz",
+        "4H8MtUDExlL2v9uE",
+        "C2qfCVQLQKDZ3tuM",
+        "xR3KO4XAna-A6F7o",
+        "Zv3tKHsOU9odDFM8",
+        "tXE6L37L9IL_Wvpk",
+        "_YtRzO-aHEpvKB3A",
+        "z09mgxlGSMj4xglM",
+        "B_dynhP-0Mmf9NnD",
+        "ioIqZVp2pKT2yXbP",
+        "LA3gq6-5ZklH8q-o",
+        "5M5YtrlWv2udwSuW",
+        "5Q_MJlAe8OcH19G1"
+    ]
+}

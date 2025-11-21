@@ -1,0 +1,224 @@
+import { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { asImageSrc } from "@prismicio/client";
+import { SliceZone } from "@prismicio/react";
+import { createClient } from "@/prismicio";
+import { components } from "@/slices";
+import { getFullLocale, SimpleLocale } from '@/i18n';
+import { getDocumentType, PrismicDocumentType, createLocalizedUrl, getLocalizedSection } from '@/utils/documentType';
+
+import type { ArticlePostDocumentData, HomePageDocumentData, PageDocumentData } from '@/prismicio-types';
+
+type PageParams = {
+    lang: string;
+    slug?: string[];
+};
+
+interface PageProps {
+    params: Promise<PageParams>;
+}
+
+// Cache configurations for different content types
+// const getCacheConfig = (docType: PrismicDocumentType) => {
+//     switch (docType) {
+//         case PrismicDocumentType.HOME:
+//             return { revalidate: 86400, tags: ['home'] }; // 1 day
+//         case PrismicDocumentType.ARTICLE_POST:
+//             return { revalidate: 86400, tags: ['articles'] }; // 1 day
+//         case PrismicDocumentType.PAGE:
+//             return { revalidate: 604800, tags: ['pages'] }; // 7 days - static pages
+//         default:
+//             return { revalidate: 86400, tags: ['default'] }; // 1 day default
+//     }
+// };
+
+async function fetchDocument(docType: PrismicDocumentType, uid: string, fullLocale: string) {
+    const client = createClient();
+
+    switch (docType) {
+        case PrismicDocumentType.MAP:
+            return await client.getSingle("map", { lang: fullLocale });
+        case PrismicDocumentType.HOME:
+            return await client.getSingle("home_page", { lang: fullLocale });
+        case PrismicDocumentType.ARTICLE_POST:
+            return await client.getByUID("article_post", uid, { lang: fullLocale });
+        case PrismicDocumentType.MAP2:
+            return await client.getSingle("map2", { lang: fullLocale });
+        default:
+            return await client.getByUID("page", uid, { lang: fullLocale });
+    }
+}
+
+export default async function Page({ params: paramsPromise }: PageProps) {
+    const params = await paramsPromise;
+    const { lang, slug = [] } = params;
+
+    const fullLocale = getFullLocale(lang as SimpleLocale);
+
+    // Skip middleware paths
+    const firstSegment = slug[0] || '';
+    if (firstSegment === 'api' || firstSegment.endsWith('.xml') || firstSegment.endsWith('.ico') || firstSegment.endsWith('.webmanifest')) {
+        return notFound();
+    }
+
+    const { docType, uid } = getDocumentType(slug, lang as SimpleLocale);
+
+    let page;
+    try {
+        page = await fetchDocument(docType, uid, fullLocale);
+    } catch (error) {
+        console.error('Failed to fetch document:', error);
+        return notFound();
+    }
+
+
+    // Handle home page (when slug is empty)
+    if (docType === PrismicDocumentType.HOME) {
+        return (
+            <main className="relative">
+                <SliceZone slices={page.data.slices} components={components} />
+            </main>
+        );
+    }
+
+    // Handle other pages
+    return (
+        <main className="min-h-screen text-white">
+            <SliceZone slices={page.data.slices} components={components} />
+        </main>
+    );
+}
+
+export async function generateMetadata({ params: paramsPromise }: { params: Promise<PageParams> }): Promise<Metadata> {
+    const params = await paramsPromise;
+    const { lang, slug = [] } = params;
+
+    const firstSegment = slug[0] || '';
+    if (firstSegment === 'api' || firstSegment.endsWith('.xml') || firstSegment.endsWith('.ico') || firstSegment.endsWith('.webmanifest')) {
+        return {
+            title: 'Not Found',
+            robots: { index: false },
+        };
+    }
+
+    const fullLocale = getFullLocale(lang as SimpleLocale);
+    const { docType, uid } = getDocumentType(slug, lang as SimpleLocale);
+
+    try {
+        const page = await fetchDocument(docType, uid, fullLocale);
+        const baseUrl = 'https://www.cuatrocienegas.com';
+        const currentUrl = slug.length > 0 ? `${baseUrl}/${lang}/${slug.join('/')}` : `${baseUrl}/${lang}`;
+
+        const pageData = page.data as ArticlePostDocumentData | HomePageDocumentData | PageDocumentData;
+        return {
+            title: pageData.meta_title || 'Cuatro Ciénegas',
+            description: pageData.meta_description || 'Cuatro Ciénegas',
+            metadataBase: new URL(baseUrl),
+            alternates: {
+                canonical: currentUrl,
+                languages: {
+                    'en': createLocalizedUrl(docType, uid, 'en').replace(/^\//, `${baseUrl}/`),
+                    'es': createLocalizedUrl(docType, uid, 'es').replace(/^\//, `${baseUrl}/`),
+                }
+            },
+            openGraph: {
+                title: pageData.meta_title || 'Cuatro Ciénegas',
+                description: pageData.meta_description || 'Cuatro Ciénegas',
+                url: currentUrl,
+                siteName: 'Cuatro Ciénegas',
+                type: 'website',
+                locale: fullLocale,
+                images: pageData.meta_image ? [{
+                    url: asImageSrc(pageData.meta_image) ?? "",
+                    width: 1200,
+                    height: 630,
+                    alt: pageData.meta_title || 'Cuatro Ciénegas'
+                }] : [],
+            },
+            twitter: {
+                card: 'summary_large_image',
+                title: pageData.meta_title ||
+                    'Cuatro Ciénegas',
+                description: pageData.meta_description || 'Cuatro Ciénegas',
+                images: pageData.meta_image ? [asImageSrc(pageData.meta_image) ?? ""] : [],
+            },
+            robots: {
+                index: true,
+                follow: true,
+                googleBot: {
+                    index: true,
+                    follow: true,
+                    'max-video-preview': -1,
+                    'max-image-preview': 'large',
+                    'max-snippet': -1,
+                }
+            }
+        };
+    } catch (error) {
+        console.error('Failed to generate metadata:', error);
+        return {
+            title: 'Cuatro Ciénegas',
+            description: 'Cuatro Ciénegas',
+            robots: { index: false, follow: false },
+        };
+    }
+}
+
+export async function generateStaticParams() {
+    const client = createClient();
+    const results: { lang: string; slug?: string[] }[] = [];
+
+    const fetchPromises = [
+        // Home pages (with undefined slug for root route)
+        client.getAllByType("home_page", { lang: "*" }).then(pages =>
+            pages.map(page => ({
+                lang: page.lang.split('-')[0],
+                slug: undefined, // This creates the /[lang] route
+            }))
+        ).catch(error => {
+            console.error('Failed to fetch home pages for static params:', error);
+            return [];
+        }),
+
+        // Article posts with localized paths
+        client.getAllByType("article_post", { lang: "*" }).then(pages =>
+            pages.map(page => {
+                const lang = page.lang.split('-')[0] as SimpleLocale;
+                const sectionName = getLocalizedSection('articles', lang);
+                return {
+                    lang,
+                    slug: [sectionName, page.uid || ""],
+                };
+            })
+        ).catch(error => {
+            console.error('Failed to fetch article posts for static params:', error);
+            return [];
+        }),
+
+        // Landing pages and regular pages
+        client.getAllByType("page", { lang: "*" }).then(pages =>
+            pages.map(page => ({
+                lang: page.lang.split('-')[0],
+                slug: [page.uid || ""],
+            }))
+        ).catch(error => {
+            console.error('Failed to fetch pages for static params:', error);
+            return [];
+        }),
+
+        // Map page (single type, so manually add for each language)
+        Promise.resolve([
+            { lang: 'en', slug: ['map'] },
+            { lang: 'es', slug: ['map'] }
+        ]),
+    ];
+
+    try {
+        const allResults = await Promise.all(fetchPromises);
+        results.push(...allResults.flat());
+    } catch (error) {
+        console.error('Error in generateStaticParams:', error);
+        // Error in generateStaticParams, continue with existing results
+    }
+    return results;
+}

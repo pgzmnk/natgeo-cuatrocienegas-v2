@@ -1,0 +1,266 @@
+[
+	{
+		"__TYPE__": "SharedSliceContent",
+		"variation": "default",
+		"primary": {
+			"phrase": {
+				"__TYPE__": "GroupContentType",
+				"value": [
+					{
+						"__TYPE__": "GroupItemContent",
+						"value": [
+							[
+								"phrase",
+								{
+									"__TYPE__": "StructuredTextContent",
+									"value": [
+										{
+											"type": "heading1",
+											"content": {
+												"text": "The Desert Blooms"
+											}
+										}
+									]
+								}
+							],
+							[
+								"text_alignment",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "center",
+									"type": "Select"
+								}
+							],
+							[
+								"font_family",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "bamba",
+									"type": "Select"
+								}
+							],
+							[
+								"font_weight",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "bold",
+									"type": "Select"
+								}
+							],
+							[
+								"text_color",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "#ffffff",
+									"type": "Color"
+								}
+							]
+						]
+					},
+					{
+						"__TYPE__": "GroupItemContent",
+						"value": [
+							[
+								"phrase",
+								{
+									"__TYPE__": "StructuredTextContent",
+									"value": [
+										{
+											"type": "paragraph",
+											"content": {
+												"text": "Where water meets wonder in the heart of Coahuila"
+											}
+										}
+									]
+								}
+							],
+							[
+								"text_alignment",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "center",
+									"type": "Select"
+								}
+							],
+							[
+								"font_family",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "switzer",
+									"type": "Select"
+								}
+							],
+							[
+								"font_weight",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "light",
+									"type": "Select"
+								}
+							],
+							[
+								"text_color",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "#e0e7ff",
+									"type": "Color"
+								}
+							]
+						]
+					}
+				]
+			},
+			"background_color": {
+				"__TYPE__": "FieldContent",
+				"value": "#1e3a8a",
+				"type": "Color"
+			}
+		},
+		"items": []
+	},
+	{
+		"__TYPE__": "SharedSliceContent",
+		"variation": "mediaBackground",
+		"primary": {
+			"phrase": {
+				"__TYPE__": "GroupContentType",
+				"value": [
+					{
+						"__TYPE__": "GroupItemContent",
+						"value": [
+							[
+								"phrase",
+								{
+									"__TYPE__": "StructuredTextContent",
+									"value": [
+										{
+											"type": "heading1",
+											"content": {
+												"text": "Crystal Clear Waters"
+											}
+										}
+									]
+								}
+							],
+							[
+								"text_alignment",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "center",
+									"type": "Select"
+								}
+							],
+							[
+								"font_family",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "bamba",
+									"type": "Select"
+								}
+							],
+							[
+								"font_weight",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "bold",
+									"type": "Select"
+								}
+							],
+							[
+								"text_color",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "#ffffff",
+									"type": "Color"
+								}
+							]
+						]
+					}
+				]
+			},
+			"background_media": {
+				"key": "ec12aad4-3f94-4b46-8903-6811ca34592f",
+				"__TYPE__": "LinkContent",
+				"value": {
+					"__TYPE__": "FileLink",
+					"id": "mock_Media_link",
+					"kind": "file",
+					"name": "cuatrocienegas_pool.jpg",
+					"url": "https://images.unsplash.com/photo-1542281286-9e0a16bb7366",
+					"size": "0",
+					"text": "Crystal clear pool in Cuatrocienegas",
+					"variant": "Image"
+				}
+			}
+		},
+		"items": []
+	},
+	{
+		"__TYPE__": "SharedSliceContent",
+		"variation": "embedBackground",
+		"primary": {
+			"phrase": {
+				"__TYPE__": "GroupContentType",
+				"value": [
+					{
+						"__TYPE__": "GroupItemContent",
+						"value": [
+							[
+								"phrase",
+								{
+									"__TYPE__": "StructuredTextContent",
+									"value": [
+										{
+											"type": "heading1",
+											"content": {
+												"text": "Nature's Symphony"
+											}
+										}
+									]
+								}
+							],
+							[
+								"text_alignment",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "center",
+									"type": "Select"
+								}
+							],
+							[
+								"font_family",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "bamba",
+									"type": "Select"
+								}
+							],
+							[
+								"font_weight",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "bold",
+									"type": "Select"
+								}
+							],
+							[
+								"text_color",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "#fef3c7",
+									"type": "Color"
+								}
+							]
+						]
+					}
+				]
+			},
+			"background_embed_url": {
+				"__TYPE__": "FieldContent",
+				"value": "https://www.youtube.com/watch?v=xuP4g7IDgDM",
+				"type": "Text"
+			}
+		},
+		"items": []
+	}
+]

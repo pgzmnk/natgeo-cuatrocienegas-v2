@@ -1,0 +1,77 @@
+[
+	{
+		"__TYPE__": "SharedSliceContent",
+		"variation": "default",
+		"primary": {
+			"media": {
+				"key": "82e7871a-e164-4b16-86dd-a9c4de28fc35",
+				"__TYPE__": "LinkContent",
+				"value": {
+					"__TYPE__": "FileLink",
+					"id": "mock_Media_link",
+					"kind": "file",
+					"name": "cuatrocienegas_drone_video.mp4",
+					"url": "https://images.unsplash.com/photo-1542281286-9e0a16bb7366",
+					"size": "0",
+					"text": "Aerial view of Cuatrocienegas valley",
+					"variant": "Video"
+				}
+			},
+			"center_phrase": {
+				"__TYPE__": "StructuredTextContent",
+				"value": [
+					{
+						"type": "heading2",
+						"content": {
+							"text": "Discover the Beauty of Cuatrocienegas"
+						}
+					}
+				]
+			},
+			"media_title": {
+				"__TYPE__": "FieldContent",
+				"value": "The Crystal Waters of Cuatrocienegas",
+				"type": "Text"
+			},
+			"media_subtitle": {
+				"__TYPE__": "FieldContent",
+				"value": "A unique desert oasis ecosystem",
+				"type": "Text"
+			}
+		},
+		"items": []
+	},
+	{
+		"__TYPE__": "SharedSliceContent",
+		"variation": "embed",
+		"primary": {
+			"embed_url": {
+				"__TYPE__": "FieldContent",
+				"value": "https://www.youtube.com/watch?v=xuP4g7IDgDM",
+				"type": "Text"
+			},
+			"center_phrase": {
+				"__TYPE__": "StructuredTextContent",
+				"value": [
+					{
+						"type": "heading2",
+						"content": {
+							"text": "Stunning Sunset From The Sea"
+						}
+					}
+				]
+			},
+			"media_title": {
+				"__TYPE__": "FieldContent",
+				"value": "Nature's Beauty in Motion",
+				"type": "Text"
+			},
+			"media_subtitle": {
+				"__TYPE__": "FieldContent",
+				"value": "Time lapse of a breathtaking sunset",
+				"type": "Text"
+			}
+		},
+		"items": []
+	}
+]

@@ -1,0 +1,278 @@
+{
+  "id": "block_sequence",
+  "type": "SharedSlice",
+  "name": "Block Sequence",
+  "description": "Block Sequence",
+  "variations": [
+    {
+      "id": "default",
+      "name": "Color Background",
+      "docURL": "...",
+      "version": "initial",
+      "description": "Text sequence with solid color background",
+      "imageUrl": "",
+      "primary": {
+        "phrase": {
+          "type": "Group",
+          "config": {
+            "label": "Phrases",
+            "repeat": true,
+            "fields": {
+              "phrase": {
+                "type": "StructuredText",
+                "config": {
+                  "label": "Phrase",
+                  "placeholder": "e.g. Enter a memorable phrase or quote",
+                  "allowTargetBlank": true,
+                  "multi": "paragraph,preformatted,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink,image,embed,list-item,o-list-item,rtl",
+                  "labels": [
+                    "highlight",
+                    "quote"
+                  ]
+                }
+              },
+              "text_alignment": {
+                "type": "Select",
+                "config": {
+                  "label": "Text Alignment",
+                  "placeholder": "Select alignment",
+                  "options": [
+                    "left",
+                    "center",
+                    "right"
+                  ],
+                  "default_value": "center"
+                }
+              },
+              "font_family": {
+                "type": "Select",
+                "config": {
+                  "label": "Font Family",
+                  "placeholder": "Select font",
+                  "options": [
+                    "switzer",
+                    "bamba",
+                    "averia",
+                    "inter"
+                  ],
+                  "default_value": "switzer"
+                }
+              },
+              "font_weight": {
+                "type": "Select",
+                "config": {
+                  "label": "Font Weight",
+                  "placeholder": "Select weight",
+                  "options": [
+                    "normal",
+                    "bold",
+                    "light",
+                    "medium"
+                  ],
+                  "default_value": "normal"
+                }
+              },
+              "text_color": {
+                "type": "Color",
+                "config": {
+                  "label": "Text Color",
+                  "placeholder": "Select text color"
+                }
+              }
+            }
+          }
+        },
+        "background_color": {
+          "type": "Color",
+          "config": {
+            "label": "Background Color",
+            "placeholder": "Select background color"
+          }
+        }
+      },
+      "items": {}
+    },
+    {
+      "id": "mediaBackground",
+      "name": "Media Background (Image/Video)",
+      "docURL": "...",
+      "version": "initial",
+      "description": "Text sequence with image or video background from media library",
+      "imageUrl": "",
+      "primary": {
+        "phrase": {
+          "type": "Group",
+          "config": {
+            "label": "Phrases",
+            "repeat": true,
+            "fields": {
+              "phrase": {
+                "type": "StructuredText",
+                "config": {
+                  "label": "Phrase",
+                  "placeholder": "e.g. Enter a memorable phrase or quote",
+                  "allowTargetBlank": true,
+                  "multi": "paragraph,preformatted,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink,image,embed,list-item,o-list-item,rtl",
+                  "labels": [
+                    "highlight",
+                    "quote"
+                  ]
+                }
+              },
+              "text_alignment": {
+                "type": "Select",
+                "config": {
+                  "label": "Text Alignment",
+                  "placeholder": "Select alignment",
+                  "options": [
+                    "left",
+                    "center",
+                    "right"
+                  ],
+                  "default_value": "center"
+                }
+              },
+              "font_family": {
+                "type": "Select",
+                "config": {
+                  "label": "Font Family",
+                  "placeholder": "Select font",
+                  "options": [
+                    "switzer",
+                    "bamba",
+                    "averia",
+                    "inter"
+                  ],
+                  "default_value": "switzer"
+                }
+              },
+              "font_weight": {
+                "type": "Select",
+                "config": {
+                  "label": "Font Weight",
+                  "placeholder": "Select weight",
+                  "options": [
+                    "normal",
+                    "bold",
+                    "light",
+                    "medium"
+                  ],
+                  "default_value": "normal"
+                }
+              },
+              "text_color": {
+                "type": "Color",
+                "config": {
+                  "label": "Text Color",
+                  "placeholder": "Select text color"
+                }
+              }
+            }
+          }
+        },
+        "background_media": {
+          "type": "Link",
+          "config": {
+            "label": "Background Media (Image or Video)",
+            "placeholder": "Select an image or video file",
+            "select": "media",
+            "allowText": true,
+            "variants": [
+              "Image",
+              "Video"
+            ]
+          }
+        }
+      },
+      "items": {}
+    },
+    {
+      "id": "embedBackground",
+      "name": "Embed Background (YouTube/Vimeo)",
+      "docURL": "...",
+      "version": "initial",
+      "description": "Text sequence with YouTube or Vimeo video background",
+      "imageUrl": "",
+      "primary": {
+        "phrase": {
+          "type": "Group",
+          "config": {
+            "label": "Phrases",
+            "repeat": true,
+            "fields": {
+              "phrase": {
+                "type": "StructuredText",
+                "config": {
+                  "label": "Phrase",
+                  "placeholder": "e.g. Enter a memorable phrase or quote",
+                  "allowTargetBlank": true,
+                  "multi": "paragraph,preformatted,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink,image,embed,list-item,o-list-item,rtl",
+                  "labels": [
+                    "highlight",
+                    "quote"
+                  ]
+                }
+              },
+              "text_alignment": {
+                "type": "Select",
+                "config": {
+                  "label": "Text Alignment",
+                  "placeholder": "Select alignment",
+                  "options": [
+                    "left",
+                    "center",
+                    "right"
+                  ],
+                  "default_value": "center"
+                }
+              },
+              "font_family": {
+                "type": "Select",
+                "config": {
+                  "label": "Font Family",
+                  "placeholder": "Select font",
+                  "options": [
+                    "switzer",
+                    "bamba",
+                    "averia",
+                    "inter"
+                  ],
+                  "default_value": "switzer"
+                }
+              },
+              "font_weight": {
+                "type": "Select",
+                "config": {
+                  "label": "Font Weight",
+                  "placeholder": "Select weight",
+                  "options": [
+                    "normal",
+                    "bold",
+                    "light",
+                    "medium"
+                  ],
+                  "default_value": "normal"
+                }
+              },
+              "text_color": {
+                "type": "Color",
+                "config": {
+                  "label": "Text Color",
+                  "placeholder": "Select text color"
+                }
+              }
+            }
+          }
+        },
+        "background_embed_url": {
+          "type": "Text",
+          "config": {
+            "label": "Embed URL",
+            "placeholder": "e.g. https://www.youtube.com/watch?v=VIDEO_ID or https://vimeo.com/VIDEO_ID"
+          }
+        }
+      },
+      "items": {}
+    }
+  ]
+}

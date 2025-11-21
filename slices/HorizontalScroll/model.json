@@ -1,0 +1,162 @@
+{
+  "id": "horizontal_scroll",
+  "type": "SharedSlice",
+  "name": "HorizontalScroll",
+  "description": "HorizontalScroll",
+  "variations": [
+    {
+      "id": "default",
+      "name": "Default",
+      "docURL": "...",
+      "version": "initial",
+      "description": "Default",
+      "imageUrl": "",
+      "primary": {
+        "timeline": {
+          "type": "Group",
+          "config": {
+            "label": "Timeline",
+            "repeat": true,
+            "fields": {
+              "article_link": {
+                "type": "Link",
+                "config": {
+                  "label": "Article Link",
+                  "placeholder": "",
+                  "select": null,
+                  "allowTargetBlank": true,
+                  "allowText": true,
+                  "repeat": false
+                }
+              },
+              "year": {
+                "type": "Text",
+                "config": {
+                  "label": "Year",
+                  "placeholder": "e.g. 2024"
+                }
+              },
+              "year_subtitle": {
+                "type": "StructuredText",
+                "config": {
+                  "label": "Year Subtitle",
+                  "placeholder": "e.g. A year of discovery",
+                  "allowTargetBlank": true,
+                  "single": "paragraph,heading1,heading2,heading3,heading4,heading5,heading6,strong,em",
+                  "labels": [
+                    "quote",
+                    "highlight"
+                  ]
+                }
+              },
+              "year_subtitle_alignment": {
+                "type": "Select",
+                "config": {
+                  "label": "Year Subtitle Alignment",
+                  "placeholder": "Select alignment",
+                  "options": [
+                    "left",
+                    "center",
+                    "right"
+                  ],
+                  "default_value": "center"
+                }
+              },
+              "year_subtitle_font_family": {
+                "type": "Select",
+                "config": {
+                  "label": "Year Subtitle Font Family",
+                  "placeholder": "Select font",
+                  "options": [
+                    "switzer",
+                    "bamba",
+                    "averia",
+                    "inter"
+                  ],
+                  "default_value": "switzer"
+                }
+              },
+              "year_subtitle_font_weight": {
+                "type": "Select",
+                "config": {
+                  "label": "Year Subtitle Font Weight",
+                  "placeholder": "Select weight",
+                  "options": [
+                    "normal",
+                    "bold",
+                    "light",
+                    "medium"
+                  ],
+                  "default_value": "medium"
+                }
+              },
+              "description": {
+                "type": "StructuredText",
+                "config": {
+                  "label": "Description",
+                  "placeholder": "e.g. Describe the events and significance of this period",
+                  "allowTargetBlank": true,
+                  "multi": "paragraph,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink,list-item,o-list-item",
+                  "labels": [
+                    "quote",
+                    "highlight"
+                  ]
+                }
+              },
+              "description_alignment": {
+                "type": "Select",
+                "config": {
+                  "label": "Description Alignment",
+                  "placeholder": "Select alignment",
+                  "options": [
+                    "left",
+                    "center",
+                    "right"
+                  ],
+                  "default_value": "center"
+                }
+              },
+              "description_font_family": {
+                "type": "Select",
+                "config": {
+                  "label": "Description Font Family",
+                  "placeholder": "Select font",
+                  "options": [
+                    "switzer",
+                    "bamba",
+                    "averia",
+                    "inter"
+                  ],
+                  "default_value": "inter"
+                }
+              },
+              "description_font_weight": {
+                "type": "Select",
+                "config": {
+                  "label": "Description Font Weight",
+                  "placeholder": "Select weight",
+                  "options": [
+                    "normal",
+                    "bold",
+                    "light",
+                    "medium"
+                  ],
+                  "default_value": "normal"
+                }
+              },
+              "image": {
+                "type": "Image",
+                "config": {
+                  "label": "Image",
+                  "constraint": {},
+                  "thumbnails": []
+                }
+              }
+            }
+          }
+        }
+      },
+      "items": {}
+    }
+  ]
+}

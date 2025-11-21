@@ -1,0 +1,176 @@
+[
+	{
+		"__TYPE__": "SharedSliceContent",
+		"variation": "default",
+		"primary": {
+			"s3_bucket_url": {
+				"__TYPE__": "FieldContent",
+				"value": "melted",
+				"type": "Text"
+			},
+			"end_fade_out": {
+				"__TYPE__": "BooleanContent",
+				"value": false
+			},
+			"background_type": {
+				"__TYPE__": "FieldContent",
+				"value": "color",
+				"type": "Select"
+			},
+			"background_color": {
+				"__TYPE__": "FieldContent",
+				"value": "#ae2d5d",
+				"type": "Color"
+			},
+			"background_image": {
+				"origin": {
+					"id": "main",
+					"url": "https://images.unsplash.com/photo-1587614295999-6c1c13675117",
+					"width": 3810,
+					"height": 5715
+				},
+				"url": "https://images.unsplash.com/photo-1587614295999-6c1c13675117?rect=0%2C1786%2C3810%2C2143&w=1920&h=1080",
+				"width": 1920,
+				"height": 1080,
+				"edit": {
+					"zoom": 1,
+					"crop": {
+						"x": 0,
+						"y": 1786
+					},
+					"background": "transparent"
+				},
+				"alt": "cage",
+				"credits": null,
+				"__TYPE__": "ImageContent",
+				"thumbnails": {}
+			},
+			"show_scroll_indicator": {
+				"__TYPE__": "BooleanContent",
+				"value": true
+			},
+			"text_items": {
+				"__TYPE__": "GroupContentType",
+				"value": [
+					{
+						"__TYPE__": "GroupItemContent",
+						"value": [
+							[
+								"start_percentage",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "6",
+									"type": "Number"
+								}
+							],
+							[
+								"end_percentage",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "25",
+									"type": "Number"
+								}
+							],
+							[
+								"subtitle",
+								{
+									"__TYPE__": "StructuredTextContent",
+									"value": [
+										{
+											"type": "paragraph",
+											"content": {
+												"text": "Ad aliquip Lorem incididunt eiusmod et fugiat."
+											}
+										}
+									]
+								}
+							],
+							[
+								"title",
+								{
+									"__TYPE__": "StructuredTextContent",
+									"value": [
+										{
+											"type": "paragraph",
+											"content": {
+												"text": "Non eu dolor proident aliquip irure quis sit cillum duis sint velit Lorem aliquip aliquip. Non cupidatat non duis ullamco dolor eu dolore duis veniam voluptate occaecat aliqua deserunt."
+											}
+										}
+									]
+								}
+							],
+							[
+								"description",
+								{
+									"__TYPE__": "StructuredTextContent",
+									"value": [
+										{
+											"type": "paragraph",
+											"content": {
+												"text": "Ut eiusmod elit officia. Duis do sunt aliqua ea magna officia in incididunt sint culpa. Sint aliquip incididunt culpa amet aute quis nulla nostrud minim nisi in nostrud anim ipsum."
+											}
+										}
+									]
+								}
+							],
+							[
+								"position",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "bottomCenter",
+									"type": "Select"
+								}
+							],
+							[
+								"text_color",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "#16caef",
+									"type": "Color"
+								}
+							],
+							[
+								"text_size",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "medium",
+									"type": "Select"
+								}
+							],
+							[
+								"background_type",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "glassmorphism",
+									"type": "Select"
+								}
+							],
+							[
+								"background_color",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "#f40bff",
+									"type": "Color"
+								}
+							],
+							[
+								"horizontal_position",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "left",
+									"type": "Select"
+								}
+							]
+						]
+					}
+				]
+			}
+		},
+		"items": [
+			{
+				"__TYPE__": "GroupItemContent",
+				"value": []
+			}
+		]
+	}
+]

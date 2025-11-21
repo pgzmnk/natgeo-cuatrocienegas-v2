@@ -1,0 +1,91 @@
+{
+  "id": "before_after",
+  "type": "SharedSlice",
+  "name": "BeforeAfter",
+  "description": "BeforeAfter",
+  "variations": [
+    {
+      "id": "default",
+      "name": "Default",
+      "docURL": "...",
+      "version": "initial",
+      "description": "Default",
+      "imageUrl": "",
+      "primary": {
+        "before_image": {
+          "type": "Image",
+          "config": {
+            "label": "Before Image",
+            "constraint": {},
+            "thumbnails": []
+          }
+        },
+        "after_image": {
+          "type": "Image",
+          "config": {
+            "label": "After Image",
+            "constraint": {},
+            "thumbnails": []
+          }
+        },
+        "before_title": {
+          "type": "StructuredText",
+          "config": {
+            "label": "Before Title",
+            "placeholder": "Before title",
+            "allowTargetBlank": false,
+            "single": "paragraph,heading1,heading2,heading3,heading4,heading5,heading6,strong,em",
+            "labels": [
+              "align-left",
+              "align-center",
+              "align-right"
+            ]
+          }
+        },
+        "before_subtitle": {
+          "type": "StructuredText",
+          "config": {
+            "label": "Before Subtitle",
+            "placeholder": "Before subtitle",
+            "allowTargetBlank": false,
+            "single": "paragraph,heading1,heading2,heading3,heading4,heading5,heading6,strong,em",
+            "labels": [
+              "align-left",
+              "align-center",
+              "align-right"
+            ]
+          }
+        },
+        "after_title": {
+          "type": "StructuredText",
+          "config": {
+            "label": "After Title",
+            "placeholder": "After title",
+            "allowTargetBlank": false,
+            "single": "paragraph,heading1,heading2,heading3,heading4,heading5,heading6,strong,em",
+            "labels": [
+              "align-left",
+              "align-center",
+              "align-right"
+            ]
+          }
+        },
+        "after_subtitle": {
+          "type": "StructuredText",
+          "config": {
+            "label": "After Subtitle",
+            "placeholder": "After subtitle",
+            "allowTargetBlank": false,
+            "single": "paragraph,heading1,heading2,heading3,heading4,heading5,heading6,strong,em",
+            "labels": [
+              "align-left",
+              "align-center",
+              "align-right"
+            ]
+          }
+        }
+      },
+      "items": {}
+    }
+  ]
+}

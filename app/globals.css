@@ -1,26 +1,157 @@
+/* Theme tokens first so Tailwind picks them up */
+@theme {
+  --color-turquoise: #3ED3D1;
+  --color-beige: #D0C8B4;
+  --color-light-blue: #CADFE2;
+  --color-dark-brown: #3E3320;
+  --color-white: #FFFFFF;
+  --color-olive: #596A42;
+  --color-pink: #FFE8E8;
+
+  --color-background: #000000;
+  --color-text: #FFFFFF;
+
+  --font-bamba-bold: "Bamba Bold", sans-serif;
+  --font-averia-serif-libre: "Averia Serif Libre", serif;
+  --font-boska: "Boska Variable", serif;
+  --font-switzer: "Switzer Variable", sans-serif;
+  --font-title: "Bamba Bold", sans-serif;
+  --font-body: "Averia Serif Libre", serif;
+  --font-inter: "Inter", sans-serif;
+}
+
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Minimal custom utilities */
+@utility text-display {
+  @apply font-bamba-bold text-[6rem] font-bold leading-tight;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@utility text-heading {
+  @apply font-bamba-bold text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-semibold leading-tight;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@utility text-subheading {
+  @apply font-bamba-bold text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-medium leading-snug;
+}
+
+@utility text-body {
+  @apply font-averia-serif-libre text-lg md:text-xl lg:text-2xl xl:text-3xl leading-relaxed;
+}
+
+@utility text-caption {
+  @apply font-body text-sm text-gray-600;
+}
+
+@utility shadow-text {
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.7), 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+@utility will-change-transform {
+  will-change: transform, opacity;
+}
+
+@utility tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+::-webkit-scrollbar {
+  display: none;
+}
+
+::-webkit-scrollbar-track {
+  display: none;
+}
+
+::-webkit-scrollbar-thumb {
+  display: none;
+}
+
+html {
+  scroll-behavior: smooth;
+  /* Mobile viewport height fix */
+  height: 100%;
+  height: -webkit-fill-available;
+}
+
+html,
+body {
+  padding: 0;
+  margin: 0;
+  font-family: var(--font-title);
+  background-color: var(--color-background);
+  color: var(--color-text);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+/* Lenis smooth scrolling: only disable pointer events on iframes while actively scrolling */
+/* This allows iframes/YouTube videos to be interactive when not scrolling */
+.lenis.lenis-scrolling iframe {
+  pointer-events: none;
+}
+
+/* Ensure YouTube iframes are always interactive when not scrolling */
+.lenis:not(.lenis-scrolling) iframe[src*="youtube.com"],
+.lenis:not(.lenis-scrolling) iframe[src*="youtu.be"],
+iframe[src*="youtube.com"],
+iframe[src*="youtu.be"] {
+  pointer-events: auto;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  /* Mobile viewport height fix */
+  min-height: 100vh;
+  min-height: -webkit-fill-available;
+}
+
+/* Ensure mapbox controls are interactive on desktop */
+.mapboxgl-ctrl-group button,
+.mapboxgl-ctrl button {
+  touch-action: manipulation !important;
+  pointer-events: auto !important;
+}
+
+/* Hide map controls on mobile */
+@media (max-width: 767px) {
+
+  .mapboxgl-ctrl-top-left,
+  .mapboxgl-ctrl-top-right,
+  .mapboxgl-ctrl-bottom-left,
+  .mapboxgl-ctrl-bottom-right {
+    display: none !important;
+  }
+}
+
+/* Prevent overscroll/bounce on mobile while allowing interactions */
+body {
+  overscroll-behavior: none;
+  -webkit-overflow-scrolling: auto;
+}
+
+/* Mobile viewport height fix - use CSS custom property */
+:root {
+  --app-height: 100vh;
+}
+
+@supports (height: 100dvh) {
+  :root {
+    --app-height: 100dvh;
+  }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

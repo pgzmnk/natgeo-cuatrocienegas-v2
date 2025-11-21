@@ -1,0 +1,161 @@
+{
+  "id": "settings",
+  "json": {
+    "Main": {
+      "site_title": {
+        "type": "Text",
+        "config": {
+          "label": "Site Title",
+          "placeholder": "Enter site title"
+        }
+      },
+      "site_logo": {
+        "type": "Image",
+        "config": {
+          "label": "Logo",
+          "constraint": {
+            "width": null,
+            "height": null
+          },
+          "thumbnails": []
+        }
+      },
+      "main_navigation": {
+        "type": "Group",
+        "config": {
+          "label": "Main Navigation",
+          "repeat": true,
+          "fields": {
+            "navigation_link": {
+              "type": "Link",
+              "config": {
+                "label": "Navigation Link",
+                "placeholder": "Please Enter Navigation Link ( Must )",
+                "select": null,
+                "allowTargetBlank": true,
+                "allowText": true,
+                "repeat": false
+              }
+            }
+          }
+        }
+      },
+      "favicon_light": {
+        "type": "Image",
+        "config": {
+          "label": "Favicon Light",
+          "constraint": {
+            "width": 16,
+            "height": 16
+          },
+          "thumbnails": []
+        }
+      },
+      "favicon_dark": {
+        "type": "Image",
+        "config": {
+          "label": "Favicon Dark",
+          "constraint": {
+            "width": 16,
+            "height": 16
+          },
+          "thumbnails": []
+        }
+      },
+      "footer_cta": {
+        "type": "Link",
+        "config": {
+          "label": "Footer Cta",
+          "placeholder": "Please Enter Footer's CTA ( e.g, Continue Exploring )",
+          "select": null,
+          "allowTargetBlank": true,
+          "allowText": true,
+          "repeat": false
+        }
+      },
+      "legal_pages": {
+        "type": "Group",
+        "config": {
+          "label": "Legal Pages",
+          "repeat": true,
+          "fields": {
+            "page": {
+              "type": "Link",
+              "config": {
+                "label": "Page",
+                "placeholder": "",
+                "select": null,
+                "allowTargetBlank": false,
+                "allowText": true,
+                "repeat": false
+              }
+            }
+          }
+        }
+      },
+      "copyright_texts": {
+        "type": "Group",
+        "config": {
+          "label": "Copyright Texts",
+          "repeat": true,
+          "fields": {
+            "copyright_text": {
+              "type": "Text",
+              "config": {
+                "label": "Copyright Text",
+                "placeholder": "Please Enter Copyright Text"
+              }
+            }
+          }
+        }
+      }
+    },
+    "SEO & Metadata": {
+      "meta_title": {
+        "type": "Text",
+        "config": {
+          "label": "Default Meta Title",
+          "placeholder": "Default title for pages without specific meta title"
+        }
+      },
+      "meta_description": {
+        "type": "Text",
+        "config": {
+          "label": "Default Meta Description",
+          "placeholder": "Default description for pages without specific meta description"
+        }
+      },
+      "meta_image": {
+        "type": "Image",
+        "config": {
+          "label": "Default Meta Image",
+          "constraint": {
+            "height": 1260,
+            "width": 2400
+          },
+          "thumbnails": []
+        }
+      },
+      "keywords": {
+        "type": "Group",
+        "config": {
+          "label": "Global Keywords",
+          "repeat": true,
+          "fields": {
+            "keyword": {
+              "type": "Text",
+              "config": {
+                "label": "Keyword",
+                "placeholder": "Enter a global SEO keyword"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "label": "Settings",
+  "repeatable": false,
+  "status": true,
+  "format": "custom"
+}

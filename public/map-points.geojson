@@ -1,0 +1,239 @@
+{
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "geometry": {
+                "coordinates": [
+                    -102.1343224,
+                    26.840468
+                ],
+                "crs": {
+                    "properties": {
+                        "name": "EPSG:4326"
+                    },
+                    "type": "name"
+                },
+                "type": "Point"
+            },
+            "properties": {
+                "name": "Poza Churince",
+                "felt:color": "#C93535",
+                "felt:frame": "none",
+                "felt:id": "3Mlm9C4gjSaCFwM0biKU0QC",
+                "felt:locked": false,
+                "felt:ordering": 1761560442909200,
+                "felt:symbol": "dot",
+                "felt:type": "Place"
+            },
+            "type": "Feature"
+        },
+        {
+            "geometry": {
+                "coordinates": [
+                    -102.1507086,
+                    26.8505871
+                ],
+                "crs": {
+                    "properties": {
+                        "name": "EPSG:4326"
+                    },
+                    "type": "name"
+                },
+                "type": "Point"
+            },
+            "properties": {
+                "name": "Laguna Churince",
+                "felt:color": "#C93535",
+                "felt:frame": "none",
+                "felt:id": "Zi1Cn7ugRva3lhF41jquTC",
+                "felt:locked": false,
+                "felt:ordering": 1761560453840633,
+                "felt:symbol": "dot",
+                "felt:type": "Place"
+            },
+            "type": "Feature"
+        },
+        {
+            "geometry": {
+                "coordinates": [
+                    -102.1622609,
+                    26.8761736
+                ],
+                "crs": {
+                    "properties": {
+                        "name": "EPSG:4326"
+                    },
+                    "type": "name"
+                },
+                "type": "Point"
+            },
+            "properties": {
+                "name": "Dunas de Hieso",
+                "felt:color": "#C93535",
+                "felt:frame": "none",
+                "felt:id": "Up0YNbmJTAiyq9CHSlyQk8C",
+                "felt:locked": false,
+                "felt:ordering": 1761560462590140,
+                "felt:symbol": "dot",
+                "felt:type": "Place"
+            },
+            "type": "Feature"
+        },
+        {
+            "geometry": {
+                "coordinates": [
+                    -102.1388686,
+                    26.8801379
+                ],
+                "crs": {
+                    "properties": {
+                        "name": "EPSG:4326"
+                    },
+                    "type": "name"
+                },
+                "type": "Point"
+            },
+            "properties": {
+                "name": "Poza La Becerra",
+                "felt:color": "#C93535",
+                "felt:frame": "none",
+                "felt:id": "17m9AQQGQQrK7Pcr9AGJ4xqA",
+                "felt:locked": false,
+                "felt:ordering": 1761560470589140,
+                "felt:symbol": "dot",
+                "felt:type": "Place"
+            },
+            "type": "Feature"
+        },
+        {
+            "geometry": {
+                "coordinates": [
+                    -102.1231219,
+                    26.9219295
+                ],
+                "crs": {
+                    "properties": {
+                        "name": "EPSG:4326"
+                    },
+                    "type": "name"
+                },
+                "type": "Point"
+            },
+            "properties": {
+                "name": "Poza Azul",
+                "felt:color": "#C93535",
+                "felt:frame": "none",
+                "felt:id": "v0nRRT1BSz29C9ArrnNH9C2zA",
+                "felt:locked": false,
+                "felt:ordering": 1761560481988597,
+                "felt:symbol": "dot",
+                "felt:type": "Place"
+            },
+            "type": "Feature"
+        },
+        {
+            "geometry": {
+                "coordinates": [
+                    -102.1089846,
+                    26.9242313
+                ],
+                "crs": {
+                    "properties": {
+                        "name": "EPSG:4326"
+                    },
+                    "type": "name"
+                },
+                "type": "Point"
+            },
+            "properties": {
+                "name": "Rio Mezquites",
+                "felt:color": "#C93535",
+                "felt:frame": "none",
+                "felt:id": "ljN8Isu6Tr9BFCjlG0caI4A",
+                "felt:locked": false,
+                "felt:ordering": 1761560487409331,
+                "felt:symbol": "dot",
+                "felt:type": "Place"
+            },
+            "type": "Feature"
+        },
+        {
+            "geometry": {
+                "coordinates": [
+                    -102.0649198,
+                    26.9827012
+                ],
+                "crs": {
+                    "properties": {
+                        "name": "EPSG:4326"
+                    },
+                    "type": "name"
+                },
+                "type": "Point"
+            },
+            "properties": {
+                "name": "Cuatro Cienegas",
+                "felt:color": "#C93535",
+                "felt:frame": "none",
+                "felt:id": "2osLjUOfTj6oEt9CKxDMUQB",
+                "felt:locked": false,
+                "felt:ordering": 1761560496957357,
+                "felt:symbol": "dot",
+                "felt:type": "Place"
+            },
+            "type": "Feature"
+        },
+        {
+            "geometry": {
+                "coordinates": [
+                    -102.0199441,
+                    26.9080518
+                ],
+                "crs": {
+                    "properties": {
+                        "name": "EPSG:4326"
+                    },
+                    "type": "name"
+                },
+                "type": "Point"
+            },
+            "properties": {
+                "name": "Playitas",
+                "felt:color": "#C93535",
+                "felt:frame": "none",
+                "felt:id": "xulGTW9B6RIygAGn9C8F64zB",
+                "felt:locked": false,
+                "felt:ordering": 1761560506274499,
+                "felt:symbol": "dot",
+                "felt:type": "Place"
+            },
+            "type": "Feature"
+        },
+        {
+            "geometry": {
+                "coordinates": [
+                    -102.0354829,
+                    26.8341809
+                ],
+                "crs": {
+                    "properties": {
+                        "name": "EPSG:4326"
+                    },
+                    "type": "name"
+                },
+                "type": "Point"
+            },
+            "properties": {
+                "name": "Pozas Azules",
+                "felt:color": "#C93535",
+                "felt:frame": "none",
+                "felt:id": "JMzleUVrSVe3g9BfS3DoDKC",
+                "felt:locked": false,
+                "felt:ordering": 1761560510625207,
+                "felt:symbol": "dot",
+                "felt:type": "Place"
+            },
+            "type": "Feature"
+        }
+    ]
+}
