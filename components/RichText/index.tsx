@@ -49,7 +49,7 @@ export interface RichTextConfig {
 }
 
 export interface RichTextProps {
-  field: RichTextField;
+  field: RichTextField | string;
   config?: RichTextConfig;
   customComponents?: JSXMapSerializer;
 }

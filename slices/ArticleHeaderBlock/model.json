@@ -1,0 +1,90 @@
+{
+  "id": "article_header_block",
+  "type": "SharedSlice",
+  "name": "ArticleHeaderBlock",
+  "description": "ArticleHeaderBlock",
+  "variations": [
+    {
+      "id": "default",
+      "name": "Default",
+      "docURL": "...",
+      "version": "initial",
+      "description": "Default",
+      "imageUrl": "",
+      "primary": {
+        "headers": {
+          "type": "Group",
+          "config": {
+            "label": "Headers",
+            "repeat": true,
+            "fields": {
+              "header": {
+                "type": "Text",
+                "config": {
+                  "label": "Header",
+                  "placeholder": "e.g. Chapter One: The Desert Springs"
+                }
+              },
+              "font_family": {
+                "type": "Select",
+                "config": {
+                  "label": "Font Family",
+                  "placeholder": "Select font family",
+                  "options": [
+                    "font-bamba-bold",
+                    "font-averia-serif-libre",
+                    "font-boska",
+                    "font-switzer"
+                  ]
+                }
+              },
+              "text_size": {
+                "type": "Select",
+                "config": {
+                  "label": "Text Size",
+                  "placeholder": "Select size",
+                  "options": [
+                    "xs",
+                    "sm",
+                    "base",
+                    "lg",
+                    "xl",
+                    "2xl",
+                    "3xl",
+                    "4xl",
+                    "5xl",
+                    "6xl",
+                    "7xl",
+                    "8xl",
+                    "9xl"
+                  ],
+                  "default_value": "5xl"
+                }
+              },
+              "text_color": {
+                "type": "Color",
+                "config": {
+                  "label": "Text Color",
+                  "placeholder": "e.g. #000000"
+                }
+              },
+              "alignment": {
+                "type": "Select",
+                "config": {
+                  "label": "Alignment",
+                  "placeholder": "Select text alignment",
+                  "options": [
+                    "Left",
+                    "Center",
+                    "Right"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "items": {}
+    }
+  ]
+}

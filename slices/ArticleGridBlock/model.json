@@ -1,0 +1,193 @@
+{
+  "id": "article_grid_block",
+  "type": "SharedSlice",
+  "name": "ArticleGridBlock",
+  "description": "ArticleGridBlock",
+  "variations": [
+    {
+      "id": "default",
+      "name": "Default",
+      "docURL": "...",
+      "version": "initial",
+      "description": "Default",
+      "imageUrl": "",
+      "primary": {
+        "left_column_media_above_content": {
+          "type": "Link",
+          "config": {
+            "label": "Left Column Media Above Content",
+            "placeholder": "",
+            "select": "media",
+            "allowText": true,
+            "variants": [
+              "Image",
+              "Video"
+            ]
+          }
+        },
+        "left_column_content": {
+          "type": "StructuredText",
+          "config": {
+            "label": "Left Column Content",
+            "placeholder": "e.g. Enter your article text here",
+            "allowTargetBlank": true,
+            "multi": "paragraph,preformatted,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink,list-item,o-list-item,rtl",
+            "labels": [
+              "quote",
+              "highlight"
+            ]
+          }
+        },
+        "left_column_text_color": {
+          "type": "Color",
+          "config": {
+            "label": "Left Column Text Color",
+            "placeholder": "e.g. #333333"
+          }
+        },
+        "left_column_text_alignment": {
+          "type": "Select",
+          "config": {
+            "label": "Left Column Text Alignment",
+            "placeholder": "Select alignment",
+            "options": [
+              "left",
+              "center",
+              "right"
+            ],
+            "default_value": "left"
+          }
+        },
+        "left_column_font_family": {
+          "type": "Select",
+          "config": {
+            "label": "Left Column Font Family",
+            "placeholder": "Select font",
+            "options": [
+              "switzer",
+              "bamba",
+              "averia",
+              "inter"
+            ],
+            "default_value": "switzer"
+          }
+        },
+        "left_column_font_weight": {
+          "type": "Select",
+          "config": {
+            "label": "Left Column Font Weight",
+            "placeholder": "Select weight",
+            "options": [
+              "normal",
+              "bold",
+              "light",
+              "medium"
+            ],
+            "default_value": "normal"
+          }
+        },
+        "left_column_media_below_content": {
+          "type": "Link",
+          "config": {
+            "label": "Left Column Media Below Content",
+            "placeholder": "",
+            "select": "media",
+            "allowText": true,
+            "variants": [
+              "Image",
+              "Video"
+            ]
+          }
+        },
+        "right_column_media_above_content": {
+          "type": "Link",
+          "config": {
+            "label": "Right Column Media Above Content",
+            "placeholder": "",
+            "select": "media",
+            "allowText": true,
+            "variants": [
+              "Image",
+              "Video"
+            ]
+          }
+        },
+        "right_column_content": {
+          "type": "StructuredText",
+          "config": {
+            "label": "Right Column Content",
+            "placeholder": "e.g. Enter your article text here",
+            "allowTargetBlank": true,
+            "multi": "paragraph,preformatted,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink,list-item,o-list-item,rtl",
+            "labels": [
+              "quote",
+              "highlight"
+            ]
+          }
+        },
+        "right_column_text_color": {
+          "type": "Color",
+          "config": {
+            "label": "Right Column Text Color",
+            "placeholder": "e.g. #333333"
+          }
+        },
+        "right_column_text_alignment": {
+          "type": "Select",
+          "config": {
+            "label": "Right Column Text Alignment",
+            "placeholder": "Select alignment",
+            "options": [
+              "left",
+              "center",
+              "right"
+            ],
+            "default_value": "left"
+          }
+        },
+        "right_column_font_family": {
+          "type": "Select",
+          "config": {
+            "label": "Right Column Font Family",
+            "placeholder": "Select font",
+            "options": [
+              "switzer",
+              "bamba",
+              "averia",
+              "inter"
+            ],
+            "default_value": "switzer"
+          }
+        },
+        "right_column_font_weight": {
+          "type": "Select",
+          "config": {
+            "label": "Right Column Font Weight",
+            "placeholder": "Select weight",
+            "options": [
+              "normal",
+              "bold",
+              "light",
+              "medium"
+            ],
+            "default_value": "normal"
+          }
+        },
+        "right_column_media_below_content": {
+          "type": "Link",
+          "config": {
+            "label": "Right Column Media Below Content",
+            "placeholder": "",
+            "select": "media",
+            "allowText": true,
+            "variants": [
+              "Image",
+              "Video"
+            ]
+          }
+        }
+      },
+      "items": {}
+    }
+  ]
+}

@@ -108,7 +108,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
       // Clean opacity calculation - only for indicators, not slides
       const opacity = index === Math.round(progress) ? 1 :
-                     absDistance <= 1 ? 0.7 : 0.4;
+        absDistance <= 1 ? 0.7 : 0.4;
       const scale = 0.5 + t * 0.5 * (distance < 0 ? 0.96 : 1);
       const y = isMobile ? 0 : absDistance * 3;
       const weight = 400 + t * 300;
@@ -229,13 +229,11 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
     };
 
     let currentAnimation: gsap.core.Tween | null = null;
-    let isVisible = false;
 
     const animateContent = (show: boolean, onComplete?: () => void) => {
       const targets = [inner, lineContainer, mobileIndicatorItems, desktopIndicator].filter(Boolean);
 
       if (currentAnimation) currentAnimation.kill();
-      isVisible = show;
 
       gsap.set(container, { visibility: show ? 'visible' : 'hidden', delay: show ? 0 : ANIMATION_CONFIG.FADE_OUT_DURATION });
 
