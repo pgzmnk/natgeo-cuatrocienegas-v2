@@ -27,7 +27,7 @@ const SmoothScroller = () => {
         if (lenisRef.current) return;
 
         lenisRef.current = new Lenis({
-            duration: isTablet ? 2.5 : 2.5,
+            duration: 1.2,
             easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
             wheelMultiplier: isTablet ? 0.8 : 1,
             touchMultiplier: isTablet ? 1 : 1.2,

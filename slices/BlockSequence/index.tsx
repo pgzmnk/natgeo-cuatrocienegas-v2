@@ -9,6 +9,8 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import { useGSAP } from '@gsap/react';
+import { createSplitTextWithMask, cleanupSplitText } from '@/utils/splitTextUtils';
+import type { SplitTextInstance } from '@/utils/splitTextUtils';
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger, SplitText);
@@ -33,11 +35,6 @@ const INTERACTION_CONFIG = {
   WHEEL_COOLDOWN_MS: 100,
   SWIPE_THRESHOLD: 50,
 } as const;
-
-interface SplitTextInstance {
-  lines: HTMLElement[];
-  revert: () => void;
-}
 
 export type BlockSequenceProps = SliceComponentProps<Content.BlockSequenceSlice>;
 
@@ -157,40 +154,31 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
 
     if (!phraseElements.length) return;
 
+    // Force refresh on navigation
+    ScrollTrigger.refresh(true);
+
     const splitInstances: SplitTextInstance[] = [];
     const phraseLines: HTMLElement[][] = [];
 
-    phraseElements.forEach((el, index) => {
-      if (!el) return;
+    phraseElements
+      .filter((el): el is HTMLDivElement => el !== null)
+      .forEach((el, index) => {
+        // Clean existing state
+        el.querySelectorAll('.split-line-mask').forEach(mask => mask.remove());
 
-      const textElements = el.querySelectorAll('h1, h2, h3, h4, h5, h6, p');
-      const allLines: HTMLElement[] = [];
+        const textElements = el.querySelectorAll('h1, h2, h3, h4, h5, h6, p');
+        const allLines: HTMLElement[] = [];
 
-      textElements.forEach(textEl => {
-        const split = new SplitText(textEl, {
-          type: 'lines',
-          linesClass: 'line++',
-        }) as unknown as SplitTextInstance;
-
-        splitInstances.push(split);
-
-        split.lines.forEach(line => {
-          const wrapper = document.createElement('div');
-          wrapper.style.overflow = 'hidden';
-
-          if (line.parentNode) {
-            line.parentNode.insertBefore(wrapper, line);
-            wrapper.appendChild(line);
-          }
-
-          allLines.push(line);
+        textElements.forEach(textEl => {
+          const split = createSplitTextWithMask(textEl as HTMLElement);
+          splitInstances.push(split);
+          allLines.push(...split.lines);
         });
-      });
 
-      phraseLines[index] = allLines;
-      gsap.set(allLines, { yPercent: 110 });
-      gsap.set(el, { opacity: 0 });
-    });
+        phraseLines[index] = allLines;
+        gsap.set(allLines, { yPercent: 110 });
+        gsap.set(el, { opacity: 0 });
+      });
 
     if (background) {
       gsap.set(background, { opacity: 0 });
@@ -494,7 +482,8 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
       container.removeEventListener('touchend', handleTouchEnd);
       window.removeEventListener('keydown', handleKeyDown);
 
-      splitInstances.forEach(split => split.revert());
+      // Use utility for cleanup
+      cleanupSplitText(container, splitInstances);
     };
   }, {
     scope: containerRef,
