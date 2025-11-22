@@ -6,7 +6,6 @@ import { PrismicRichText, JSXMapSerializer } from '@prismicio/react';
 import Image from 'next/image';
 import TransitionLink from '@/animations/TransitionLink';
 import MemoizedAnimatedSubs from '@/animations/AnimatedSubs';
-import { AnimatedListItem, AnimatedParagraph } from '@/animations/AnimatedText';
 import {
   FONT_FAMILIES,
   FONT_WEIGHTS,
@@ -24,9 +23,6 @@ interface ElementProps {
   [key: string]: unknown;
 }
 
-/**
- * Extracts plain text from React children
- */
 export const extractTextFromChildren = (children: ReactNode): string => {
   if (typeof children === 'string') return children;
   if (typeof children === 'number') return String(children);
@@ -43,7 +39,7 @@ export const extractTextFromChildren = (children: ReactNode): string => {
 export interface RichTextConfig {
   textColor?: string;
   direction?: 'left' | 'right';
-  textAlign?: TextAlignment | string; // Allow both for backward compatibility
+  textAlign?: TextAlignment | string;
   animated?: boolean;
   maxWidth?: string;
   headingFont?: FontFamily | string;
@@ -69,34 +65,19 @@ const defaultConfig: RichTextConfig = {
   responsive: true
 };
 
-/**
- * Helper to resolve font class from config value
- */
 const resolveFontClass = (font: string | undefined, fallback: FontFamily): string => {
   if (!font) return FONT_FAMILIES[fallback];
-
-  // Already a class
   if (font.startsWith('font-')) return font;
-
-  // Try to get from FONT_FAMILIES
   return FONT_FAMILIES[font as FontFamily] || FONT_FAMILIES[fallback];
 };
 
-/**
- * Helper to resolve alignment class
- */
 const resolveAlignClass = (align: string | undefined): string => {
   if (!align) return TEXT_ALIGNMENTS.left;
-
-  // Already a class
   if (align.startsWith('text-')) return align;
-
-  // Try to get from TEXT_ALIGNMENTS
   return TEXT_ALIGNMENTS[align as TextAlignment] || TEXT_ALIGNMENTS.left;
 };
 
 export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponents = {} }) => {
-  // Normalize field for backward compatibility
   const normalizedField = (() => {
     if (!field) return [];
     if (typeof field === 'string') {
@@ -109,7 +90,6 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
     return null;
   }
 
-  // Apply preset if specified
   const presetConfig = config.preset ? TYPOGRAPHY_PRESETS[config.preset] : {};
   const mergedConfig = { ...defaultConfig, ...presetConfig, ...config };
 
@@ -120,8 +100,7 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
     animated,
     maxWidth,
     headingFont,
-    bodyFont,
-    responsive
+    bodyFont
   } = mergedConfig;
 
   const headingFontClass = resolveFontClass(headingFont, 'switzer');
@@ -133,13 +112,8 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
     sizeKey: keyof typeof TYPOGRAPHY_SIZES
   ) => {
     const Component = ({ children }: { children: ReactNode }) => {
-      const sizeClasses = responsive ? TYPOGRAPHY_SIZES[sizeKey].className : '';
-      const fontSize = responsive
-        ? { fontSize: TYPOGRAPHY_SIZES[sizeKey].style }
-        : { fontSize: TYPOGRAPHY_SIZES[sizeKey].style.replace('clamp(', '').split(',')[2].replace(')', '').trim() };
-
-      const className = `${headingFontClass} font-medium ${textAlignClass} ${sizeClasses} leading-tight`;
-      const style = { ...fontSize, lineHeight: '1.1', color: textColor, maxWidth };
+      const className = `${headingFontClass} font-medium ${textAlignClass} leading-tight`;
+      const style = { fontSize: TYPOGRAPHY_SIZES[sizeKey], lineHeight: '1.1', color: textColor, maxWidth };
 
       if (!animated) {
         const Tag = tag;
@@ -163,64 +137,62 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
     heading6: createHeading('h6', 'h6'),
 
     paragraph: ({ children }) => {
-      const sizeClasses = responsive ? TYPOGRAPHY_SIZES.body.className : '';
-      const fontSize = responsive
-        ? { fontSize: TYPOGRAPHY_SIZES.body.style }
-        : { fontSize: '18px' };
+      const className = `${bodyFontClass} mb-3 sm:mb-5 ${textAlignClass} leading-relaxed`;
+      const style = { fontSize: TYPOGRAPHY_SIZES.body, lineHeight: '1.6', color: textColor };
 
       if (!animated) {
-        return (
-          <p className={`${bodyFontClass} mb-3 sm:mb-5 ${textAlignClass} ${sizeClasses} leading-relaxed`} style={{ ...fontSize, lineHeight: '1.6', color: textColor }}  >
-            {children}
-          </p>
-        );
+        return <p className={className} style={style}>{children}</p>;
       }
 
       return (
-        <AnimatedParagraph direction={direction || 'left'} textColor={textColor} textAlign={textAlignClass} className={`${bodyFontClass} ${sizeClasses}`}   >
-          {children}
-        </AnimatedParagraph>
+        <MemoizedAnimatedSubs
+          phrase={extractTextFromChildren(children)}
+          as="p"
+          className={className}
+          style={style}
+          direction={direction}
+          once={true}
+        />
       );
     },
 
     listItem: ({ children }) => {
-      const sizeClasses = responsive ? TYPOGRAPHY_SIZES.body.className : '';
+      const className = `${bodyFontClass} mb-2 leading-relaxed`;
+      const style = { fontSize: TYPOGRAPHY_SIZES.body, color: textColor };
 
       if (!animated) {
-        return (
-          <li className={`${bodyFontClass} mb-2 ${sizeClasses}`} style={{ color: textColor }}>
-            {children}
-          </li>
-        );
+        return <li className={className} style={style}>{children}</li>;
       }
 
       return (
-        <AnimatedListItem direction={direction || 'left'} textColor={textColor} textAlign={textAlignClass} className={`${bodyFontClass} ${sizeClasses}`}>
-          {children}
-        </AnimatedListItem>
+        <li className={className} style={style}>
+          <MemoizedAnimatedSubs
+            phrase={extractTextFromChildren(children)}
+            as="span"
+            direction={direction}
+            once={true}
+          />
+        </li>
       );
     },
 
     oListItem: ({ children }) => {
-      const sizeClasses = responsive ? TYPOGRAPHY_SIZES.body.className : '';
+      const className = `${bodyFontClass} mb-2 leading-relaxed`;
+      const style = { fontSize: TYPOGRAPHY_SIZES.body, color: textColor };
 
       if (!animated) {
-        return (
-          <li className={`${bodyFontClass} mb-2 ${sizeClasses}`} style={{ color: textColor }}>
-            {children}
-          </li>
-        );
+        return <li className={className} style={style}>{children}</li>;
       }
 
       return (
-        <AnimatedListItem
-          direction={direction || 'left'}
-          textColor={textColor}
-          textAlign={textAlignClass}
-          className={`${bodyFontClass} ${sizeClasses}`}
-        >
-          {children}
-        </AnimatedListItem>
+        <li className={className} style={style}>
+          <MemoizedAnimatedSubs
+            phrase={extractTextFromChildren(children)}
+            as="span"
+            direction={direction}
+            once={true}
+          />
+        </li>
       );
     },
 
@@ -281,31 +253,26 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
     label: ({ children, node }) => {
       const label = node.data.label;
 
-      // Quote styling
       if (label === "quote") {
-        const quoteSize = responsive ? 'text-2xl sm:text-3xl md:text-4xl lg:text-5xl' : 'text-5xl';
         return (
-          <blockquote className={`my-6 sm:my-8 max-w-3xl ${headingFontClass} font-bold leading-tight ${textAlignClass} ${quoteSize}`} style={{ color: textColor }}>
-            <span className="text-4xl sm:text-5xl font-extrabold">&quot;</span>
+          <blockquote className={`my-6 sm:my-8 max-w-3xl ${headingFontClass} font-bold leading-tight ${textAlignClass}`} style={{ fontSize: 'clamp(1.5rem, 3vw + 0.5rem, 3rem)', color: textColor }}>
+            <span className="font-extrabold" style={{ fontSize: 'clamp(2rem, 4vw + 0.5rem, 3.5rem)' }}>&quot;</span>
             {children}
-            <span className="text-4xl sm:text-5xl font-extrabold">&quot;</span>
+            <span className="font-extrabold" style={{ fontSize: 'clamp(2rem, 4vw + 0.5rem, 3.5rem)' }}>&quot;</span>
           </blockquote>
         );
       }
 
-      // Highlight
       if (label === "highlight") {
         return <span className="bg-yellow-200/50 px-1 rounded">{children}</span>;
       }
 
-      // Simple alignment
       if (label?.startsWith('align-')) {
         const alignment = label.replace('align-', '');
         const alignClass = TEXT_ALIGNMENTS[alignment as TextAlignment] || '';
         return <span className={`block ${alignClass}`}>{children}</span>;
       }
 
-      // Encoded labels: alignment-fontFamily-weight
       if (label?.includes('-')) {
         const [alignment, fontFamily, weight] = label.split('-');
         const alignClass = TEXT_ALIGNMENTS[alignment as TextAlignment] || '';
