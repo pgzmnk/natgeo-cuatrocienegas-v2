@@ -48,13 +48,11 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
     const isMobile = window.innerWidth < 768;
     const isTablet = window.innerWidth >= 768 && window.innerWidth < 1024;
 
-    const pinDuration = isMobile ? 0 : isTablet ? 3 : 4;
+    const pinDuration = isMobile ? 2 : isTablet ? 3 : 4;  // Pin on mobile too
 
     // Touch event handling
     const handleTouchMove = (e: TouchEvent) => {
-      if (!isMobile) {
-        e.preventDefault();
-      }
+      e.preventDefault();  // Prevent touch scrolling on all devices
     };
 
     container.addEventListener('touchmove', handleTouchMove, { passive: false });
@@ -62,11 +60,11 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
     const tl = gsap.timeline({
       scrollTrigger: {
         trigger: container,
-        start: isMobile ? "top 80%" : "center center",
-        end: isMobile ? "bottom 20%" : `+=${pinDuration * 100}vh`,
+        start: "center center",
+        end: `+=${pinDuration * 100}vh`,
         scrub: 0.5,
-        pin: !isMobile,
-        pinSpacing: !isMobile,
+        pin: true,  // Pin on all devices
+        pinSpacing: true,
         anticipatePin: 1,
         invalidateOnRefresh: true,
         markers: false,

@@ -623,6 +623,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     if (textSections.length > 0) {
       return calculateSequenceHeight(textSections.length, endFadeOut);
     }
+    // For scrub mode (no text sections), use 300vh + 100vh for initial screen
     return '400vh';
   }, [textSections.length, endFadeOut]);
 

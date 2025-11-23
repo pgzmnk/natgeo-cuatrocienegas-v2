@@ -32,9 +32,9 @@ const ANIMATION_CONFIG = {
 } as const;
 
 const INTERACTION_CONFIG = {
-  WHEEL_THRESHOLD: 15,
+  WHEEL_THRESHOLD: 10,
   WHEEL_COOLDOWN_MS: 100,
-  SWIPE_THRESHOLD: 50,
+  SWIPE_THRESHOLD: 30,
 } as const;
 
 export type BlockSequenceProps = SliceComponentProps<Content.BlockSequenceSlice>;
@@ -344,13 +344,15 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
     const showContent = () => animateContent(true);
     const hideContent = (onComplete?: () => void) => animateContent(false, onComplete);
 
+    const isMobile = window.innerWidth < 768;
+
     const st = ScrollTrigger.create({
       trigger: container,
       start: "top top",
       end: () => `+=${(totalItems + 1) * window.innerHeight}`,
       pin: inner,
       pinSpacing: true,
-      anticipatePin: 0.2,
+      anticipatePin: isMobile ? 1 : 0.2,  // Better anticipation on mobile
       invalidateOnRefresh: true,
       scrub: false,
 
@@ -430,6 +432,7 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
     let touchStartX = 0;
 
     const handleTouchStart = (e: TouchEvent) => {
+      if (!st.isActive) return;
       touchStartY = e.touches[0].clientY;
       touchStartX = e.touches[0].clientX;
     };
@@ -440,7 +443,8 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
     };
 
     const handleTouchEnd = (e: TouchEvent) => {
-      if (!st.isActive || isAnimatingRef.current) return;
+      if (!st.isActive) return;
+      if (isAnimatingRef.current) return;
 
       const touchEndY = e.changedTouches[0].clientY;
       const touchEndX = e.changedTouches[0].clientX;
@@ -503,7 +507,7 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
   }
 
   return (
-    <section ref={containerRef} className="relative w-full bg-black">
+    <section ref={containerRef} className="relative w-full bg-black" style={{ minHeight: '100vh' }}>
       <div ref={innerRef} className="relative w-full h-screen overflow-hidden" style={getBackgroundStyles()}>
         {shouldRenderMedia && (
           <div ref={backgroundRef} className="absolute inset-0 w-full h-full opacity-0 z-0">

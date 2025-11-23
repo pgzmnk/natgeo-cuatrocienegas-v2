@@ -63,9 +63,9 @@ const ANIMATION_CONFIG = {
 } as const;
 
 const INTERACTION_CONFIG = {
-  WHEEL_THRESHOLD: 15,
+  WHEEL_THRESHOLD: 10,
   WHEEL_COOLDOWN_MS: 100,
-  SWIPE_THRESHOLD: 50,
+  SWIPE_THRESHOLD: 30,
 } as const;
 
 const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
@@ -83,6 +83,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
   const lastWheelTimeRef = useRef(0);
   const lastExitSlideRef = useRef(0);
   const gotoSlideRef = useRef<((index: number, immediate?: boolean) => void) | null>(null);
+  const edgeSwipeCountRef = useRef(0);
 
   const timeline = slice.primary.timeline as TimelineItem[] | undefined;
 
@@ -253,13 +254,15 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
     initializeComponent();
 
+    const isMobileDevice = window.innerWidth < 768;
+
     const st = ScrollTrigger.create({
       trigger: container,
       start: "top top",
       end: () => `+=${(slidesCount + 1) * window.innerHeight}`,
       pin: inner,
       pinSpacing: true,
-      anticipatePin: 0.2,
+      anticipatePin: isMobileDevice ? 1 : 0.2,
       invalidateOnRefresh: true,
       scrub: false,
       markers: false,
@@ -357,14 +360,33 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       const deltaY = touchStartY - touchEndY;
       const deltaX = touchStartX - touchEndX;
 
-      const isVerticalSwipe = Math.abs(deltaY) > Math.abs(deltaX);
       const threshold = INTERACTION_CONFIG.SWIPE_THRESHOLD;
 
-      if (isVerticalSwipe && Math.abs(deltaY) > threshold) {
-        handleNavigation(deltaY > 0 ? 1 : -1);
-      } else if (!isVerticalSwipe && Math.abs(deltaX) > threshold) {
-        const targetSlide = currentSlideRef.current + (deltaX > 0 ? 1 : -1);
-        if (targetSlide >= 0 && targetSlide < slidesCount) gotoSlide(targetSlide);
+      // Always navigate horizontally, regardless of swipe direction
+      if (Math.abs(deltaY) > threshold || Math.abs(deltaX) > threshold) {
+        // Use the larger delta to determine direction
+        const primaryDelta = Math.abs(deltaY) > Math.abs(deltaX) ? deltaY : deltaX;
+        const direction = primaryDelta > 0 ? 1 : -1;
+        const targetSlide = currentSlideRef.current + direction;
+
+        // Check if at edge
+        const atEdge = (targetSlide >= slidesCount && direction > 0) || (targetSlide < 0 && direction < 0);
+
+        if (atEdge) {
+          // Require 2 swipes at edge before exiting
+          edgeSwipeCountRef.current += 1;
+          if (edgeSwipeCountRef.current >= 2) {
+            edgeSwipeCountRef.current = 0;
+            if (direction > 0) exitBoundary(1);
+            else exitBoundary(-1);
+          }
+        } else {
+          // Reset counter when not at edge
+          edgeSwipeCountRef.current = 0;
+          if (targetSlide >= 0 && targetSlide < slidesCount) {
+            gotoSlide(targetSlide);
+          }
+        }
       }
     };
 
@@ -419,10 +441,10 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
   return (
     <section ref={containerRef} className="relative w-full bg-black">
       <div ref={innerRef} className="relative w-full h-screen overflow-hidden">
-        <div ref={mobileIndicatorItemsRef} className="fixed top-20 sm:top-24 md:top-26 left-1/2 -translate-x-1/2 z-30 pointer-events-none select-none lg:hidden flex flex-row items-center justify-center gap-3 sm:gap-4 md:gap-5 opacity-0">
+        <div ref={mobileIndicatorItemsRef} className="fixed top-16 sm:top-20 md:top-24 left-1/2 -translate-x-1/2 z-30 pointer-events-none select-none lg:hidden flex flex-row items-center justify-center gap-2 sm:gap-3 md:gap-4 opacity-0 px-2">
           {timeline.map((item, index) => (
-            <div key={index} data-mobile-year-item data-year-index={index} className="relative flex items-center justify-center origin-center">
-              <span className="block font-bold text-white tracking-wider whitespace-nowrap text-center text-xs sm:text-sm md:text-base shadow-text tabular-nums will-change-transform">
+            <div key={index} data-mobile-year-item data-year-index={index} className="relative flex items-center justify-center origin-center flex-shrink-0">
+              <span className="block font-bold text-white tracking-wide whitespace-nowrap text-center text-[11px] sm:text-xs md:text-sm shadow-text tabular-nums will-change-transform">
                 {item.year}
               </span>
             </div>
