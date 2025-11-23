@@ -10,6 +10,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { isFilled } from "@prismicio/client";
 import RichText from '@/components/RichText';
 import useWindowSize from "@/hooks/useWindowSize";
+import { SCROLL_PIN_CONFIG } from '@/utils/scrollPinning';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -47,11 +48,22 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
     const isMobile = window.innerWidth < 768;
     const isTablet = window.innerWidth >= 768 && window.innerWidth < 1024;
 
+    const pinDuration = isMobile ? 0 : isTablet ? 3 : 4;
+
+    // Touch event handling
+    const handleTouchMove = (e: TouchEvent) => {
+      if (!isMobile) {
+        e.preventDefault();
+      }
+    };
+
+    container.addEventListener('touchmove', handleTouchMove, { passive: false });
+
     const tl = gsap.timeline({
       scrollTrigger: {
         trigger: container,
         start: isMobile ? "top 80%" : "center center",
-        end: isMobile ? "bottom 20%" : isTablet ? "+=300%" : "+=400%",
+        end: isMobile ? "bottom 20%" : `+=${pinDuration * 100}vh`,
         scrub: 0.5,
         pin: !isMobile,
         pinSpacing: !isMobile,
@@ -92,6 +104,10 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
         duration: 0.3,
         ease: easeIn,
       }, 0.8);
+
+    return () => {
+      container.removeEventListener('touchmove', handleTouchMove);
+    };
 
   }, { dependencies: [windowWidth, windowHeight], scope: containerRef });
 

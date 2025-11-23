@@ -344,6 +344,11 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       touchStartX = e.touches[0].clientX;
     };
 
+    const handleTouchMove = (e: TouchEvent) => {
+      if (!st.isActive) return;
+      e.preventDefault();
+    };
+
     const handleTouchEnd = (e: TouchEvent) => {
       if (!st.isActive || isAnimatingRef.current) return;
 
@@ -390,6 +395,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
     container.addEventListener('wheel', handleWheel, { passive: false });
     container.addEventListener('touchstart', handleTouchStart, { passive: true });
+    container.addEventListener('touchmove', handleTouchMove, { passive: false });
     container.addEventListener('touchend', handleTouchEnd, { passive: true });
     window.addEventListener('keydown', handleKeyDown);
 
@@ -399,6 +405,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
       container.removeEventListener('wheel', handleWheel);
       container.removeEventListener('touchstart', handleTouchStart);
+      container.removeEventListener('touchmove', handleTouchMove);
       container.removeEventListener('touchend', handleTouchEnd);
       window.removeEventListener('keydown', handleKeyDown);
     };

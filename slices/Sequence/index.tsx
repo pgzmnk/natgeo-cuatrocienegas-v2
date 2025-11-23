@@ -418,7 +418,45 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
           navigate(state.currentIndex + direction);
         };
 
+        let touchStartY = 0;
+        let touchStartX = 0;
+
+        const handleTouchStart = (e: TouchEvent) => {
+          if (!state.isPinned) return;
+          touchStartY = e.touches[0].clientY;
+          touchStartX = e.touches[0].clientX;
+        };
+
+        const handleTouchMove = (e: TouchEvent) => {
+          if (!state.isPinned) return;
+          e.preventDefault();
+        };
+
+        const handleTouchEnd = (e: TouchEvent) => {
+          if (!state.isPinned || state.animating) return;
+
+          const touchEndY = e.changedTouches[0].clientY;
+          const touchEndX = e.changedTouches[0].clientX;
+          const deltaY = touchStartY - touchEndY;
+          const deltaX = touchStartX - touchEndX;
+
+          const isVerticalSwipe = Math.abs(deltaY) > Math.abs(deltaX);
+          const threshold = 50;
+
+          if (isVerticalSwipe && Math.abs(deltaY) > threshold) {
+            const direction = deltaY > 0 ? 1 : -1;
+            const targetIndex = state.currentIndex + direction;
+
+            if (targetIndex >= 0 && targetIndex < totalSections) {
+              navigate(targetIndex);
+            }
+          }
+        };
+
         window.addEventListener('wheel', handleWheel, { passive: false, capture: true });
+        container.addEventListener('touchstart', handleTouchStart, { passive: true });
+        container.addEventListener('touchmove', handleTouchMove, { passive: false });
+        container.addEventListener('touchend', handleTouchEnd, { passive: true });
 
         scrollTriggerRef.current = ScrollTrigger.create({
           id: `sequence-snap-${Date.now()}`,
@@ -503,6 +541,9 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
 
         return () => {
           window.removeEventListener('wheel', handleWheel);
+          container.removeEventListener('touchstart', handleTouchStart);
+          container.removeEventListener('touchmove', handleTouchMove);
+          container.removeEventListener('touchend', handleTouchEnd);
           cleanupSplitText(container, splitInstances);
         };
       } else {
