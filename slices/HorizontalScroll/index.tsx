@@ -11,6 +11,7 @@ import { SimpleLocale } from '@/i18n';
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
+import { SCROLL_PIN_CONFIG } from '@/utils/scrollPinning';
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
@@ -54,8 +55,8 @@ const ALIGNMENT_MAP = {
 
 const ANIMATION_CONFIG = {
   SLIDE_DURATION: 0.55,
-  FADE_IN_DURATION: 0.6,
-  FADE_OUT_DURATION: 0.3,
+  FADE_IN_DURATION: SCROLL_PIN_CONFIG.FADE_IN_DURATION,
+  FADE_OUT_DURATION: SCROLL_PIN_CONFIG.FADE_OUT_DURATION,
   FADE_IN_DELAY: 0.05,
   EASE: "cubic-bezier(.74,.35,0,.97)" as const,
   LINE_EASE: "cubic-bezier(0.33, 0, 0.67, 1)" as const,
@@ -255,7 +256,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
     const st = ScrollTrigger.create({
       trigger: container,
       start: "top top",
-      end: () => `+=${(slidesCount + 0.5) * window.innerHeight}`,
+      end: () => `+=${(slidesCount + 1) * window.innerHeight}`,
       pin: inner,
       pinSpacing: true,
       anticipatePin: 0.2,
@@ -411,17 +412,9 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
   return (
     <section ref={containerRef} className="relative w-full bg-black">
       <div ref={innerRef} className="relative w-full h-screen overflow-hidden">
-        <div
-          ref={mobileIndicatorItemsRef}
-          className="fixed top-20 sm:top-24 md:top-26 left-1/2 -translate-x-1/2 z-30 pointer-events-none select-none lg:hidden flex flex-row items-center justify-center gap-3 sm:gap-4 md:gap-5 opacity-0"
-        >
+        <div ref={mobileIndicatorItemsRef} className="fixed top-20 sm:top-24 md:top-26 left-1/2 -translate-x-1/2 z-30 pointer-events-none select-none lg:hidden flex flex-row items-center justify-center gap-3 sm:gap-4 md:gap-5 opacity-0">
           {timeline.map((item, index) => (
-            <div
-              key={index}
-              data-mobile-year-item
-              data-year-index={index}
-              className="relative flex items-center justify-center origin-center"
-            >
+            <div key={index} data-mobile-year-item data-year-index={index} className="relative flex items-center justify-center origin-center">
               <span className="block font-bold text-white tracking-wider whitespace-nowrap text-center text-xs sm:text-sm md:text-base shadow-text tabular-nums will-change-transform">
                 {item.year}
               </span>
@@ -429,19 +422,10 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
           ))}
         </div>
 
-        <div
-          ref={desktopIndicatorRef}
-          className="hidden lg:block fixed left-6 xl:left-10 2xl:left-12 top-24 xl:top-26 z-30 select-none opacity-0"
-        >
+        <div ref={desktopIndicatorRef} className="hidden lg:block fixed left-6 xl:left-10 2xl:left-12 top-24 xl:top-26 z-30 select-none opacity-0">
           <div className="flex flex-col gap-2 lg:gap-3">
             {timeline.map((item, index) => (
-              <div
-                key={index}
-                data-desktop-year-item
-                data-year-index={index}
-                onClick={() => gotoSlideRef.current?.(index)}
-                className="relative origin-left cursor-pointer pointer-events-auto transition-opacity hover:opacity-70"
-              >
+              <div key={index} data-desktop-year-item data-year-index={index} onClick={() => gotoSlideRef.current?.(index)} className="relative origin-left cursor-pointer pointer-events-auto transition-opacity hover:opacity-70">
                 <span className="block font-bold text-white tracking-wider whitespace-nowrap text-base lg:text-lg xl:text-xl shadow-text tabular-nums will-change-transform">
                   {item.year}
                 </span>
@@ -517,10 +501,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
             return (
               <div key={index} className="relative w-screen h-full flex items-end justify-start px-4 sm:px-6 md:px-8 lg:px-16 pb-12 lg:pb-16 opacity-100" data-slide={index} style={{ opacity: 1 }}>
                 {hasLink && linkUrl ? (
-                  <TransitionLink
-                    href={linkUrl}
-                    className="w-full transition-opacity hover:opacity-80"
-                  >
+                  <TransitionLink href={linkUrl} className="w-full transition-opacity hover:opacity-80">
                     {content}
                   </TransitionLink>
                 ) : (

@@ -11,6 +11,7 @@ import { SplitText } from 'gsap/SplitText';
 import { useGSAP } from '@gsap/react';
 import { createSplitTextWithMask, cleanupSplitText } from '@/utils/splitTextUtils';
 import type { SplitTextInstance } from '@/utils/splitTextUtils';
+import { calculateSnapPinEnd, SCROLL_PIN_CONFIG } from '@/utils/scrollPinning';
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger, SplitText);
@@ -24,8 +25,8 @@ const ANIMATION_CONFIG = {
   ENTRY_STAGGER: 0.08,
   ENTRY_DELAY: 0,
   SLIDE_DURATION: 0.55,
-  FADE_IN_DURATION: 0.6,
-  FADE_OUT_DURATION: 0.3,
+  FADE_IN_DURATION: SCROLL_PIN_CONFIG.FADE_IN_DURATION,
+  FADE_OUT_DURATION: SCROLL_PIN_CONFIG.FADE_OUT_DURATION,
   FADE_IN_DELAY: 0.05,
   EASE: "cubic-bezier(.74,.35,0,.97)" as const,
 } as const;
@@ -346,7 +347,7 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
     const st = ScrollTrigger.create({
       trigger: container,
       start: "top top",
-      end: () => `+=${(totalItems + 0.5) * window.innerHeight}`,
+      end: () => `+=${(totalItems + 1) * window.innerHeight}`,
       pin: inner,
       pinSpacing: true,
       anticipatePin: 0.2,

@@ -9,6 +9,7 @@ import { SplitText } from "gsap/SplitText";
 import { useGSAP } from "@gsap/react";
 import { createSplitTextWithMask, cleanupSplitText } from '@/utils/splitTextUtils';
 import type { SplitTextInstance } from '@/utils/splitTextUtils';
+import { calculateSequencePinEnd, calculateSequenceHeight, SCROLL_PIN_CONFIG } from '@/utils/scrollPinning';
 import { Icon } from '@iconify/react';
 import { getSequenceStrings } from '@/utils/sequenceLocalization';
 import type { SimpleLocale } from '@/i18n';
@@ -300,7 +301,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
             }
             tl.to(inner, {
               opacity: 0,
-              duration: 0.8,
+              duration: SCROLL_PIN_CONFIG.FADE_OUT_DURATION,
               ease: "power1.out",
               onComplete: () => {
                 state.isPinned = false;
@@ -419,13 +420,11 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
 
         window.addEventListener('wheel', handleWheel, { passive: false, capture: true });
 
-        const scrollDistance = totalSections * 70;
-
         scrollTriggerRef.current = ScrollTrigger.create({
           id: `sequence-snap-${Date.now()}`,
           trigger: container,
           start: "top top",
-          end: () => `+=${scrollDistance}vh`,
+          end: () => calculateSequencePinEnd(textSections.length, endFadeOut),
           pin: inner,
           scrub: false,
           anticipatePin: 1,
@@ -507,13 +506,11 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
           cleanupSplitText(container, splitInstances);
         };
       } else {
-        const scrollDistance = 300;
-
         scrollTriggerRef.current = ScrollTrigger.create({
           id: `sequence-scrub-${Date.now()}`,
           trigger: container,
           start: "top top",
-          end: () => `+=${scrollDistance}%`,
+          end: () => '+=300vh',
           scrub: 0.3,
           pin: inner,
           onUpdate: (self) => {
@@ -583,9 +580,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
 
   const sectionHeight = useMemo(() => {
     if (textSections.length > 0) {
-      const totalSections = endFadeOut ? textSections.length + 1 : textSections.length;
-      const scrollDistance = totalSections * 70;
-      return `${scrollDistance}vh`;
+      return calculateSequenceHeight(textSections.length, endFadeOut);
     }
     return '400vh';
   }, [textSections.length, endFadeOut]);
