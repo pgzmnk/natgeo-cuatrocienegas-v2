@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useMemo} from 'react';
+import React, { useRef, useMemo } from 'react';
 import { Content, isFilled } from '@prismicio/client';
 import { SliceComponentProps } from '@prismicio/react';
 import RichText from '@/components/RichText';
@@ -9,33 +9,28 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import { useGSAP } from '@gsap/react';
-import { createSplitTextWithMask, cleanupSplitText } from '@/utils/splitTextUtils';
-import type { SplitTextInstance } from '@/utils/splitTextUtils';
-import { calculateSnapPinEnd, SCROLL_PIN_CONFIG } from '@/utils/scrollPinning';
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger, SplitText);
 }
 
-const ANIMATION_CONFIG = {
-  EXIT_DURATION: 0.6,
-  EXIT_STAGGER: 0.04,
-  FADE_DURATION: 0.5,
-  ENTRY_DURATION: 0.8,
-  ENTRY_STAGGER: 0.08,
-  ENTRY_DELAY: 0,
-  SLIDE_DURATION: 0.55,
-  FADE_IN_DURATION: SCROLL_PIN_CONFIG.FADE_IN_DURATION,
-  FADE_OUT_DURATION: SCROLL_PIN_CONFIG.FADE_OUT_DURATION,
-  FADE_IN_DELAY: 0.05,
-  EASE: "cubic-bezier(.74,.35,0,.97)" as const,
-} as const;
+// Animation timing constants
+const EXIT_DURATION = 0.6;
+const EXIT_STAGGER = 0.04;
+const FADE_DURATION = 0.5;
+const ENTRY_DURATION = 0.8;
+const ENTRY_STAGGER = 0.08;
+const ENTRY_DELAY = 0;
 
-const INTERACTION_CONFIG = {
-  WHEEL_THRESHOLD: 10,
-  WHEEL_COOLDOWN_MS: 100,
-  SWIPE_THRESHOLD: 30,
-} as const;
+// Interaction constants
+const WHEEL_THRESHOLD = 10;
+const WHEEL_COOLDOWN_MS = 100;
+const SWIPE_THRESHOLD = 30;
+
+interface SplitTextInstance {
+  lines: HTMLElement[];
+  revert: () => void;
+}
 
 export type BlockSequenceProps = SliceComponentProps<Content.BlockSequenceSlice>;
 
@@ -110,21 +105,12 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
   const innerRef = useRef<HTMLDivElement>(null);
   const backgroundRef = useRef<HTMLDivElement>(null);
   const phraseRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const currentPhraseRef = useRef(0);
-  const isAnimatingRef = useRef(false);
-  const lastWheelTimeRef = useRef(0);
-  const lastExitPhraseRef = useRef(0);
-  const gotoSlideRef = useRef<((index: number, immediate?: boolean) => void) | null>(null);
-  const scrollTriggerRef = useRef<ScrollTrigger | null>(null);
-
-  // Unique ID for this instance to avoid ScrollTrigger conflicts (matches Vue pattern)
-  const uniqueId = useRef(`block-sequence-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`);
 
   const phrases = slice.primary.phrase as PhraseItem[] | undefined;
   const phraseTexts = useMemo(() => phrases || [], [phrases]);
   const totalItems = phraseTexts.length;
 
-  // Calculate section height for pinSpacing: false pattern (matches Vue)
+  // Vue pattern: (totalItems + 1) * 100vh for proper pinning
   const sectionHeight = `${(totalItems + 1) * 100}vh`;
 
   const isColorBackground = slice.variation === 'default';
@@ -158,314 +144,276 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
     const container = containerRef.current;
     const inner = innerRef.current;
     const background = backgroundRef.current;
-    const phraseElements = phraseRefs.current.filter(Boolean);
+    const phraseElements = phraseRefs.current.filter(Boolean) as HTMLDivElement[];
 
     if (!phraseElements.length) return;
 
-    // Cleanup existing ScrollTrigger for THIS instance only (matches Vue pattern)
-    if (scrollTriggerRef.current) {
-      scrollTriggerRef.current.kill();
-      scrollTriggerRef.current = null;
+    // Set initial states
+    if (background) {
+      gsap.set(background, { opacity: 0 });
     }
 
     const splitInstances: SplitTextInstance[] = [];
     const phraseLines: HTMLElement[][] = [];
 
-    phraseElements
-      .filter((el): el is HTMLDivElement => el !== null)
-      .forEach((el, index) => {
-        // Clean existing state
-        el.querySelectorAll('.split-line-mask').forEach(mask => mask.remove());
+    phraseElements.forEach((el, index) => {
+      if (!el) return;
 
-        const textElements = el.querySelectorAll('h1, h2, h3, h4, h5, h6, p');
-        const allLines: HTMLElement[] = [];
+      const textElements = el.querySelectorAll('h1, h2, h3, h4, h5, h6, p');
+      const allLines: HTMLElement[] = [];
 
-        textElements.forEach(textEl => {
-          const split = createSplitTextWithMask(textEl as HTMLElement);
-          splitInstances.push(split);
-          allLines.push(...split.lines);
-        });
+      textElements.forEach(textEl => {
+        const split = new SplitText(textEl, {
+          type: 'lines',
+          mask: 'lines',
+          linesClass: 'line++',
+        }) as unknown as SplitTextInstance;
 
-        phraseLines[index] = allLines;
-        gsap.set(allLines, { yPercent: 110 });
-        gsap.set(el, { opacity: 0 });
+        splitInstances.push(split);
+        allLines.push(...split.lines);
       });
 
-    if (background) {
-      gsap.set(background, { opacity: 0 });
-    }
+      phraseLines[index] = allLines;
+      gsap.set(allLines, { y: '100%' });
+      gsap.set(el, { opacity: 0, visibility: 'hidden' });
+    });
 
-    // Initialize without container visibility toggle (matches Vue pattern - simpler)
-    currentPhraseRef.current = 0;
-    isAnimatingRef.current = false;
-    lastExitPhraseRef.current = 0;
+    // State tracking
+    let currentPhrase = 0;
+    let isAnimating = false;
+    let isFadedOut = false;  // Track if we've faded out (at exit state)
+    let lastWheelTime = 0;
+    let touchStartY = 0;
+    let touchStartX = 0;
 
+    // Transition between phrases with animation
     const transitionToPhrase = (fromIndex: number, toIndex: number, immediate = false) => {
-      if (isAnimatingRef.current && !immediate) return;
+      if (isAnimating && !immediate) return;
       if (fromIndex === toIndex) return;
 
-      isAnimatingRef.current = true;
+      isAnimating = true;
       const scrollingDown = toIndex > fromIndex;
 
       const timeline = gsap.timeline({
         onComplete: () => {
-          isAnimatingRef.current = false;
+          isAnimating = false;
           if (phraseLines[fromIndex]?.length) {
-            gsap.set(phraseLines[fromIndex], { yPercent: 110 });
+            gsap.set(phraseLines[fromIndex], { y: '100%' });
           }
         }
       });
 
+      // Exit current phrase
       if (phraseElements[fromIndex] && phraseLines[fromIndex]) {
         timeline.to(phraseLines[fromIndex], {
-          yPercent: scrollingDown ? -110 : 110,
-          duration: immediate ? 0.3 : ANIMATION_CONFIG.EXIT_DURATION,
+          y: scrollingDown ? '-100%' : '100%',
+          duration: immediate ? 0.3 : EXIT_DURATION,
           ease: 'power2.in',
-          stagger: ANIMATION_CONFIG.EXIT_STAGGER
+          stagger: EXIT_STAGGER
         }, 0);
 
         timeline.to(phraseElements[fromIndex], {
           opacity: 0,
-          duration: immediate ? 0.2 : ANIMATION_CONFIG.FADE_DURATION
+          duration: immediate ? 0.2 : FADE_DURATION
         }, 0);
 
         timeline.set(phraseElements[fromIndex], {
           visibility: 'hidden'
-        }, immediate ? 0.3 : ANIMATION_CONFIG.EXIT_DURATION);
+        }, immediate ? 0.3 : EXIT_DURATION);
       }
 
+      // Enter new phrase
       if (phraseElements[toIndex] && phraseLines[toIndex]) {
         timeline.set(phraseElements[toIndex], {
           visibility: 'visible'
-        }, immediate ? 0.3 : ANIMATION_CONFIG.EXIT_DURATION);
+        }, immediate ? 0.3 : EXIT_DURATION);
 
         timeline.to(phraseElements[toIndex], {
           opacity: 1,
-          duration: immediate ? 0.2 : ANIMATION_CONFIG.FADE_DURATION
-        }, immediate ? 0.3 : (ANIMATION_CONFIG.EXIT_DURATION + ANIMATION_CONFIG.ENTRY_DELAY));
+          duration: immediate ? 0.2 : FADE_DURATION
+        }, immediate ? 0.3 : (EXIT_DURATION + ENTRY_DELAY));
 
         timeline.fromTo(phraseLines[toIndex],
-          { yPercent: 110 },
+          { y: '100%' },
           {
-            yPercent: 0,
-            duration: immediate ? 0.4 : ANIMATION_CONFIG.ENTRY_DURATION,
-            stagger: ANIMATION_CONFIG.ENTRY_STAGGER,
-            ease: ANIMATION_CONFIG.EASE
-          }, immediate ? 0.3 : (ANIMATION_CONFIG.EXIT_DURATION + ANIMATION_CONFIG.ENTRY_DELAY)
+            y: '0%',
+            duration: immediate ? 0.4 : ENTRY_DURATION,
+            stagger: ENTRY_STAGGER,
+            ease: 'power3.out'
+          }, immediate ? 0.3 : (EXIT_DURATION + ENTRY_DELAY)
         );
       }
     };
 
+    // Go to specific phrase
     const gotoSlide = (index: number, immediate = false) => {
-      if (isAnimatingRef.current && !immediate) return;
+      if (isAnimating && !immediate) return;
 
       const targetIndex = Math.max(0, Math.min(totalItems - 1, index));
-      if (targetIndex === currentPhraseRef.current) return;
+      if (targetIndex === currentPhrase) return;
 
-      transitionToPhrase(currentPhraseRef.current, targetIndex, immediate);
-      currentPhraseRef.current = targetIndex;
+      transitionToPhrase(currentPhrase, targetIndex, immediate);
+      currentPhrase = targetIndex;
     };
 
-    gotoSlideRef.current = gotoSlide;
-
+    // Jump to phrase without animation (for initial state)
     const jumpToPhrase = (index: number) => {
-      currentPhraseRef.current = index;
+      currentPhrase = index;
 
       phraseElements.forEach((el, idx) => {
         if (idx === index) {
           gsap.set(el, { opacity: 1, visibility: 'visible' });
           if (phraseLines[idx]?.length) {
-            gsap.set(phraseLines[idx], { yPercent: 0 });
+            gsap.set(phraseLines[idx], { y: '0%' });
           }
         } else {
           gsap.set(el, { opacity: 0, visibility: 'hidden' });
           if (phraseLines[idx]?.length) {
-            gsap.set(phraseLines[idx], { yPercent: 110 });
+            gsap.set(phraseLines[idx], { y: '100%' });
           }
         }
       });
     };
 
-    let currentAnimation: gsap.core.Tween | null = null;
+    // Show content (fade in background + first phrase)
+    const showContent = () => {
+      if (background) {
+        gsap.to(background, { opacity: 1, duration: FADE_DURATION, ease: 'power2.out' });
+      }
 
-    const animateContent = (show: boolean, onComplete?: () => void) => {
-      const targets = [background].filter(Boolean);
+      if (phraseElements[currentPhrase]) {
+        gsap.set(phraseElements[currentPhrase], { visibility: 'visible' });
+        gsap.to(phraseElements[currentPhrase], { opacity: 1, duration: FADE_DURATION, ease: 'power2.out' });
 
-      if (currentAnimation) currentAnimation.kill();
-
-      // Simplified - no container visibility toggle (matches Vue pattern)
-      if (show && phraseElements[currentPhraseRef.current]) {
-        gsap.set(phraseElements[currentPhraseRef.current], {
-          visibility: 'visible',
-          opacity: 1
-        });
-
-        if (phraseLines[currentPhraseRef.current]?.length) {
-          gsap.fromTo(phraseLines[currentPhraseRef.current],
-            { yPercent: 110 },
+        if (phraseLines[currentPhrase]?.length) {
+          gsap.fromTo(phraseLines[currentPhrase],
+            { y: '100%' },
             {
-              yPercent: 0,
-              duration: ANIMATION_CONFIG.ENTRY_DURATION,
-              stagger: ANIMATION_CONFIG.ENTRY_STAGGER,
-              ease: ANIMATION_CONFIG.EASE,
-              delay: ANIMATION_CONFIG.FADE_IN_DELAY
+              y: '0%',
+              duration: ENTRY_DURATION,
+              stagger: ENTRY_STAGGER,
+              ease: 'power3.out',
+              delay: 0.05
             }
           );
         }
-      } else if (!show) {
-        phraseElements.forEach((el, idx) => {
-          if (el && idx === currentPhraseRef.current) {
-            gsap.to(el, {
-              opacity: 0,
-              duration: ANIMATION_CONFIG.FADE_OUT_DURATION
-            });
-
-            if (phraseLines[idx]?.length) {
-              gsap.to(phraseLines[idx], {
-                yPercent: -110,
-                duration: ANIMATION_CONFIG.EXIT_DURATION,
-                ease: 'power2.in',
-                stagger: ANIMATION_CONFIG.EXIT_STAGGER
-              });
-            }
-          }
-        });
-      }
-
-      if (targets.length > 0) {
-        currentAnimation = gsap.to(targets, {
-          opacity: show ? 1 : 0,
-          duration: show ? ANIMATION_CONFIG.FADE_IN_DURATION : ANIMATION_CONFIG.FADE_OUT_DURATION,
-          delay: show ? ANIMATION_CONFIG.FADE_IN_DELAY : 0,
-          ease: 'power2.' + (show ? 'out' : 'in'),
-          overwrite: true,
-          onComplete
-        });
-      } else if (onComplete) {
-        gsap.delayedCall(show ? ANIMATION_CONFIG.FADE_IN_DURATION : ANIMATION_CONFIG.FADE_OUT_DURATION, onComplete);
       }
     };
 
-    const showContent = () => animateContent(true);
-    const hideContent = (onComplete?: () => void) => animateContent(false, onComplete);
+    // Hide content (fade out everything)
+    const hideContent = (onComplete?: () => void) => {
+      const tl = gsap.timeline({ onComplete });
 
-    // Create ScrollTrigger with Vue pattern: unique ID, pinSpacing: false, end: "bottom bottom"
-    const st = ScrollTrigger.create({
-      id: uniqueId.current,
-      trigger: container,
-      start: "top top",
-      end: "bottom bottom",
-      pin: inner,
-      pinSpacing: false,
-      anticipatePin: 1,
-      invalidateOnRefresh: true,
-      scrub: false,
-
-      onEnter: () => {
-        jumpToPhrase(lastExitPhraseRef.current || 0);
-        showContent();
-      },
-
-      onLeave: () => {
-        lastExitPhraseRef.current = currentPhraseRef.current;
-        hideContent();
-      },
-
-      onEnterBack: () => {
-        jumpToPhrase(lastExitPhraseRef.current >= totalItems - 1 ? totalItems - 1 : lastExitPhraseRef.current);
-        showContent();
-      },
-
-      onLeaveBack: () => {
-        lastExitPhraseRef.current = currentPhraseRef.current;
-        hideContent();
+      if (background) {
+        tl.to(background, { opacity: 0, duration: FADE_DURATION, ease: 'power2.in' }, 0);
       }
-    });
 
-    // Store reference for instance-specific refresh
-    scrollTriggerRef.current = st;
-
-    // Check if already in viewport (matches Vue pattern)
-    if (st.isActive) {
-      jumpToPhrase(0);
-      showContent();
-    }
-
-    // Single refresh for THIS instance only after setup (matches Vue pattern)
-    setTimeout(() => {
-      if (scrollTriggerRef.current) {
-        scrollTriggerRef.current.refresh();
-      }
-    }, 100);
-
-    const exitBoundary = (direction: number) => {
-      if (isAnimatingRef.current) return;
-
-      lastExitPhraseRef.current = direction > 0 ? totalItems - 1 : 0;
-      isAnimatingRef.current = true;
-
-      hideContent(() => {
-        const element = st.trigger || container;
-        const rect = element.getBoundingClientRect();
-        const targetScroll = rect.top + window.scrollY +
-          (direction > 0 ? (totalItems + 1) : -1) * window.innerHeight;
-
-        window.scrollTo({ top: targetScroll, behavior: 'smooth' });
-
-        setTimeout(() => {
-          isAnimatingRef.current = false;
-        }, 800);
+      phraseElements.forEach((el, idx) => {
+        if (el) {
+          tl.to(el, { opacity: 0, duration: FADE_DURATION, ease: 'power2.in' }, 0);
+        }
+        if (phraseLines[idx]?.length) {
+          tl.to(phraseLines[idx], {
+            y: '-100%',
+            duration: EXIT_DURATION,
+            ease: 'power2.in',
+            stagger: EXIT_STAGGER
+          }, 0);
+        }
       });
     };
 
-    const handleNavigation = (direction: number) => {
-      const targetPhrase = currentPhraseRef.current + direction;
+    // Fade out before exiting (for boundary exit)
+    const fadeOutAndExit = (direction: 'down' | 'up') => {
+      if (isAnimating || isFadedOut) return;
+      isAnimating = true;
 
-      if (targetPhrase >= totalItems) exitBoundary(1);
-      else if (targetPhrase < 0) exitBoundary(-1);
-      else gotoSlide(targetPhrase);
+      const tl = gsap.timeline({
+        onComplete: () => {
+          isAnimating = false;
+          isFadedOut = true;  // Mark as faded out so next scroll exits naturally
+        }
+      });
+
+      if (background) {
+        tl.to(background, { opacity: 0, duration: FADE_DURATION, ease: 'power2.in' }, 0);
+      }
+
+      const currentEl = phraseElements[currentPhrase];
+      const currentLines = phraseLines[currentPhrase];
+
+      if (currentEl) {
+        tl.to(currentEl, { opacity: 0, duration: FADE_DURATION, ease: 'power2.in' }, 0);
+      }
+      if (currentLines?.length) {
+        tl.to(currentLines, {
+          y: direction === 'down' ? '-100%' : '100%',
+          duration: EXIT_DURATION,
+          ease: 'power2.in',
+          stagger: EXIT_STAGGER
+        }, 0);
+      }
     };
 
+    // Wheel handler - one scroll = one phrase change
     const handleWheel = (e: WheelEvent) => {
-      if (!st.isActive) return;
+      if (!trigger.isActive) return;
+
+      const scrollingDown = e.deltaY > 0;
+      const atFirst = currentPhrase <= 0;
+      const atLast = currentPhrase >= totalItems - 1;
+
+      if (Math.abs(e.deltaY) < WHEEL_THRESHOLD) return;
+
+      // If already faded out at boundary, let natural scroll exit
+      if (isFadedOut) return;
+
+      // At boundaries, trigger fade out first
+      if (scrollingDown && atLast) {
+        e.preventDefault();
+        e.stopPropagation();
+        fadeOutAndExit('down');
+        return;
+      }
+      if (!scrollingDown && atFirst) {
+        e.preventDefault();
+        e.stopPropagation();
+        fadeOutAndExit('up');
+        return;
+      }
+
+      const now = Date.now();
+      if (isAnimating || now - lastWheelTime < WHEEL_COOLDOWN_MS) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
 
       e.preventDefault();
       e.stopPropagation();
+      lastWheelTime = now;
 
-      if (Math.abs(e.deltaY) < INTERACTION_CONFIG.WHEEL_THRESHOLD) return;
-
-      const now = Date.now();
-      if (isAnimatingRef.current) {
-        lastWheelTimeRef.current = now;
-        return;
-      }
-
-      if (now - lastWheelTimeRef.current < INTERACTION_CONFIG.WHEEL_COOLDOWN_MS) {
-        return;
-      }
-
-      lastWheelTimeRef.current = now;
-      const direction = e.deltaY > 0 ? 1 : -1;
-      handleNavigation(direction);
+      const direction = scrollingDown ? 1 : -1;
+      gotoSlide(currentPhrase + direction);
     };
 
-    let touchStartY = 0;
-    let touchStartX = 0;
-
+    // Touch handlers
     const handleTouchStart = (e: TouchEvent) => {
-      if (!st.isActive) return;
+      if (!trigger.isActive) return;
       touchStartY = e.touches[0].clientY;
       touchStartX = e.touches[0].clientX;
     };
 
     const handleTouchMove = (e: TouchEvent) => {
-      if (!st.isActive) return;
+      if (!trigger.isActive) return;
+      // If faded out, let natural scroll happen
+      if (isFadedOut) return;
+      // Prevent default when active
       e.preventDefault();
     };
 
     const handleTouchEnd = (e: TouchEvent) => {
-      if (!st.isActive) return;
-      if (isAnimatingRef.current) return;
+      if (!trigger.isActive || isAnimating) return;
 
       const touchEndY = e.changedTouches[0].clientY;
       const touchEndX = e.changedTouches[0].clientX;
@@ -473,15 +421,36 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
       const deltaX = touchStartX - touchEndX;
 
       const isVerticalSwipe = Math.abs(deltaY) > Math.abs(deltaX);
-      const threshold = INTERACTION_CONFIG.SWIPE_THRESHOLD;
 
-      if (isVerticalSwipe && Math.abs(deltaY) > threshold) {
-        handleNavigation(deltaY > 0 ? 1 : -1);
+      if (isVerticalSwipe && Math.abs(deltaY) > SWIPE_THRESHOLD) {
+        const direction = deltaY > 0 ? 1 : -1;
+        const targetPhrase = currentPhrase + direction;
+        const atFirst = currentPhrase <= 0;
+        const atLast = currentPhrase >= totalItems - 1;
+
+        // If faded out, let natural scroll exit
+        if (isFadedOut) return;
+
+        // At boundaries, trigger fade out
+        if (direction > 0 && atLast) {
+          fadeOutAndExit('down');
+          return;
+        }
+        if (direction < 0 && atFirst) {
+          fadeOutAndExit('up');
+          return;
+        }
+
+        // Navigate to next phrase
+        if (targetPhrase >= 0 && targetPhrase < totalItems) {
+          gotoSlide(targetPhrase);
+        }
       }
     };
 
+    // Keyboard handler
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!st.isActive || isAnimatingRef.current) return;
+      if (!trigger.isActive || isAnimating) return;
 
       const keyMap: Record<string, number> = {
         'ArrowDown': 1,
@@ -495,10 +464,71 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
       const direction = keyMap[e.key];
       if (!direction) return;
 
-      e.preventDefault();
-      handleNavigation(direction);
+      // If faded out, let natural navigation happen
+      if (isFadedOut) return;
+
+      const targetPhrase = currentPhrase + direction;
+      const atFirst = currentPhrase <= 0;
+      const atLast = currentPhrase >= totalItems - 1;
+
+      // At boundaries, trigger fade out
+      if (direction > 0 && atLast) {
+        e.preventDefault();
+        fadeOutAndExit('down');
+        return;
+      }
+      if (direction < 0 && atFirst) {
+        e.preventDefault();
+        fadeOutAndExit('up');
+        return;
+      }
+
+      if (targetPhrase >= 0 && targetPhrase < totalItems) {
+        e.preventDefault();
+        gotoSlide(targetPhrase);
+      }
     };
 
+    const isMobile = window.innerWidth < 768;
+
+    // Create ScrollTrigger with Vue pattern
+    const trigger = ScrollTrigger.create({
+      trigger: container,
+      start: "top top",
+      end: "bottom bottom",
+      pin: isMobile ? false : inner,
+      pinSpacing: false,
+      anticipatePin: 1,
+      invalidateOnRefresh: true,
+
+      onEnter: () => {
+        isFadedOut = false;  // Reset fade state
+        jumpToPhrase(0);
+        showContent();
+      },
+
+      onLeave: () => {
+        hideContent();
+      },
+
+      onEnterBack: () => {
+        isFadedOut = false;  // Reset fade state
+        jumpToPhrase(totalItems - 1);
+        showContent();
+      },
+
+      onLeaveBack: () => {
+        hideContent();
+      }
+    });
+
+    // Check if already in viewport
+    if (trigger.isActive) {
+      jumpToPhrase(0);
+      showContent();
+    }
+
+    // Add event listeners
     container.addEventListener('wheel', handleWheel, { passive: false });
     container.addEventListener('touchstart', handleTouchStart, { passive: true });
     container.addEventListener('touchmove', handleTouchMove, { passive: false });
@@ -506,17 +536,14 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      if (currentAnimation) currentAnimation.kill();
-      st.kill();
+      trigger.kill();
+      splitInstances.forEach(split => split.revert());
 
       container.removeEventListener('wheel', handleWheel);
       container.removeEventListener('touchstart', handleTouchStart);
       container.removeEventListener('touchmove', handleTouchMove);
       container.removeEventListener('touchend', handleTouchEnd);
       window.removeEventListener('keydown', handleKeyDown);
-
-      // Use utility for cleanup
-      cleanupSplitText(container, splitInstances);
     };
   }, {
     scope: containerRef,
@@ -531,8 +558,9 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
     <section
       ref={containerRef}
       className="relative w-full bg-black"
-      data-scroll-trigger-id={uniqueId.current}
       style={{ height: sectionHeight, isolation: 'isolate' }}
+      data-slice-type={slice.slice_type}
+      data-slice-variation={slice.variation}
     >
       <div ref={innerRef} className="relative w-full h-screen overflow-hidden" style={getBackgroundStyles()}>
         {shouldRenderMedia && (

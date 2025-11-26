@@ -81,9 +81,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
   const currentSlideRef = useRef(0);
   const isAnimatingRef = useRef(false);
   const lastWheelTimeRef = useRef(0);
-  const lastExitSlideRef = useRef(0);
   const gotoSlideRef = useRef<((index: number, immediate?: boolean) => void) | null>(null);
-  const edgeSwipeCountRef = useRef(0);
   const scrollTriggerRef = useRef<ScrollTrigger | null>(null);
 
   // Unique ID for this instance to avoid ScrollTrigger conflicts
@@ -209,7 +207,6 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
       currentSlideRef.current = 0;
       isAnimatingRef.current = false;
-      lastExitSlideRef.current = 0;
       updateVisuals(0);
     };
 
@@ -287,22 +284,20 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       scrub: false,
 
       onEnter: () => {
-        jumpToSlide(lastExitSlideRef.current || 0);
+        jumpToSlide(0);
         showContent();
       },
 
       onLeave: () => {
-        lastExitSlideRef.current = currentSlideRef.current;
         hideContent();
       },
 
       onEnterBack: () => {
-        jumpToSlide(lastExitSlideRef.current >= slidesCount - 1 ? slidesCount - 1 : lastExitSlideRef.current);
+        jumpToSlide(slidesCount - 1);
         showContent();
       },
 
       onLeaveBack: () => {
-        lastExitSlideRef.current = currentSlideRef.current;
         hideContent();
       }
     });
@@ -323,68 +318,51 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       }
     }, 100);
 
-    const exitBoundary = (direction: number) => {
-      if (isAnimatingRef.current) return;
-
-      lastExitSlideRef.current = direction > 0 ? slidesCount - 1 : 0;
-      isAnimatingRef.current = true;
-
-      hideContent(() => {
-        const element = st.trigger || container;
-        const rect = element.getBoundingClientRect();
-        const targetScroll = rect.top + window.scrollY +
-          (direction > 0 ? (slidesCount + 1) : -1) * window.innerHeight;
-
-        window.scrollTo({ top: targetScroll, behavior: 'smooth' });
-
-        setTimeout(() => {
-          isAnimatingRef.current = false;
-        }, 800);
-      });
-    };
-
-    const handleNavigation = (direction: number) => {
-      const targetSlide = currentSlideRef.current + direction;
-
-      if (targetSlide >= slidesCount) exitBoundary(1);
-      else if (targetSlide < 0) exitBoundary(-1);
-      else gotoSlide(targetSlide);
-    };
-
     const handleWheel = (e: WheelEvent) => {
       if (!st.isActive) return;
 
-      e.preventDefault();
-      e.stopPropagation();
+      const scrollingDown = e.deltaY > 0;
+      const atFirst = currentSlideRef.current <= 0;
+      const atLast = currentSlideRef.current >= slidesCount - 1;
 
       if (Math.abs(e.deltaY) < INTERACTION_CONFIG.WHEEL_THRESHOLD) return;
 
+      // At boundaries, don't capture - let natural scroll happen
+      if (!scrollingDown && atFirst) return;
+      if (scrollingDown && atLast) return;
+
       const now = Date.now();
-      if (isAnimatingRef.current) {
-        lastWheelTimeRef.current = now;
+      if (isAnimatingRef.current || now - lastWheelTimeRef.current < INTERACTION_CONFIG.WHEEL_COOLDOWN_MS) {
+        e.preventDefault();
+        e.stopPropagation();
         return;
       }
 
-      if (now - lastWheelTimeRef.current < INTERACTION_CONFIG.WHEEL_COOLDOWN_MS) {
-        return;
-      }
-
+      e.preventDefault();
+      e.stopPropagation();
       lastWheelTimeRef.current = now;
-      const direction = e.deltaY > 0 ? 1 : -1;
-      handleNavigation(direction);
+
+      const direction = scrollingDown ? 1 : -1;
+      gotoSlide(currentSlideRef.current + direction);
     };
 
     let touchStartY = 0;
     let touchStartX = 0;
 
     const handleTouchStart = (e: TouchEvent) => {
+      if (!st.isActive) return;
       touchStartY = e.touches[0].clientY;
       touchStartX = e.touches[0].clientX;
     };
 
     const handleTouchMove = (e: TouchEvent) => {
       if (!st.isActive) return;
-      e.preventDefault();
+      // Only prevent default when in the middle (not at boundaries)
+      const atFirst = currentSlideRef.current <= 0;
+      const atLast = currentSlideRef.current >= slidesCount - 1;
+      if (!atFirst && !atLast) {
+        e.preventDefault();
+      }
     };
 
     const handleTouchEnd = (e: TouchEvent) => {
@@ -397,31 +375,16 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
       const threshold = INTERACTION_CONFIG.SWIPE_THRESHOLD;
 
-      // Always navigate horizontally, regardless of swipe direction
+      // Navigate based on swipe direction
       if (Math.abs(deltaY) > threshold || Math.abs(deltaX) > threshold) {
-        // Use the larger delta to determine direction
         const primaryDelta = Math.abs(deltaY) > Math.abs(deltaX) ? deltaY : deltaX;
         const direction = primaryDelta > 0 ? 1 : -1;
         const targetSlide = currentSlideRef.current + direction;
 
-        // Check if at edge
-        const atEdge = (targetSlide >= slidesCount && direction > 0) || (targetSlide < 0 && direction < 0);
+        // Don't navigate past boundaries - let natural scroll handle exit
+        if (targetSlide < 0 || targetSlide >= slidesCount) return;
 
-        if (atEdge) {
-          // Require 2 swipes at edge before exiting
-          edgeSwipeCountRef.current += 1;
-          if (edgeSwipeCountRef.current >= 2) {
-            edgeSwipeCountRef.current = 0;
-            if (direction > 0) exitBoundary(1);
-            else exitBoundary(-1);
-          }
-        } else {
-          // Reset counter when not at edge
-          edgeSwipeCountRef.current = 0;
-          if (targetSlide >= 0 && targetSlide < slidesCount) {
-            gotoSlide(targetSlide);
-          }
-        }
+        gotoSlide(targetSlide);
       }
     };
 
@@ -440,14 +403,13 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       const direction = keyMap[e.key];
       if (!direction) return;
 
-      e.preventDefault();
+      const targetSlide = currentSlideRef.current + direction;
 
-      if (e.key.includes('Arrow')) {
-        const targetSlide = currentSlideRef.current + direction;
-        if (targetSlide >= 0 && targetSlide < slidesCount) gotoSlide(targetSlide);
-      } else {
-        handleNavigation(direction);
-      }
+      // Don't navigate past boundaries
+      if (targetSlide < 0 || targetSlide >= slidesCount) return;
+
+      e.preventDefault();
+      gotoSlide(targetSlide);
     };
 
     container.addEventListener('wheel', handleWheel, { passive: false });

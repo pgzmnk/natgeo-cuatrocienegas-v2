@@ -9,7 +9,7 @@ import { SplitText } from "gsap/SplitText";
 import { useGSAP } from "@gsap/react";
 import { createSplitTextWithMask, cleanupSplitText } from '@/utils/splitTextUtils';
 import type { SplitTextInstance } from '@/utils/splitTextUtils';
-import { calculateSequencePinEnd, calculateSequenceHeight, SCROLL_PIN_CONFIG } from '@/utils/scrollPinning';
+import { SCROLL_PIN_CONFIG } from '@/utils/scrollPinning';
 import { Icon } from '@iconify/react';
 import { getSequenceStrings } from '@/utils/sequenceLocalization';
 import type { SimpleLocale } from '@/i18n';
@@ -17,7 +17,7 @@ import RichText from '@/components/RichText';
 import Image from 'next/image';
 
 if (typeof window !== 'undefined') {
-  gsap.registerPlugin(ScrollTrigger, SplitText, useGSAP);
+  gsap.registerPlugin(ScrollTrigger, SplitText);
 }
 
 declare global {
@@ -73,6 +73,11 @@ const ALIGN_MAP = {
   right: 'text-right' as const
 };
 
+// Interaction constants
+const WHEEL_THRESHOLD = 8;
+const WHEEL_COOLDOWN_MS = 300;
+const SWIPE_THRESHOLD = 50;
+
 const getImageUrl = (bucketImagePath: string): string => {
   return `/api/image?bucketPath=${encodeURIComponent(bucketImagePath)}`;
 };
@@ -84,25 +89,12 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   const innerRef = useRef<HTMLDivElement>(null);
   const scrollTriggerRef = useRef<ScrollTrigger | null>(null);
 
-  // Unique ID for this instance to avoid ScrollTrigger conflicts (matches Vue pattern)
-  const uniqueId = useRef(`sequence-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`);
-
   const endFadeOut = slice.primary.end_fade_out as boolean || false;
   const bucketPath = slice.primary.s3_bucket_url as string || '';
   const showScrollIndicatorProp = slice.primary.show_scroll_indicator ?? true;
   const backgroundType = slice.primary.background_type as string || 'color';
   const backgroundColor = slice.primary.background_color as string || '#000000';
   const backgroundImage = slice.primary.background_image;
-
-
-  const animState = useRef({
-    currentIndex: 0,
-    animating: false,
-    lastWheel: 0,
-    timeline: null as gsap.core.Timeline | null,
-    isPinned: false,
-    imageIndex: -1
-  });
 
   const [loadingState, setLoadingState] = useState<LoadingState>({
     isLoaded: false,
@@ -134,10 +126,19 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       .sort((a, b) => a.startPercentage - b.startPercentage);
   }, [slice.primary.text_items, mainColor]);
 
+  // Match Vue pattern: 70vh per section + 20vh for fadeOut
+  const sectionHeight = useMemo(() => {
+    if (textSections.length > 0) {
+      const baseDistance = textSections.length * 70;
+      const fadeOutDistance = endFadeOut ? 20 : 0;
+      return `${baseDistance + fadeOutDistance}vh`;
+    }
+    return '300vh';
+  }, [textSections.length, endFadeOut]);
+
   useEffect(() => {
     if (!bucketPath) return;
 
-    // Set loading state to prevent scrolling
     if (typeof window !== 'undefined') {
       window.sequenceLoading = true;
     }
@@ -153,7 +154,6 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
 
         setLoadingState({ isLoaded: true, images: data.data, error: null });
 
-        // Clear loading state after images are loaded
         if (typeof window !== 'undefined') {
           window.sequenceLoading = false;
         }
@@ -164,7 +164,6 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
           error: error instanceof Error ? error.message : 'Failed to load images'
         });
 
-        // Clear loading state even on error
         if (typeof window !== 'undefined') {
           window.sequenceLoading = false;
         }
@@ -173,7 +172,6 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
 
     initializeSequence();
 
-    // Cleanup on unmount
     return () => {
       if (typeof window !== 'undefined') {
         window.sequenceLoading = false;
@@ -192,13 +190,11 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     }
   }, []);
 
-
   useGSAP(() => {
     if (!loadingState.isLoaded || !containerRef.current || !innerRef.current || loadingState.images.length === 0) return;
 
     const container = containerRef.current;
     const inner = innerRef.current;
-    const state = animState.current;
 
     const textElements = Array.from(inner.querySelectorAll<HTMLDivElement>('.text-section-item')).sort((a, b) =>
       parseInt(a.getAttribute('data-section-index') || '0') - parseInt(b.getAttribute('data-section-index') || '0')
@@ -207,6 +203,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     const totalFrames = loadingState.images.length;
     const enableSnapping = textSections.length > 0;
 
+    // Clean up existing ScrollTrigger
     if (scrollTriggerRef.current) {
       scrollTriggerRef.current.kill();
       scrollTriggerRef.current = null;
@@ -217,8 +214,6 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
 
     textElements.forEach((el, index) => {
       gsap.set(el, { autoAlpha: 0, visibility: 'hidden', zIndex: 0 });
-
-      // Clean existing state
       el.querySelectorAll('.split-line-mask').forEach(mask => mask.remove());
 
       const textContent = el.querySelectorAll('h1, h2, h3, h4, h5, h6, p');
@@ -231,17 +226,27 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       });
 
       textLines[index] = allLines;
-      gsap.set(allLines, { yPercent: 110, willChange: 'transform' });
+      gsap.set(allLines, { yPercent: 110 });
     });
 
     imageElements.forEach(el => gsap.set(el, { opacity: 0 }));
+
+    // State
+    let currentIndex = -1;
+    let isAnimating = false;
+    let lastWheelTime = 0;
+    let isPinned = false;
+    let imageIndex = -1;
+    let currentTimeline: gsap.core.Timeline | null = null;
+    let touchStartY = 0;
+    let touchStartX = 0;
 
     const imageProxy = { frame: 0 };
 
     const updateImages = (frame: number) => {
       const clampedFrame = Math.round(Math.max(0, Math.min(totalFrames - 1, frame)));
-      if (clampedFrame !== state.imageIndex) {
-        state.imageIndex = clampedFrame;
+      if (clampedFrame !== imageIndex) {
+        imageIndex = clampedFrame;
         imageElements.forEach((el, i) => {
           gsap.set(el, { opacity: i === clampedFrame ? 1 : 0 });
         });
@@ -249,369 +254,350 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     };
 
     gsap.set(imageElements[0], { opacity: 1 });
-    state.imageIndex = 0;
+    imageIndex = 0;
 
-    const mm = gsap.matchMedia();
+    if (enableSnapping && textSections.length > 0) {
+      const totalSections = endFadeOut ? textSections.length + 1 : textSections.length;
 
-    mm.add("all", () => {
-      if (enableSnapping && textSections.length > 0) {
-        const totalSections = endFadeOut ? textSections.length + 1 : textSections.length;
+      const navigate = (targetIndex: number) => {
+        if (isAnimating || targetIndex === currentIndex) return;
 
-        const navigate = (targetIndex: number) => {
-          if (state.animating || targetIndex === state.currentIndex) return;
+        const clampedIndex = Math.max(0, Math.min(totalSections - 1, targetIndex));
+        if (clampedIndex === currentIndex) return;
 
-          const clampedIndex = Math.max(0, Math.min(totalSections - 1, targetIndex));
-          if (clampedIndex === state.currentIndex) return;
+        if (currentTimeline) {
+          currentTimeline.kill();
+          currentTimeline = null;
+        }
 
-          if (state.timeline) {
-            state.timeline.kill();
-            state.timeline = null;
+        isAnimating = true;
+        const previousIndex = currentIndex;
+        currentIndex = clampedIndex;
+
+        const isFadeOut = clampedIndex === textSections.length;
+        const wasInFadeOut = previousIndex === textSections.length;
+        const direction = clampedIndex > previousIndex ? 1 : -1;
+
+        const tl = gsap.timeline({
+          onComplete: () => {
+            isAnimating = false;
+            currentTimeline = null;
+          }
+        });
+
+        currentTimeline = tl;
+
+        if (wasInFadeOut && !isFadeOut) {
+          gsap.set(inner, { opacity: 1 });
+        }
+
+        if (isFadeOut) {
+          const lastLines = textLines[textSections.length - 1];
+          if (lastLines?.length) {
+            tl.to(lastLines, {
+              yPercent: -110,
+              duration: 0.5,
+              ease: "power2.inOut",
+              stagger: 0.02
+            }, 0);
+          }
+          tl.to(inner, {
+            opacity: 0,
+            duration: SCROLL_PIN_CONFIG.FADE_OUT_DURATION,
+            ease: "power1.out",
+            onComplete: () => {
+              isPinned = false;
+            }
+          }, 0.3);
+          return;
+        }
+
+        const prevTextIndex = wasInFadeOut ? textSections.length - 1 : previousIndex;
+        const currentTextIndex = clampedIndex;
+
+        if (prevTextIndex >= 0 && prevTextIndex < textElements.length) {
+          const prevEl = textElements[prevTextIndex];
+          const prevLines = textLines[prevTextIndex];
+
+          if (prevEl && prevLines?.length) {
+            tl.to(prevLines, {
+              yPercent: direction === 1 ? -110 : 110,
+              duration: 0.6,
+              ease: "power2.in",
+              stagger: 0.04
+            }, 0);
+
+            tl.to(prevEl, {
+              opacity: 0,
+              duration: 0.4
+            }, 0);
+
+            tl.set(prevEl, {
+              visibility: 'hidden'
+            }, 0.6);
+          }
+        }
+
+        const newEl = textElements[currentTextIndex];
+        const newLines = textLines[currentTextIndex];
+
+        if (newEl && newLines?.length) {
+          tl.set(newEl, {
+            visibility: 'visible',
+            zIndex: 1
+          }, 0.6)
+            .to(newEl, {
+              opacity: 1,
+              duration: 0.3
+            }, 0.6)
+            .fromTo(newLines,
+              { yPercent: 110 },
+              {
+                yPercent: 0,
+                duration: 0.8,
+                stagger: 0.08,
+                ease: 'power2.out'
+              }, 0.6);
+        }
+
+        const section = textSections[currentTextIndex];
+        if (section) {
+          const midFrame = Math.floor(((section.startPercentage + section.endPercentage) / 200) * (totalFrames - 1));
+          tl.to(imageProxy, {
+            frame: midFrame,
+            duration: 1.0,
+            ease: "power2.inOut",
+            onUpdate: () => updateImages(imageProxy.frame)
+          }, 0);
+        }
+      };
+
+      // CONTAINER-level wheel handler (not window) to avoid conflicts
+      const handleWheel = (e: WheelEvent) => {
+        if (!isPinned || !loadingState.isLoaded) return;
+
+        const scrollingDown = e.deltaY > 0;
+        const atLastSection = currentIndex >= totalSections - 1;
+        const atFirstSection = currentIndex <= 0;
+
+        if (Math.abs(e.deltaY) < WHEEL_THRESHOLD) return;
+
+        // At boundaries, don't capture - let natural scroll happen
+        if (!scrollingDown && atFirstSection) return;
+        if (scrollingDown && atLastSection && currentIndex === textSections.length) return;
+
+        const now = Date.now();
+        if (isAnimating || now - lastWheelTime < WHEEL_COOLDOWN_MS) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+
+        e.preventDefault();
+        e.stopPropagation();
+        lastWheelTime = now;
+
+        if (atLastSection && scrollingDown && endFadeOut && currentIndex === textSections.length - 1) {
+          navigate(textSections.length);
+          return;
+        }
+
+        const direction = scrollingDown ? 1 : -1;
+        navigate(currentIndex + direction);
+      };
+
+      const handleTouchStart = (e: TouchEvent) => {
+        if (!isPinned) return;
+        touchStartY = e.touches[0].clientY;
+        touchStartX = e.touches[0].clientX;
+      };
+
+      const handleTouchMove = (e: TouchEvent) => {
+        if (!isPinned) return;
+        // Only prevent default when in the middle of the sequence
+        const atFirstSection = currentIndex <= 0;
+        const atLastSection = currentIndex >= totalSections - 1 && currentIndex === textSections.length;
+        if (!atFirstSection && !atLastSection) {
+          e.preventDefault();
+        }
+      };
+
+      const handleTouchEnd = (e: TouchEvent) => {
+        if (!isPinned || isAnimating) return;
+
+        const touchEndY = e.changedTouches[0].clientY;
+        const touchEndX = e.changedTouches[0].clientX;
+        const deltaY = touchStartY - touchEndY;
+        const deltaX = touchStartX - touchEndX;
+
+        const isVerticalSwipe = Math.abs(deltaY) > Math.abs(deltaX);
+
+        if (isVerticalSwipe && Math.abs(deltaY) > SWIPE_THRESHOLD) {
+          const direction = deltaY > 0 ? 1 : -1;
+          const targetIndex = currentIndex + direction;
+
+          // Don't navigate past boundaries
+          if (targetIndex < 0 || targetIndex >= totalSections) return;
+
+          navigate(targetIndex);
+        }
+      };
+
+      const isMobile = window.innerWidth < 768;
+
+      // Create ScrollTrigger
+      scrollTriggerRef.current = ScrollTrigger.create({
+        trigger: container,
+        start: "top top",
+        end: "bottom bottom",
+        pin: isMobile ? false : inner,
+        pinSpacing: false,
+        scrub: false,
+        anticipatePin: 1,
+        fastScrollEnd: true,
+        invalidateOnRefresh: true,
+        onToggle: (self) => {
+          isPinned = self.isActive;
+        },
+        onEnter: () => {
+          isPinned = true;
+          if (currentTimeline) {
+            currentTimeline.kill();
+            currentTimeline = null;
           }
 
-          state.animating = true;
-          const previousIndex = state.currentIndex;
-          state.currentIndex = clampedIndex;
+          currentIndex = -1;
+          isAnimating = false;
+          gsap.set(inner, { opacity: 1 });
 
-          const isFadeOut = clampedIndex === textSections.length;
-          const wasInFadeOut = previousIndex === textSections.length;
-          const direction = clampedIndex > previousIndex ? 1 : -1;
-
-          const tl = gsap.timeline({
-            onComplete: () => {
-              state.animating = false;
-              state.timeline = null;
+          textElements.forEach((el, i) => {
+            gsap.set(el, { opacity: 0, visibility: 'hidden', zIndex: 0 });
+            if (textLines[i]) {
+              gsap.set(textLines[i], { yPercent: 110 });
             }
           });
 
-          state.timeline = tl;
+          imageProxy.frame = 0;
+          imageIndex = 0;
+          imageElements.forEach((el, i) => gsap.set(el, { opacity: i === 0 ? 1 : 0 }));
 
-          if (wasInFadeOut && !isFadeOut) {
-            gsap.set(inner, { opacity: 1 });
-          }
-
-          if (isFadeOut) {
-            const lastLines = textLines[textSections.length - 1];
-            if (lastLines?.length) {
-              tl.to(lastLines, {
-                y: '-100%',
-                duration: 0.5,
-                ease: "power2.inOut",
-                stagger: 0.02
-              }, 0);
+          requestAnimationFrame(() => {
+            if (currentIndex === -1 && isPinned) {
+              navigate(0);
             }
-            tl.to(inner, {
-              opacity: 0,
-              duration: SCROLL_PIN_CONFIG.FADE_OUT_DURATION,
-              ease: "power1.out",
-              onComplete: () => {
-                state.isPinned = false;
-                if (scrollTriggerRef.current) {
-                  scrollTriggerRef.current.scroll(scrollTriggerRef.current.end + 1);
-                }
-              }
-            }, 0.3);
-            return;
+          });
+        },
+        onEnterBack: () => {
+          isPinned = true;
+          gsap.set(inner, { opacity: 1 });
+
+          if (currentTimeline) {
+            currentTimeline.kill();
+            currentTimeline = null;
           }
 
-          const exitY = direction === 1 ? '-100%' : '100%';
-          const entryY = direction === 1 ? '100%' : '-100%';
+          currentIndex = -1;
+          isAnimating = false;
 
-          const prevTextIndex = wasInFadeOut ? textSections.length - 1 : previousIndex;
-          const currentTextIndex = clampedIndex;
-
-          if (prevTextIndex >= 0 && prevTextIndex < textElements.length) {
-            const prevEl = textElements[prevTextIndex];
-            const prevLines = textLines[prevTextIndex];
-
-            if (prevEl && prevLines?.length) {
-              tl.to(prevLines, {
-                yPercent: exitY === '-100%' ? -110 : 110,
-                duration: 0.6,
-                ease: "power2.in",
-                stagger: 0.04
-              }, 0);
-
-              tl.to(prevEl, {
-                opacity: 0,
-                duration: 0.4
-              }, 0);
-
-              tl.set(prevEl, {
-                visibility: 'hidden'
-              }, 0.6);
+          textElements.forEach((el, i) => {
+            gsap.set(el, { opacity: 0, visibility: 'hidden', zIndex: 0 });
+            if (textLines[i]) {
+              gsap.set(textLines[i], { yPercent: 110 });
             }
-          }
+          });
 
-          const newEl = textElements[currentTextIndex];
-          const newLines = textLines[currentTextIndex];
+          const lastSection = textSections[textSections.length - 1];
+          const lastFrame = Math.floor((lastSection.endPercentage / 100) * (totalFrames - 1));
+          imageProxy.frame = lastFrame;
+          imageIndex = lastFrame;
+          imageElements.forEach((el, i) => gsap.set(el, { opacity: i === lastFrame ? 1 : 0 }));
 
-          if (newEl && newLines?.length) {
-            tl.set(newEl, {
-                visibility: 'visible',
-                zIndex: 1
-              }, 0.6)
-              .to(newEl, {
-                opacity: 1,
-                duration: 0.3
-              }, 0.6)
-              .fromTo(newLines,
-                { yPercent: 110 },
-                {
-                  yPercent: 0,
-                  duration: 0.8,
-                  stagger: 0.08,
-                  ease: 'power2.out'
-                }, 0.6);
-          }
-
-          const section = textSections[currentTextIndex];
-          if (section) {
-            const midFrame = Math.floor(((section.startPercentage + section.endPercentage) / 200) * (totalFrames - 1));
-            tl.to(imageProxy, {
-              frame: midFrame,
-              duration: 1.0,
-              ease: "power2.inOut",
-              onUpdate: () => updateImages(imageProxy.frame)
-            }, 0);
-          }
-        };
-
-        const handleWheel = (e: WheelEvent) => {
-          if (!state.isPinned || !loadingState.isLoaded) return;
-
-          const now = Date.now();
-          const scrollingDown = e.deltaY > 0;
-          const atLastSection = state.currentIndex >= totalSections - 1;
-          const atFirstSection = state.currentIndex <= 0;
-
-          if (Math.abs(e.deltaY) < 8) return;
-          if (!scrollingDown && atFirstSection) return;
-
-          if (state.animating || now - state.lastWheel < 300) {
-            e.preventDefault();
-            e.stopPropagation();
-            return;
-          }
-
-          if (atLastSection && scrollingDown) {
-            if (endFadeOut && state.currentIndex === textSections.length - 1) {
-              e.preventDefault();
-              e.stopPropagation();
-              state.lastWheel = now;
-              navigate(textSections.length);
-              return;
+          requestAnimationFrame(() => {
+            if (isPinned) {
+              navigate(textSections.length - 1);
             }
+          });
+        },
+        onLeave: () => {
+          isPinned = false;
+        },
+        onLeaveBack: () => {
+          isPinned = false;
+          gsap.set(inner, { opacity: 1 });
+        }
+      });
 
-            if (state.currentIndex === textSections.length) {
-              // At fade-out section, allow natural scroll to continue
-              return;
-            }
+      gsap.set(inner, { opacity: 1 });
 
-            return;
-          }
-
-          e.preventDefault();
-          e.stopPropagation();
-          state.lastWheel = now;
-
-          const direction = scrollingDown ? 1 : -1;
-          navigate(state.currentIndex + direction);
-        };
-
-        let touchStartY = 0;
-        let touchStartX = 0;
-
-        const handleTouchStart = (e: TouchEvent) => {
-          if (!state.isPinned) return;
-          touchStartY = e.touches[0].clientY;
-          touchStartX = e.touches[0].clientX;
-        };
-
-        const handleTouchMove = (e: TouchEvent) => {
-          if (!state.isPinned) return;
-          e.preventDefault();
-        };
-
-        const handleTouchEnd = (e: TouchEvent) => {
-          if (!state.isPinned || state.animating) return;
-
-          const touchEndY = e.changedTouches[0].clientY;
-          const touchEndX = e.changedTouches[0].clientX;
-          const deltaY = touchStartY - touchEndY;
-          const deltaX = touchStartX - touchEndX;
-
-          const isVerticalSwipe = Math.abs(deltaY) > Math.abs(deltaX);
-          const threshold = 50;
-
-          if (isVerticalSwipe && Math.abs(deltaY) > threshold) {
-            const direction = deltaY > 0 ? 1 : -1;
-            const targetIndex = state.currentIndex + direction;
-
-            if (targetIndex >= 0 && targetIndex < totalSections) {
-              navigate(targetIndex);
-            }
-          }
-        };
-
-        window.addEventListener('wheel', handleWheel, { passive: false, capture: true });
-        container.addEventListener('touchstart', handleTouchStart, { passive: true });
-        container.addEventListener('touchmove', handleTouchMove, { passive: false });
-        container.addEventListener('touchend', handleTouchEnd, { passive: true });
-
-        // Create ScrollTrigger with Vue pattern: unique ID, pinSpacing: false, end: "bottom bottom"
-        scrollTriggerRef.current = ScrollTrigger.create({
-          id: uniqueId.current,
-          trigger: container,
-          start: "top top",
-          end: "bottom bottom",
-          pin: inner,
-          pinSpacing: false,
-          scrub: false,
-          anticipatePin: 1,
-          fastScrollEnd: true,
-          invalidateOnRefresh: true,
-          onToggle: (self) => {
-            state.isPinned = self.isActive;
-          },
-          onEnter: () => {
-            state.isPinned = true;
-            if (state.timeline) {
-              state.timeline.kill();
-              state.timeline = null;
-            }
-
-            state.currentIndex = -1;
-            state.animating = false;
-
-            textElements.forEach((el, i) => {
-              gsap.set(el, { opacity: 0, visibility: 'hidden', zIndex: 0 });
-              if (textLines[i]) {
-                gsap.set(textLines[i], { yPercent: 110 });
-              }
-            });
-
-            imageProxy.frame = 0;
-            state.imageIndex = 0;
-            imageElements.forEach((el, i) => gsap.set(el, { opacity: i === 0 ? 1 : 0 }));
-
-            requestAnimationFrame(() => {
-              if (state.currentIndex === -1 && state.isPinned) {
-                navigate(0);
-              }
-            });
-          },
-          onEnterBack: () => {
-            state.isPinned = true;
-            gsap.set(inner, { opacity: 1 });
-
-            if (state.timeline) {
-              state.timeline.kill();
-              state.timeline = null;
-            }
-
-            state.currentIndex = -1;
-            state.animating = false;
-
-            textElements.forEach((el, i) => {
-              gsap.set(el, { opacity: 0, visibility: 'hidden', zIndex: 0 });
-              if (textLines[i]) {
-                gsap.set(textLines[i], { yPercent: 110 });
-              }
-            });
-
-            const lastSection = textSections[textSections.length - 1];
-            const lastFrame = Math.floor((lastSection.endPercentage / 100) * (totalFrames - 1));
-            imageProxy.frame = lastFrame;
-            state.imageIndex = lastFrame;
-            imageElements.forEach((el, i) => gsap.set(el, { opacity: i === lastFrame ? 1 : 0 }));
-
-            requestAnimationFrame(() => {
-              if (state.isPinned) {
-                navigate(textSections.length - 1);
-              }
-            });
-          },
-          onLeave: () => {
-            state.isPinned = false;
-          },
-          onLeaveBack: () => {
-            state.isPinned = false;
-            gsap.set(inner, { opacity: 1 });
-          }
-        });
-
-        state.currentIndex = -1;
-        gsap.set(inner, { opacity: 1 });
-
-        return () => {
-          window.removeEventListener('wheel', handleWheel);
-          container.removeEventListener('touchstart', handleTouchStart);
-          container.removeEventListener('touchmove', handleTouchMove);
-          container.removeEventListener('touchend', handleTouchEnd);
-          cleanupSplitText(container, splitInstances);
-        };
-      } else {
-        // Scrub mode ScrollTrigger with Vue pattern
-        scrollTriggerRef.current = ScrollTrigger.create({
-          id: uniqueId.current,
-          trigger: container,
-          start: "top top",
-          end: "bottom bottom",
-          scrub: 0.3,
-          pin: inner,
-          pinSpacing: false,
-          fastScrollEnd: true,
-          anticipatePin: 1,
-          onUpdate: (self) => {
-            const progress = self.progress;
-            const targetFrame = progress * (loadingState.images.length - 1);
-            updateImages(targetFrame);
-
-            const percentage = progress * 100;
-            textSections.forEach((section, index) => {
-              const element = textElements[index];
-              if (!element) return;
-
-              const fadeInBuffer = 4;
-              const fadeOutBuffer = 4;
-              let opacity = 1;
-              let transform = 'translateY(0)';
-
-              if (percentage < section.startPercentage - fadeInBuffer || percentage > section.endPercentage + fadeOutBuffer) {
-                opacity = 0;
-              } else if (percentage < section.startPercentage) {
-                const prog = (percentage - (section.startPercentage - fadeInBuffer)) / fadeInBuffer;
-                const easedProg = 1 - Math.pow(1 - prog, 3);
-                opacity = easedProg;
-                transform = `translateY(${(1 - easedProg) * 10}px)`;
-              } else if (percentage > section.endPercentage) {
-                const prog = 1 - ((percentage - section.endPercentage) / fadeOutBuffer);
-                const easedProg = Math.pow(prog, 3);
-                opacity = easedProg;
-                transform = `translateY(${(1 - easedProg) * -10}px)`;
-              }
-
-              gsap.set(element, { visibility: 'visible', opacity, transform });
-            });
-          }
-        });
-      }
+      // Add CONTAINER-level event listeners
+      container.addEventListener('wheel', handleWheel, { passive: false });
+      container.addEventListener('touchstart', handleTouchStart, { passive: true });
+      container.addEventListener('touchmove', handleTouchMove, { passive: false });
+      container.addEventListener('touchend', handleTouchEnd, { passive: true });
 
       return () => {
-        if (scrollTriggerRef.current) scrollTriggerRef.current.kill();
+        container.removeEventListener('wheel', handleWheel);
+        container.removeEventListener('touchstart', handleTouchStart);
+        container.removeEventListener('touchmove', handleTouchMove);
+        container.removeEventListener('touchend', handleTouchEnd);
+        cleanupSplitText(container, splitInstances);
       };
-    });
+    } else {
+      // Scrub mode
+      scrollTriggerRef.current = ScrollTrigger.create({
+        trigger: container,
+        start: "top top",
+        end: "bottom bottom",
+        scrub: 0.3,
+        pin: inner,
+        pinSpacing: false,
+        fastScrollEnd: true,
+        anticipatePin: 1,
+        onUpdate: (self) => {
+          const progress = self.progress;
+          const targetFrame = progress * (loadingState.images.length - 1);
+          updateImages(targetFrame);
+
+          const percentage = progress * 100;
+          textSections.forEach((section, index) => {
+            const element = textElements[index];
+            if (!element) return;
+
+            const fadeInBuffer = 4;
+            const fadeOutBuffer = 4;
+            let opacity = 1;
+            let transform = 'translateY(0)';
+
+            if (percentage < section.startPercentage - fadeInBuffer || percentage > section.endPercentage + fadeOutBuffer) {
+              opacity = 0;
+            } else if (percentage < section.startPercentage) {
+              const prog = (percentage - (section.startPercentage - fadeInBuffer)) / fadeInBuffer;
+              const easedProg = 1 - Math.pow(1 - prog, 3);
+              opacity = easedProg;
+              transform = `translateY(${(1 - easedProg) * 10}px)`;
+            } else if (percentage > section.endPercentage) {
+              const prog = 1 - ((percentage - section.endPercentage) / fadeOutBuffer);
+              const easedProg = Math.pow(prog, 3);
+              opacity = easedProg;
+              transform = `translateY(${(1 - easedProg) * -10}px)`;
+            }
+
+            gsap.set(element, { visibility: 'visible', opacity, transform });
+          });
+        }
+      });
+    }
 
     return () => {
       if (scrollTriggerRef.current) {
         scrollTriggerRef.current.kill();
         scrollTriggerRef.current = null;
       }
-      mm.revert();
     };
   }, { scope: containerRef, dependencies: [loadingState.isLoaded, loadingState.images.length, endFadeOut, textSections] });
 
-  useGSAP(() => {
+  // Resize handler
+  useEffect(() => {
     let resizeTimer: ReturnType<typeof setTimeout>;
     let lastWidth = window.innerWidth;
 
@@ -621,9 +607,8 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
 
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
-        if (widthChanged || currentWidth >= 768) {
+        if (widthChanged) {
           lastWidth = currentWidth;
-          // Only refresh THIS instance, not all ScrollTriggers (matches Vue pattern)
           if (scrollTriggerRef.current) {
             scrollTriggerRef.current.refresh();
           }
@@ -633,33 +618,17 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
 
     window.addEventListener('resize', handleResize);
 
-    // Single refresh for THIS instance only after setup (matches Vue pattern)
-    setTimeout(() => {
-      if (scrollTriggerRef.current) {
-        scrollTriggerRef.current.refresh();
-      }
-    }, 100);
-
     return () => {
       clearTimeout(resizeTimer);
       window.removeEventListener('resize', handleResize);
     };
-  }, { dependencies: [] });
-
-  const sectionHeight = useMemo(() => {
-    if (textSections.length > 0) {
-      return calculateSequenceHeight(textSections.length, endFadeOut);
-    }
-    // For scrub mode (no text sections), use 300vh + 100vh for initial screen
-    return '400vh';
-  }, [textSections.length, endFadeOut]);
+  }, []);
 
   return (
     <section
       ref={containerRef}
       data-slice-type={slice.slice_type}
       data-slice-variation={slice.variation}
-      data-scroll-trigger-id={uniqueId.current}
       className="relative w-full"
       style={{ height: sectionHeight, backgroundColor, isolation: 'isolate' }}
     >

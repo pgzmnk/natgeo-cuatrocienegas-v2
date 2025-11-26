@@ -10,7 +10,9 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { isFilled } from "@prismicio/client";
 import RichText from '@/components/RichText';
 
-gsap.registerPlugin(ScrollTrigger);
+if (typeof window !== 'undefined') {
+  gsap.registerPlugin(ScrollTrigger);
+}
 
 export type BeforeAfterProps = SliceComponentProps<Content.BeforeAfterSlice>;
 
