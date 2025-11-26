@@ -84,14 +84,32 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
   const lastExitSlideRef = useRef(0);
   const gotoSlideRef = useRef<((index: number, immediate?: boolean) => void) | null>(null);
   const edgeSwipeCountRef = useRef(0);
+  const scrollTriggerRef = useRef<ScrollTrigger | null>(null);
+
+  // Unique ID for this instance to avoid ScrollTrigger conflicts
+  const uniqueId = useRef(`horizontal-scroll-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`);
 
   const timeline = slice.primary.timeline as TimelineItem[] | undefined;
 
+  // Calculate section height for pinSpacing: false pattern (matches Vue)
+  const sectionHeight = timeline?.length ? `${(timeline.length + 1) * 100}vh` : '100vh';
+
   useEffect(() => {
+    let lastWidth = window.innerWidth;
+
     const handleResize = () => {
-      const mobile = window.innerWidth < 1024;
+      const currentWidth = window.innerWidth;
+      const widthChanged = currentWidth !== lastWidth;
+      const mobile = currentWidth < 1024;
       setIsMobile(mobile);
-      ScrollTrigger.refresh();
+
+      if (widthChanged) {
+        lastWidth = currentWidth;
+        // Only refresh THIS instance, not all ScrollTriggers (matches Vue pattern)
+        if (scrollTriggerRef.current) {
+          scrollTriggerRef.current.refresh();
+        }
+      }
     };
 
     handleResize();
@@ -152,9 +170,6 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
     if (!container || !inner || !slidesContainer || !line || !lineContainer) return;
 
-    // Force refresh on navigation
-    ScrollTrigger.refresh(true);
-
     const slidesCount = timeline.length;
 
     const updateVisuals = (slideIndex: number) => {
@@ -182,7 +197,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
     };
 
     const initializeComponent = () => {
-      gsap.set(container, { visibility: 'hidden' });
+      // Initialize without container visibility toggle (matches Vue pattern - simpler)
       gsap.set(slidesContainer, { x: 0, opacity: 1 });
       gsap.set(inner, { opacity: 0 });
       gsap.set([lineContainer, mobileIndicatorItems, desktopIndicator].filter(Boolean), { opacity: 0 });
@@ -237,8 +252,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
       if (currentAnimation) currentAnimation.kill();
 
-      gsap.set(container, { visibility: show ? 'visible' : 'hidden', delay: show ? 0 : ANIMATION_CONFIG.FADE_OUT_DURATION });
-
+      // Simplified animation without container visibility toggle (matches Vue pattern)
       currentAnimation = gsap.to(targets, {
         opacity: show ? 1 : 0,
         duration: show ? ANIMATION_CONFIG.FADE_IN_DURATION : ANIMATION_CONFIG.FADE_OUT_DURATION,
@@ -254,18 +268,23 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
     initializeComponent();
 
-    const isMobileDevice = window.innerWidth < 768;
+    // Cleanup existing ScrollTrigger for THIS instance only (matches Vue pattern)
+    if (scrollTriggerRef.current) {
+      scrollTriggerRef.current.kill();
+      scrollTriggerRef.current = null;
+    }
 
+    // Create ScrollTrigger with Vue pattern: unique ID, pinSpacing: false, end: "bottom bottom"
     const st = ScrollTrigger.create({
+      id: uniqueId.current,
       trigger: container,
       start: "top top",
-      end: () => `+=${(slidesCount + 1) * window.innerHeight}`,
+      end: "bottom bottom",
       pin: inner,
-      pinSpacing: true,
-      anticipatePin: isMobileDevice ? 1 : 0.2,
+      pinSpacing: false,
+      anticipatePin: 1,
       invalidateOnRefresh: true,
       scrub: false,
-      markers: false,
 
       onEnter: () => {
         jumpToSlide(lastExitSlideRef.current || 0);
@@ -287,6 +306,22 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
         hideContent();
       }
     });
+
+    // Store reference for instance-specific refresh
+    scrollTriggerRef.current = st;
+
+    // Check if already in viewport (matches Vue pattern)
+    if (st.isActive) {
+      jumpToSlide(0);
+      showContent();
+    }
+
+    // Single refresh for THIS instance only after setup (matches Vue pattern)
+    setTimeout(() => {
+      if (scrollTriggerRef.current) {
+        scrollTriggerRef.current.refresh();
+      }
+    }, 100);
 
     const exitBoundary = (direction: number) => {
       if (isAnimatingRef.current) return;
@@ -439,7 +474,12 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
   }
 
   return (
-    <section ref={containerRef} className="relative w-full bg-black">
+    <section
+      ref={containerRef}
+      className="relative w-full bg-black"
+      data-scroll-trigger-id={uniqueId.current}
+      style={{ height: sectionHeight, isolation: 'isolate' }}
+    >
       <div ref={innerRef} className="relative w-full h-screen overflow-hidden">
         <div ref={mobileIndicatorItemsRef} className="fixed top-16 sm:top-20 md:top-24 left-1/2 -translate-x-1/2 z-30 pointer-events-none select-none lg:hidden flex flex-row items-center justify-center gap-2 sm:gap-3 md:gap-4 opacity-0 px-2">
           {timeline.map((item, index) => (

@@ -34,13 +34,6 @@ interface ParsedXMLResponse {
   NextContinuationToken?: string;
 }
 
-// Increase body size limit for large responses
-export const config = {
-  api: {
-    responseLimit: '10mb',
-  },
-};
-
 const REGION_MAP: Record<string, string> = {
   'geoml-fused': 'us-west-2',
   'your-other-bucket': 'us-east-1',

@@ -115,10 +115,17 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
   const lastWheelTimeRef = useRef(0);
   const lastExitPhraseRef = useRef(0);
   const gotoSlideRef = useRef<((index: number, immediate?: boolean) => void) | null>(null);
+  const scrollTriggerRef = useRef<ScrollTrigger | null>(null);
+
+  // Unique ID for this instance to avoid ScrollTrigger conflicts (matches Vue pattern)
+  const uniqueId = useRef(`block-sequence-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`);
 
   const phrases = slice.primary.phrase as PhraseItem[] | undefined;
   const phraseTexts = useMemo(() => phrases || [], [phrases]);
   const totalItems = phraseTexts.length;
+
+  // Calculate section height for pinSpacing: false pattern (matches Vue)
+  const sectionHeight = `${(totalItems + 1) * 100}vh`;
 
   const isColorBackground = slice.variation === 'default';
   const isMediaBackground = slice.variation === 'mediaBackground';
@@ -155,8 +162,11 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
 
     if (!phraseElements.length) return;
 
-    // Force refresh on navigation
-    ScrollTrigger.refresh(true);
+    // Cleanup existing ScrollTrigger for THIS instance only (matches Vue pattern)
+    if (scrollTriggerRef.current) {
+      scrollTriggerRef.current.kill();
+      scrollTriggerRef.current = null;
+    }
 
     const splitInstances: SplitTextInstance[] = [];
     const phraseLines: HTMLElement[][] = [];
@@ -185,8 +195,7 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
       gsap.set(background, { opacity: 0 });
     }
 
-    gsap.set(container, { visibility: 'hidden' });
-
+    // Initialize without container visibility toggle (matches Vue pattern - simpler)
     currentPhraseRef.current = 0;
     isAnimatingRef.current = false;
     lastExitPhraseRef.current = 0;
@@ -284,11 +293,7 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
 
       if (currentAnimation) currentAnimation.kill();
 
-      gsap.set(container, {
-        visibility: show ? 'visible' : 'hidden',
-        delay: show ? 0 : ANIMATION_CONFIG.FADE_OUT_DURATION
-      });
-
+      // Simplified - no container visibility toggle (matches Vue pattern)
       if (show && phraseElements[currentPhraseRef.current]) {
         gsap.set(phraseElements[currentPhraseRef.current], {
           visibility: 'visible',
@@ -344,15 +349,15 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
     const showContent = () => animateContent(true);
     const hideContent = (onComplete?: () => void) => animateContent(false, onComplete);
 
-    const isMobile = window.innerWidth < 768;
-
+    // Create ScrollTrigger with Vue pattern: unique ID, pinSpacing: false, end: "bottom bottom"
     const st = ScrollTrigger.create({
+      id: uniqueId.current,
       trigger: container,
       start: "top top",
-      end: () => `+=${(totalItems + 1) * window.innerHeight}`,
+      end: "bottom bottom",
       pin: inner,
-      pinSpacing: true,
-      anticipatePin: isMobile ? 1 : 0.2,  // Better anticipation on mobile
+      pinSpacing: false,
+      anticipatePin: 1,
       invalidateOnRefresh: true,
       scrub: false,
 
@@ -376,6 +381,22 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
         hideContent();
       }
     });
+
+    // Store reference for instance-specific refresh
+    scrollTriggerRef.current = st;
+
+    // Check if already in viewport (matches Vue pattern)
+    if (st.isActive) {
+      jumpToPhrase(0);
+      showContent();
+    }
+
+    // Single refresh for THIS instance only after setup (matches Vue pattern)
+    setTimeout(() => {
+      if (scrollTriggerRef.current) {
+        scrollTriggerRef.current.refresh();
+      }
+    }, 100);
 
     const exitBoundary = (direction: number) => {
       if (isAnimatingRef.current) return;
@@ -507,7 +528,12 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
   }
 
   return (
-    <section ref={containerRef} className="relative w-full bg-black" style={{ minHeight: '100vh' }}>
+    <section
+      ref={containerRef}
+      className="relative w-full bg-black"
+      data-scroll-trigger-id={uniqueId.current}
+      style={{ height: sectionHeight, isolation: 'isolate' }}
+    >
       <div ref={innerRef} className="relative w-full h-screen overflow-hidden" style={getBackgroundStyles()}>
         {shouldRenderMedia && (
           <div ref={backgroundRef} className="absolute inset-0 w-full h-full opacity-0 z-0">

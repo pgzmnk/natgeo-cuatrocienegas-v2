@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useRef } from "react";
+import { FC, useRef, useState, useEffect } from "react";
 import { Content, RichTextField } from "@prismicio/client";
 import { SliceComponentProps } from "@prismicio/react";
 import { PrismicNextImage } from "@prismicio/next";
@@ -9,8 +9,6 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { isFilled } from "@prismicio/client";
 import RichText from '@/components/RichText';
-import useWindowSize from "@/hooks/useWindowSize";
-import { SCROLL_PIN_CONFIG } from '@/utils/scrollPinning';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -29,7 +27,40 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
   const afterImageRef = useRef<HTMLDivElement>(null);
   const beforeIndicatorRef = useRef<HTMLDivElement>(null);
   const afterIndicatorRef = useRef<HTMLDivElement>(null);
-  const { windowWidth, windowHeight } = useWindowSize();
+  const scrollTriggerRef = useRef<ScrollTrigger | null>(null);
+  const timelineRef = useRef<gsap.core.Timeline | null>(null);
+
+  // Unique ID for this instance to avoid ScrollTrigger conflicts (matches Vue pattern)
+  const uniqueId = useRef(`before-after-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`);
+
+  // Track mobile state for responsive behavior (matches Vue pattern)
+  const [isMobileView, setIsMobileView] = useState(false);
+
+  useEffect(() => {
+    setIsMobileView(window.innerWidth < 768);
+
+    let lastWidth = window.innerWidth;
+
+    const handleResize = () => {
+      const currentWidth = window.innerWidth;
+      const widthChanged = currentWidth !== lastWidth;
+
+      if (widthChanged) {
+        lastWidth = currentWidth;
+        setIsMobileView(currentWidth < 768);
+        // Only refresh THIS instance, not all ScrollTriggers (matches Vue pattern)
+        if (scrollTriggerRef.current) {
+          scrollTriggerRef.current.refresh();
+        }
+      }
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // Calculate section height based on device (matches Vue pattern)
+  const sectionHeight = isMobileView ? '100vh' : '500vh';
 
   useGSAP(() => {
     if (!containerRef.current || !imageContainerRef.current || !afterImageRef.current || !beforeIndicatorRef.current || !afterIndicatorRef.current) return;
@@ -40,74 +71,86 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
     const beforeIndicator = beforeIndicatorRef.current;
     const afterIndicator = afterIndicatorRef.current;
 
-    // Easing configuration: switch between 'none' and 'power2'
-    const EASE_BASE = 'none' as 'none' | 'power2';
-    const easeIn = EASE_BASE === 'none' ? 'none' : `${EASE_BASE}.in`;
-    const easeOut = EASE_BASE === 'none' ? 'none' : `${EASE_BASE}.out`;
-    const easeInOut = EASE_BASE === 'none' ? 'none' : `${EASE_BASE}.inOut`;
+    // Cleanup existing instances for THIS component only (matches Vue pattern)
+    if (timelineRef.current) {
+      timelineRef.current.kill();
+      timelineRef.current = null;
+    }
+    if (scrollTriggerRef.current) {
+      scrollTriggerRef.current.kill();
+      scrollTriggerRef.current = null;
+    }
+
     const isMobile = window.innerWidth < 768;
-    const isTablet = window.innerWidth >= 768 && window.innerWidth < 1024;
 
-    const pinDuration = isMobile ? 2 : isTablet ? 3 : 4;  // Pin on mobile too
-
-    // Touch event handling
+    // Touch prevention (matches Vue pattern)
     const handleTouchMove = (e: TouchEvent) => {
-      e.preventDefault();  // Prevent touch scrolling on all devices
+      if (!isMobile) e.preventDefault();
     };
 
     container.addEventListener('touchmove', handleTouchMove, { passive: false });
 
-    const tl = gsap.timeline({
+    // Reset initial states (matches Vue pattern)
+    gsap.set(imageContainer, { opacity: 0 });
+    gsap.set(afterImage, { clipPath: "inset(0 0 0 0)" });
+    gsap.set(beforeIndicator, { opacity: 1 });
+    gsap.set(afterIndicator, { opacity: 0 });
+    gsap.set(container, { opacity: 1 });
+
+    // Create timeline with ScrollTrigger - Vue pattern: different behavior for mobile
+    timelineRef.current = gsap.timeline({
       scrollTrigger: {
+        id: uniqueId.current,
         trigger: container,
-        start: "center center",
-        end: `+=${pinDuration * 100}vh`,
-        scrub: 0.5,
-        pin: true,  // Pin on all devices
-        pinSpacing: true,
+        start: isMobile ? "top 80%" : "top top",
+        end: isMobile ? "bottom 20%" : "bottom bottom",
+        scrub: isMobile ? 0.3 : 0.5,
+        pin: isMobile ? false : imageContainer,  // No pin on mobile (matches Vue)
+        pinSpacing: false,
         anticipatePin: 1,
         invalidateOnRefresh: true,
-        markers: false,
         fastScrollEnd: true,
-        preventOverlaps: true,
       },
     });
 
-    tl.fromTo(imageContainer, {
-      opacity: 0,
-    }, {
-      opacity: 1,
-      duration: 0.3,
-      ease: "back.out(1.7)",
-    })
-      .fromTo(afterImage, {
-        clipPath: "inset(0 0 0 0)",
-      }, {
-        clipPath: "inset(0 0 0 100%)",
-        duration: 0.4,
-        ease: easeInOut,
-      }, 0.3)
-      .to(beforeIndicator, {
-        opacity: 0,
-        duration: 0.15,
-        ease: "power2.out",
-      }, 0.45)
-      .to(afterIndicator, {
-        opacity: 1,
-        duration: 0.15,
-        ease: easeOut,
-      }, 0.6)
-      .to(container, {
-        opacity: 0,
-        duration: 0.3,
-        ease: easeIn,
-      }, 0.8);
+    scrollTriggerRef.current = timelineRef.current.scrollTrigger as ScrollTrigger;
+
+    // Animation sequence (matches Vue)
+    timelineRef.current
+      .fromTo(imageContainer,
+        { opacity: 0 },
+        { opacity: 1, duration: 0.3, ease: "back.out(1.7)" }
+      )
+      .fromTo(afterImage,
+        { clipPath: "inset(0 0 0 0)" },
+        { clipPath: "inset(0 0 0 100%)", duration: 0.4, ease: "power2.inOut" },
+        0.3
+      )
+      .to(beforeIndicator,
+        { opacity: 0, duration: 0.15, ease: "power2.out" },
+        0.45
+      )
+      .to(afterIndicator,
+        { opacity: 1, duration: 0.15, ease: "power2.out" },
+        0.6
+      )
+      .to(container,
+        { opacity: 0, duration: 0.3, ease: "power2.in" },
+        0.8
+      );
+
+    // Single refresh for THIS instance only after setup (matches Vue pattern)
+    setTimeout(() => {
+      if (scrollTriggerRef.current) {
+        scrollTriggerRef.current.refresh();
+      }
+    }, 100);
 
     return () => {
       container.removeEventListener('touchmove', handleTouchMove);
     };
 
-  }, { dependencies: [windowWidth, windowHeight], scope: containerRef });
+  }, { dependencies: [isMobileView], scope: containerRef });
 
   if (!isFilled.image(slice.primary.before_image) || !isFilled.image(slice.primary.after_image)) {
     return (
@@ -127,8 +170,17 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
   const afterSubtitle = primary.after_subtitle;
 
   return (
-    <section ref={containerRef} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="h-screen bg-black overflow-hidden relative" role="region" aria-label="Before and after comparison">
-      <div className="w-full h-full flex items-center justify-center">
+    <section
+      ref={containerRef}
+      data-slice-type={slice.slice_type}
+      data-slice-variation={slice.variation}
+      data-scroll-trigger-id={uniqueId.current}
+      className="bg-black overflow-hidden relative"
+      style={{ height: sectionHeight, isolation: 'isolate' }}
+      role="region"
+      aria-label="Before and after comparison"
+    >
+      <div className="w-full h-screen flex items-center justify-center">
         <div ref={imageContainerRef} className="relative w-full h-full overflow-hidden">
           <div className="absolute inset-0">
             <PrismicNextImage field={slice.primary.after_image} alt={String(slice.primary.after_image.alt || "After image") as ''} className="w-full h-full object-cover" priority width={1920} height={1080} />

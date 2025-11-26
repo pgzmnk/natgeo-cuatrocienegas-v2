@@ -84,6 +84,9 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   const innerRef = useRef<HTMLDivElement>(null);
   const scrollTriggerRef = useRef<ScrollTrigger | null>(null);
 
+  // Unique ID for this instance to avoid ScrollTrigger conflicts (matches Vue pattern)
+  const uniqueId = useRef(`sequence-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`);
+
   const endFadeOut = slice.primary.end_fade_out as boolean || false;
   const bucketPath = slice.primary.s3_bucket_url as string || '';
   const showScrollIndicatorProp = slice.primary.show_scroll_indicator ?? true;
@@ -196,9 +199,6 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     const container = containerRef.current;
     const inner = innerRef.current;
     const state = animState.current;
-
-    // Force refresh on navigation
-    ScrollTrigger.refresh(true);
 
     const textElements = Array.from(inner.querySelectorAll<HTMLDivElement>('.text-section-item')).sort((a, b) =>
       parseInt(a.getAttribute('data-section-index') || '0') - parseInt(b.getAttribute('data-section-index') || '0')
@@ -458,14 +458,18 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
         container.addEventListener('touchmove', handleTouchMove, { passive: false });
         container.addEventListener('touchend', handleTouchEnd, { passive: true });
 
+        // Create ScrollTrigger with Vue pattern: unique ID, pinSpacing: false, end: "bottom bottom"
         scrollTriggerRef.current = ScrollTrigger.create({
-          id: `sequence-snap-${Date.now()}`,
+          id: uniqueId.current,
           trigger: container,
           start: "top top",
-          end: () => calculateSequencePinEnd(textSections.length, endFadeOut),
+          end: "bottom bottom",
           pin: inner,
+          pinSpacing: false,
           scrub: false,
           anticipatePin: 1,
+          fastScrollEnd: true,
+          invalidateOnRefresh: true,
           onToggle: (self) => {
             state.isPinned = self.isActive;
           },
@@ -547,13 +551,17 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
           cleanupSplitText(container, splitInstances);
         };
       } else {
+        // Scrub mode ScrollTrigger with Vue pattern
         scrollTriggerRef.current = ScrollTrigger.create({
-          id: `sequence-scrub-${Date.now()}`,
+          id: uniqueId.current,
           trigger: container,
           start: "top top",
-          end: () => '+=300vh',
+          end: "bottom bottom",
           scrub: 0.3,
           pin: inner,
+          pinSpacing: false,
+          fastScrollEnd: true,
+          anticipatePin: 1,
           onUpdate: (self) => {
             const progress = self.progress;
             const targetFrame = progress * (loadingState.images.length - 1);
@@ -604,14 +612,33 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   }, { scope: containerRef, dependencies: [loadingState.isLoaded, loadingState.images.length, endFadeOut, textSections] });
 
   useGSAP(() => {
-    let resizeTimer: NodeJS.Timeout;
+    let resizeTimer: ReturnType<typeof setTimeout>;
+    let lastWidth = window.innerWidth;
+
     const handleResize = () => {
+      const currentWidth = window.innerWidth;
+      const widthChanged = currentWidth !== lastWidth;
+
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => ScrollTrigger.refresh(), 150);
+      resizeTimer = setTimeout(() => {
+        if (widthChanged || currentWidth >= 768) {
+          lastWidth = currentWidth;
+          // Only refresh THIS instance, not all ScrollTriggers (matches Vue pattern)
+          if (scrollTriggerRef.current) {
+            scrollTriggerRef.current.refresh();
+          }
+        }
+      }, 150);
     };
 
     window.addEventListener('resize', handleResize);
-    setTimeout(() => ScrollTrigger.refresh(), 100);
+
+    // Single refresh for THIS instance only after setup (matches Vue pattern)
+    setTimeout(() => {
+      if (scrollTriggerRef.current) {
+        scrollTriggerRef.current.refresh();
+      }
+    }, 100);
 
     return () => {
       clearTimeout(resizeTimer);
@@ -628,7 +655,14 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   }, [textSections.length, endFadeOut]);
 
   return (
-    <section ref={containerRef} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="relative w-full" style={{ height: sectionHeight, backgroundColor, isolation: 'isolate' }}>
+    <section
+      ref={containerRef}
+      data-slice-type={slice.slice_type}
+      data-slice-variation={slice.variation}
+      data-scroll-trigger-id={uniqueId.current}
+      className="relative w-full"
+      style={{ height: sectionHeight, backgroundColor, isolation: 'isolate' }}
+    >
       <div
         ref={innerRef}
         className="w-full h-screen overflow-hidden z-0"
