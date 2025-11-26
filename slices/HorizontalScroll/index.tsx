@@ -1,6 +1,6 @@
 'use client';
 
-import { FC, useRef, useState, useEffect, useCallback } from "react";
+import { FC, useRef, useState, useCallback, useId } from "react";
 import { Content, ImageField, RichTextField, LinkField, isFilled } from "@prismicio/client";
 import { SliceComponentProps } from "@prismicio/react";
 import { PrismicNextImage } from "@prismicio/next";
@@ -12,6 +12,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { SCROLL_PIN_CONFIG } from '@/utils/scrollPinning';
+import useWindowSize from '@/hooks/useWindowSize';
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
@@ -53,20 +54,20 @@ const ALIGNMENT_MAP = {
   right: 'text-right'
 } as const;
 
-const ANIMATION_CONFIG = {
+const ANIMATION = {
   SLIDE_DURATION: 0.55,
   FADE_IN_DURATION: SCROLL_PIN_CONFIG.FADE_IN_DURATION,
   FADE_OUT_DURATION: SCROLL_PIN_CONFIG.FADE_OUT_DURATION,
   FADE_IN_DELAY: 0.05,
-  EASE: "cubic-bezier(.74,.35,0,.97)" as const,
-  LINE_EASE: "cubic-bezier(0.33, 0, 0.67, 1)" as const,
-} as const;
+  EASE: "cubic-bezier(.74,.35,0,.97)",
+  LINE_EASE: "cubic-bezier(0.33, 0, 0.67, 1)",
+};
 
-const INTERACTION_CONFIG = {
+const INTERACTION = {
   WHEEL_THRESHOLD: 10,
   WHEEL_COOLDOWN_MS: 100,
   SWIPE_THRESHOLD: 30,
-} as const;
+};
 
 const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -77,80 +78,38 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
   const mobileIndicatorItemsRef = useRef<HTMLDivElement>(null);
   const desktopIndicatorRef = useRef<HTMLDivElement>(null);
   const [activeYearIndex, setActiveYearIndex] = useState(0);
-  const [isMobile, setIsMobile] = useState(false);
   const currentSlideRef = useRef(0);
   const isAnimatingRef = useRef(false);
+  const isFadedOutRef = useRef(false);
   const lastWheelTimeRef = useRef(0);
   const gotoSlideRef = useRef<((index: number, immediate?: boolean) => void) | null>(null);
   const scrollTriggerRef = useRef<ScrollTrigger | null>(null);
 
-  // Unique ID for this instance to avoid ScrollTrigger conflicts
-  const uniqueId = useRef(`horizontal-scroll-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`);
+  const uniqueId = useId();
+  const { windowWidth, isTablet } = useWindowSize();
+  const isMobile = windowWidth < 768;
 
   const timeline = slice.primary.timeline as TimelineItem[] | undefined;
-
-  // Calculate section height for pinSpacing: false pattern (matches Vue)
   const sectionHeight = timeline?.length ? `${(timeline.length + 1) * 100}vh` : '100vh';
 
-  useEffect(() => {
-    let lastWidth = window.innerWidth;
-
-    const handleResize = () => {
-      const currentWidth = window.innerWidth;
-      const widthChanged = currentWidth !== lastWidth;
-      const mobile = currentWidth < 1024;
-      setIsMobile(mobile);
-
-      if (widthChanged) {
-        lastWidth = currentWidth;
-        // Only refresh THIS instance, not all ScrollTriggers (matches Vue pattern)
-        if (scrollTriggerRef.current) {
-          scrollTriggerRef.current.refresh();
-        }
-      }
-    };
-
-    handleResize();
-    window.addEventListener('resize', handleResize);
-
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  const updateIndicator = useCallback((items: NodeListOf<Element>, progress: number, isMobile: boolean) => {
+  const updateIndicator = useCallback((items: NodeListOf<Element>, progress: number, isMobileIndicator: boolean) => {
     if (!items?.length) return;
 
     items.forEach((item, index) => {
       const distance = progress - index;
       const absDistance = Math.abs(distance);
       const t = Math.max(0, 1 - absDistance);
-
-      // Clean opacity calculation - only for indicators, not slides
-      const opacity = index === Math.round(progress) ? 1 :
-        absDistance <= 1 ? 0.7 : 0.4;
+      const opacity = index === Math.round(progress) ? 1 : absDistance <= 1 ? 0.7 : 0.4;
       const scale = 0.5 + t * 0.5 * (distance < 0 ? 0.96 : 1);
-      const y = isMobile ? 0 : absDistance * 3;
+      const y = isMobileIndicator ? 0 : absDistance * 3;
       const weight = 400 + t * 300;
       const spacing = t * 0.02;
 
-      gsap.to(item, {
-        opacity,
-        scale,
-        y,
-        duration: 0.3,
-        ease: "cubic-bezier(0.25, 0.1, 0.25, 1)",
-        overwrite: true,
-        force3D: true
-      });
+      gsap.to(item, { opacity, scale, y, duration: 0.3, ease: "power2.out", overwrite: true, force3D: true });
 
       const textElement = item.querySelector('span');
       if (textElement) {
-        gsap.to(textElement, {
-          fontWeight: weight,
-          letterSpacing: `${spacing}em`,
-          duration: 0.25,
-          ease: "power1.out",
-          overwrite: true
-        });
+        gsap.to(textElement, { fontWeight: weight, letterSpacing: `${spacing}em`, duration: 0.25, ease: "power1.out", overwrite: true });
       }
     });
   }, []);
@@ -169,6 +128,8 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
     if (!container || !inner || !slidesContainer || !line || !lineContainer) return;
 
     const slidesCount = timeline.length;
+    let touchStartY = 0;
+    let touchStartX = 0;
 
     const updateVisuals = (slideIndex: number) => {
       const indicatorProgress = Math.max(0, Math.min(timeline.length - 1, slideIndex));
@@ -181,12 +142,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       }
 
       const lineProgress = Math.max(0, Math.min(1, slideIndex / (timeline.length - 1)));
-      gsap.to(line, {
-        scaleX: lineProgress,
-        duration: ANIMATION_CONFIG.FADE_IN_DURATION,
-        ease: ANIMATION_CONFIG.LINE_EASE,
-        overwrite: true
-      });
+      gsap.to(line, { scaleX: lineProgress, duration: ANIMATION.FADE_IN_DURATION, ease: ANIMATION.LINE_EASE, overwrite: true });
 
       const currentIdx = Math.round(indicatorProgress);
       if (currentIdx !== activeYearIndex && currentIdx >= 0 && currentIdx < timeline.length) {
@@ -194,42 +150,31 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       }
     };
 
-    const initializeComponent = () => {
-      // Initialize without container visibility toggle (matches Vue pattern - simpler)
-      gsap.set(slidesContainer, { x: 0, opacity: 1 });
-      gsap.set(inner, { opacity: 0 });
-      gsap.set([lineContainer, mobileIndicatorItems, desktopIndicator].filter(Boolean), { opacity: 0 });
-      gsap.set(line, { scaleX: 0 });
-
-      // Ensure all slides are at full opacity
-      const slides = slidesContainer.querySelectorAll('[data-slide]');
-      gsap.set(slides, { opacity: 1 });
-
-      currentSlideRef.current = 0;
-      isAnimatingRef.current = false;
-      updateVisuals(0);
-    };
+    gsap.set(slidesContainer, { x: 0, opacity: 1 });
+    gsap.set(inner, { opacity: 0 });
+    gsap.set([lineContainer, mobileIndicatorItems, desktopIndicator].filter(Boolean), { opacity: 0 });
+    gsap.set(line, { scaleX: 0 });
+    gsap.set(slidesContainer.querySelectorAll('[data-slide]'), { opacity: 1 });
+    currentSlideRef.current = 0;
+    isAnimatingRef.current = false;
+    isFadedOutRef.current = false;
+    updateVisuals(0);
 
     const gotoSlide = (index: number, immediate = false) => {
       if (isAnimatingRef.current && !immediate) return;
-
       const targetIndex = Math.max(0, Math.min(slidesCount - 1, index));
       if (targetIndex === currentSlideRef.current) return;
 
       isAnimatingRef.current = true;
       currentSlideRef.current = targetIndex;
-
-      // Update visuals once for the target
       updateVisuals(targetIndex);
 
       gsap.to(slidesContainer, {
         x: -targetIndex * window.innerWidth,
-        duration: immediate ? 0.3 : ANIMATION_CONFIG.SLIDE_DURATION,
-        ease: ANIMATION_CONFIG.EASE,
+        duration: immediate ? 0.3 : ANIMATION.SLIDE_DURATION,
+        ease: ANIMATION.EASE,
         overwrite: true,
-        onComplete: () => {
-          isAnimatingRef.current = false;
-        }
+        onComplete: () => { isAnimatingRef.current = false; }
       });
     };
 
@@ -242,81 +187,76 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       updateVisuals(index);
     };
 
-    let currentAnimation: gsap.core.Tween | null = null;
-
-    const animateContent = (show: boolean, onComplete?: () => void) => {
+    const showContent = () => {
       const targets = [inner, lineContainer, mobileIndicatorItems, desktopIndicator].filter(Boolean);
+      gsap.to(targets, {
+        opacity: 1,
+        duration: ANIMATION.FADE_IN_DURATION,
+        delay: ANIMATION.FADE_IN_DELAY,
+        ease: 'power2.out',
+        overwrite: true
+      });
+    };
 
-      if (currentAnimation) currentAnimation.kill();
-
-      // Simplified animation without container visibility toggle (matches Vue pattern)
-      currentAnimation = gsap.to(targets, {
-        opacity: show ? 1 : 0,
-        duration: show ? ANIMATION_CONFIG.FADE_IN_DURATION : ANIMATION_CONFIG.FADE_OUT_DURATION,
-        delay: show ? ANIMATION_CONFIG.FADE_IN_DELAY : 0,
-        ease: 'power2.' + (show ? 'out' : 'in'),
+    const hideContent = (onComplete?: () => void) => {
+      const targets = [inner, lineContainer, mobileIndicatorItems, desktopIndicator].filter(Boolean);
+      gsap.to(targets, {
+        opacity: 0,
+        duration: ANIMATION.FADE_OUT_DURATION,
+        ease: 'power2.in',
         overwrite: true,
         onComplete
       });
     };
 
-    const showContent = () => animateContent(true);
-    const hideContent = (onComplete?: () => void) => animateContent(false, onComplete);
+    const fadeOutAndExit = () => {
+      if (isAnimatingRef.current || isFadedOutRef.current) return;
+      isAnimatingRef.current = true;
+      hideContent(() => {
+        isAnimatingRef.current = false;
+        isFadedOutRef.current = true;
+        if (scrollTriggerRef.current) {
+          scrollTriggerRef.current.kill();
+          scrollTriggerRef.current = null;
+        }
+      });
+    };
 
-    initializeComponent();
-
-    // Cleanup existing ScrollTrigger for THIS instance only (matches Vue pattern)
     if (scrollTriggerRef.current) {
       scrollTriggerRef.current.kill();
       scrollTriggerRef.current = null;
     }
 
-    // Create ScrollTrigger with Vue pattern: unique ID, pinSpacing: false, end: "bottom bottom"
     const st = ScrollTrigger.create({
-      id: uniqueId.current,
+      id: uniqueId,
       trigger: container,
       start: "top top",
       end: "bottom bottom",
-      pin: inner,
+      pin: isMobile ? false : inner,
       pinSpacing: false,
       anticipatePin: 1,
       invalidateOnRefresh: true,
-      scrub: false,
 
       onEnter: () => {
+        isFadedOutRef.current = false;
         jumpToSlide(0);
         showContent();
       },
-
-      onLeave: () => {
-        hideContent();
-      },
-
+      onLeave: () => { hideContent(); },
       onEnterBack: () => {
+        isFadedOutRef.current = false;
         jumpToSlide(slidesCount - 1);
         showContent();
       },
-
-      onLeaveBack: () => {
-        hideContent();
-      }
+      onLeaveBack: () => { hideContent(); }
     });
 
-    // Store reference for instance-specific refresh
     scrollTriggerRef.current = st;
 
-    // Check if already in viewport (matches Vue pattern)
     if (st.isActive) {
       jumpToSlide(0);
       showContent();
     }
-
-    // Single refresh for THIS instance only after setup (matches Vue pattern)
-    setTimeout(() => {
-      if (scrollTriggerRef.current) {
-        scrollTriggerRef.current.refresh();
-      }
-    }, 100);
 
     const handleWheel = (e: WheelEvent) => {
       if (!st.isActive) return;
@@ -325,14 +265,24 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       const atFirst = currentSlideRef.current <= 0;
       const atLast = currentSlideRef.current >= slidesCount - 1;
 
-      if (Math.abs(e.deltaY) < INTERACTION_CONFIG.WHEEL_THRESHOLD) return;
+      if (Math.abs(e.deltaY) < INTERACTION.WHEEL_THRESHOLD) return;
+      if (isFadedOutRef.current) return;
 
-      // At boundaries, don't capture - let natural scroll happen
-      if (!scrollingDown && atFirst) return;
-      if (scrollingDown && atLast) return;
+      if (scrollingDown && atLast) {
+        e.preventDefault();
+        e.stopPropagation();
+        fadeOutAndExit();
+        return;
+      }
+      if (!scrollingDown && atFirst) {
+        e.preventDefault();
+        e.stopPropagation();
+        fadeOutAndExit();
+        return;
+      }
 
       const now = Date.now();
-      if (isAnimatingRef.current || now - lastWheelTimeRef.current < INTERACTION_CONFIG.WHEEL_COOLDOWN_MS) {
+      if (isAnimatingRef.current || now - lastWheelTimeRef.current < INTERACTION.WHEEL_COOLDOWN_MS) {
         e.preventDefault();
         e.stopPropagation();
         return;
@@ -341,13 +291,8 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       e.preventDefault();
       e.stopPropagation();
       lastWheelTimeRef.current = now;
-
-      const direction = scrollingDown ? 1 : -1;
-      gotoSlide(currentSlideRef.current + direction);
+      gotoSlide(currentSlideRef.current + (scrollingDown ? 1 : -1));
     };
-
-    let touchStartY = 0;
-    let touchStartX = 0;
 
     const handleTouchStart = (e: TouchEvent) => {
       if (!st.isActive) return;
@@ -356,60 +301,60 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
     };
 
     const handleTouchMove = (e: TouchEvent) => {
-      if (!st.isActive) return;
-      // Only prevent default when in the middle (not at boundaries)
-      const atFirst = currentSlideRef.current <= 0;
-      const atLast = currentSlideRef.current >= slidesCount - 1;
-      if (!atFirst && !atLast) {
-        e.preventDefault();
-      }
+      if (!st.isActive || isFadedOutRef.current) return;
+      e.preventDefault();
     };
 
     const handleTouchEnd = (e: TouchEvent) => {
       if (!st.isActive || isAnimatingRef.current) return;
 
-      const touchEndY = e.changedTouches[0].clientY;
-      const touchEndX = e.changedTouches[0].clientX;
-      const deltaY = touchStartY - touchEndY;
-      const deltaX = touchStartX - touchEndX;
+      const deltaY = touchStartY - e.changedTouches[0].clientY;
+      const deltaX = touchStartX - e.changedTouches[0].clientX;
 
-      const threshold = INTERACTION_CONFIG.SWIPE_THRESHOLD;
-
-      // Navigate based on swipe direction
-      if (Math.abs(deltaY) > threshold || Math.abs(deltaX) > threshold) {
+      if (Math.abs(deltaY) > INTERACTION.SWIPE_THRESHOLD || Math.abs(deltaX) > INTERACTION.SWIPE_THRESHOLD) {
         const primaryDelta = Math.abs(deltaY) > Math.abs(deltaX) ? deltaY : deltaX;
         const direction = primaryDelta > 0 ? 1 : -1;
         const targetSlide = currentSlideRef.current + direction;
+        const atFirst = currentSlideRef.current <= 0;
+        const atLast = currentSlideRef.current >= slidesCount - 1;
 
-        // Don't navigate past boundaries - let natural scroll handle exit
-        if (targetSlide < 0 || targetSlide >= slidesCount) return;
+        if (isFadedOutRef.current) return;
 
-        gotoSlide(targetSlide);
+        if ((direction > 0 && atLast) || (direction < 0 && atFirst)) {
+          fadeOutAndExit();
+          return;
+        }
+
+        if (targetSlide >= 0 && targetSlide < slidesCount) {
+          gotoSlide(targetSlide);
+        }
       }
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!st.isActive || isAnimatingRef.current) return;
+      if (!st.isActive || isAnimatingRef.current || isFadedOutRef.current) return;
 
       const keyMap: Record<string, number> = {
-        'ArrowDown': 1,
-        'PageDown': 1,
-        'ArrowUp': -1,
-        'PageUp': -1,
-        'ArrowRight': 1,
-        'ArrowLeft': -1,
+        'ArrowDown': 1, 'PageDown': 1, 'ArrowUp': -1, 'PageUp': -1, 'ArrowRight': 1, 'ArrowLeft': -1,
       };
 
       const direction = keyMap[e.key];
       if (!direction) return;
 
       const targetSlide = currentSlideRef.current + direction;
+      const atFirst = currentSlideRef.current <= 0;
+      const atLast = currentSlideRef.current >= slidesCount - 1;
 
-      // Don't navigate past boundaries
-      if (targetSlide < 0 || targetSlide >= slidesCount) return;
+      if ((direction > 0 && atLast) || (direction < 0 && atFirst)) {
+        e.preventDefault();
+        fadeOutAndExit();
+        return;
+      }
 
-      e.preventDefault();
-      gotoSlide(targetSlide);
+      if (targetSlide >= 0 && targetSlide < slidesCount) {
+        e.preventDefault();
+        gotoSlide(targetSlide);
+      }
     };
 
     container.addEventListener('wheel', handleWheel, { passive: false });
@@ -419,27 +364,22 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      if (currentAnimation) currentAnimation.kill();
       st.kill();
-
       container.removeEventListener('wheel', handleWheel);
       container.removeEventListener('touchstart', handleTouchStart);
       container.removeEventListener('touchmove', handleTouchMove);
       container.removeEventListener('touchend', handleTouchEnd);
       window.removeEventListener('keydown', handleKeyDown);
     };
+  }, { dependencies: [timeline, updateIndicator, isMobile], scope: containerRef });
 
-  }, { dependencies: [timeline, isMobile, updateIndicator], scope: containerRef, revertOnUpdate: true });
-
-  if (!timeline?.length) {
-    return null;
-  }
+  if (!timeline?.length) return null;
 
   return (
     <section
       ref={containerRef}
       className="relative w-full bg-black"
-      data-scroll-trigger-id={uniqueId.current}
+      data-scroll-trigger-id={uniqueId}
       style={{ height: sectionHeight, isolation: 'isolate' }}
     >
       <div ref={innerRef} className="relative w-full h-screen overflow-hidden">
@@ -475,7 +415,6 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
             const subtitleAlignment = ALIGNMENT_MAP[item.year_subtitle_alignment as keyof typeof ALIGNMENT_MAP] || 'text-center';
             const subtitleFont = FONT_MAP[item.year_subtitle_font_family as keyof typeof FONT_MAP] || 'font-switzer';
             const subtitleWeight = WEIGHT_MAP[item.year_subtitle_font_weight as keyof typeof WEIGHT_MAP] || 'font-medium';
-
             const descAlignment = ALIGNMENT_MAP[item.description_alignment as keyof typeof ALIGNMENT_MAP] || 'text-center';
             const descFont = FONT_MAP[item.description_font_family as keyof typeof FONT_MAP] || 'font-inter';
             const descWeight = WEIGHT_MAP[item.description_font_weight as keyof typeof WEIGHT_MAP] || 'font-normal';
@@ -497,30 +436,12 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
               <div className="w-full flex flex-col lg:flex-row items-end justify-start gap-8 lg:gap-16">
                 <div className="w-full lg:w-auto lg:min-w-[350px] lg:max-w-[500px] order-2 lg:order-1">
                   <div className={`mb-6 ${subtitleFont} ${subtitleWeight}`}>
-                    <RichText
-                      field={item.year_subtitle}
-                      config={{
-                        textColor: '#ffffff',
-                        textAlign: subtitleAlignment,
-                        animated: false,
-                        maxWidth: '100%'
-                      }}
-                    />
+                    <RichText field={item.year_subtitle} config={{ textColor: '#ffffff', textAlign: subtitleAlignment, animated: false, maxWidth: '100%' }} />
                   </div>
-
                   <div className={`${descFont} ${descWeight}`}>
-                    <RichText
-                      field={item.description}
-                      config={{
-                        textColor: 'rgba(255, 255, 255, 0.9)',
-                        textAlign: descAlignment,
-                        animated: false,
-                        maxWidth: '100%'
-                      }}
-                    />
+                    <RichText field={item.description} config={{ textColor: 'rgba(255, 255, 255, 0.9)', textAlign: descAlignment, animated: false, maxWidth: '100%' }} />
                   </div>
                 </div>
-
                 {item.image?.url && (
                   <div className="relative flex-shrink-0 flex items-center justify-center order-1 lg:order-2" style={{ height: '60vh', maxHeight: '60vh', width: 'auto' }}>
                     <PrismicNextImage field={item.image} width={800} height={600} className="h-full w-auto object-contain" sizes="(max-width: 640px) 80vw, (max-width: 1024px) 45vw, 500px" priority={index === 0} fallbackAlt="" />
@@ -530,14 +451,10 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
             );
 
             return (
-              <div key={index} className="relative w-screen h-full flex items-end justify-start px-4 sm:px-6 md:px-8 lg:px-16 pb-12 lg:pb-16 opacity-100" data-slide={index} style={{ opacity: 1 }}>
+              <div key={index} className="relative w-screen h-full flex items-end justify-start px-4 sm:px-6 md:px-8 lg:px-16 pb-12 lg:pb-16" data-slide={index}>
                 {hasLink && linkUrl ? (
-                  <TransitionLink href={linkUrl} className="w-full transition-opacity hover:opacity-80">
-                    {content}
-                  </TransitionLink>
-                ) : (
-                  content
-                )}
+                  <TransitionLink href={linkUrl} className="w-full transition-opacity hover:opacity-80">{content}</TransitionLink>
+                ) : content}
               </div>
             );
           })}

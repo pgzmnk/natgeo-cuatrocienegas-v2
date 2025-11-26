@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useRef, useState, useEffect } from "react";
+import { FC, useRef, useId } from "react";
 import { Content, RichTextField } from "@prismicio/client";
 import { SliceComponentProps } from "@prismicio/react";
 import { PrismicNextImage } from "@prismicio/next";
@@ -9,6 +9,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { isFilled } from "@prismicio/client";
 import RichText from '@/components/RichText';
+import useWindowSize from '@/hooks/useWindowSize';
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger);
@@ -32,37 +33,10 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
   const scrollTriggerRef = useRef<ScrollTrigger | null>(null);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
 
-  // Unique ID for this instance to avoid ScrollTrigger conflicts (matches Vue pattern)
-  const uniqueId = useRef(`before-after-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`);
-
-  // Track mobile state for responsive behavior (matches Vue pattern)
-  const [isMobileView, setIsMobileView] = useState(false);
-
-  useEffect(() => {
-    setIsMobileView(window.innerWidth < 768);
-
-    let lastWidth = window.innerWidth;
-
-    const handleResize = () => {
-      const currentWidth = window.innerWidth;
-      const widthChanged = currentWidth !== lastWidth;
-
-      if (widthChanged) {
-        lastWidth = currentWidth;
-        setIsMobileView(currentWidth < 768);
-        // Only refresh THIS instance, not all ScrollTriggers (matches Vue pattern)
-        if (scrollTriggerRef.current) {
-          scrollTriggerRef.current.refresh();
-        }
-      }
-    };
-
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  // Calculate section height based on device (matches Vue pattern)
-  const sectionHeight = isMobileView ? '100vh' : '500vh';
+  const uniqueId = useId();
+  const { windowWidth } = useWindowSize();
+  const isMobile = windowWidth < 768;
+  const sectionHeight = isMobile ? '100vh' : '500vh';
 
   useGSAP(() => {
     if (!containerRef.current || !imageContainerRef.current || !afterImageRef.current || !beforeIndicatorRef.current || !afterIndicatorRef.current) return;
@@ -73,7 +47,6 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
     const beforeIndicator = beforeIndicatorRef.current;
     const afterIndicator = afterIndicatorRef.current;
 
-    // Cleanup existing instances for THIS component only (matches Vue pattern)
     if (timelineRef.current) {
       timelineRef.current.kill();
       timelineRef.current = null;
@@ -83,31 +56,26 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
       scrollTriggerRef.current = null;
     }
 
-    const isMobile = window.innerWidth < 768;
-
-    // Touch prevention (matches Vue pattern)
     const handleTouchMove = (e: TouchEvent) => {
       if (!isMobile) e.preventDefault();
     };
 
     container.addEventListener('touchmove', handleTouchMove, { passive: false });
 
-    // Reset initial states (matches Vue pattern)
     gsap.set(imageContainer, { opacity: 0 });
     gsap.set(afterImage, { clipPath: "inset(0 0 0 0)" });
     gsap.set(beforeIndicator, { opacity: 1 });
     gsap.set(afterIndicator, { opacity: 0 });
     gsap.set(container, { opacity: 1 });
 
-    // Create timeline with ScrollTrigger - Vue pattern: different behavior for mobile
     timelineRef.current = gsap.timeline({
       scrollTrigger: {
-        id: uniqueId.current,
+        id: uniqueId,
         trigger: container,
         start: isMobile ? "top 80%" : "top top",
         end: isMobile ? "bottom 20%" : "bottom bottom",
         scrub: isMobile ? 0.3 : 0.5,
-        pin: isMobile ? false : imageContainer,  // No pin on mobile (matches Vue)
+        pin: isMobile ? false : imageContainer,
         pinSpacing: false,
         anticipatePin: 1,
         invalidateOnRefresh: true,
@@ -117,7 +85,6 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
 
     scrollTriggerRef.current = timelineRef.current.scrollTrigger as ScrollTrigger;
 
-    // Animation sequence (matches Vue)
     timelineRef.current
       .fromTo(imageContainer,
         { opacity: 0 },
@@ -141,7 +108,6 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
         0.8
       );
 
-    // Single refresh for THIS instance only after setup (matches Vue pattern)
     setTimeout(() => {
       if (scrollTriggerRef.current) {
         scrollTriggerRef.current.refresh();
@@ -152,7 +118,7 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
       container.removeEventListener('touchmove', handleTouchMove);
     };
 
-  }, { dependencies: [isMobileView], scope: containerRef });
+  }, { dependencies: [isMobile], scope: containerRef });
 
   if (!isFilled.image(slice.primary.before_image) || !isFilled.image(slice.primary.after_image)) {
     return (
@@ -176,7 +142,7 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
       ref={containerRef}
       data-slice-type={slice.slice_type}
       data-slice-variation={slice.variation}
-      data-scroll-trigger-id={uniqueId.current}
+      data-scroll-trigger-id={uniqueId}
       className="bg-black overflow-hidden relative"
       style={{ height: sectionHeight, isolation: 'isolate' }}
       role="region"

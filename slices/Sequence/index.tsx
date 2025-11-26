@@ -15,6 +15,7 @@ import { getSequenceStrings } from '@/utils/sequenceLocalization';
 import type { SimpleLocale } from '@/i18n';
 import RichText from '@/components/RichText';
 import Image from 'next/image';
+import useWindowSize from '@/hooks/useWindowSize';
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger, SplitText);
@@ -73,10 +74,11 @@ const ALIGN_MAP = {
   right: 'text-right' as const
 };
 
-// Interaction constants
-const WHEEL_THRESHOLD = 8;
-const WHEEL_COOLDOWN_MS = 300;
-const SWIPE_THRESHOLD = 50;
+const INTERACTION = {
+  WHEEL_THRESHOLD: 8,
+  WHEEL_COOLDOWN_MS: 300,
+  SWIPE_THRESHOLD: 50,
+};
 
 const getImageUrl = (bucketImagePath: string): string => {
   return `/api/image?bucketPath=${encodeURIComponent(bucketImagePath)}`;
@@ -88,6 +90,9 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const scrollTriggerRef = useRef<ScrollTrigger | null>(null);
+
+  const { windowWidth } = useWindowSize();
+  const isMobile = windowWidth < 768;
 
   const endFadeOut = slice.primary.end_fade_out as boolean || false;
   const bucketPath = slice.primary.s3_bucket_url as string || '';
@@ -380,14 +385,14 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
         const atLastSection = currentIndex >= totalSections - 1;
         const atFirstSection = currentIndex <= 0;
 
-        if (Math.abs(e.deltaY) < WHEEL_THRESHOLD) return;
+        if (Math.abs(e.deltaY) < INTERACTION.WHEEL_THRESHOLD) return;
 
         // At boundaries, don't capture - let natural scroll happen
         if (!scrollingDown && atFirstSection) return;
         if (scrollingDown && atLastSection && currentIndex === textSections.length) return;
 
         const now = Date.now();
-        if (isAnimating || now - lastWheelTime < WHEEL_COOLDOWN_MS) {
+        if (isAnimating || now - lastWheelTime < INTERACTION.WHEEL_COOLDOWN_MS) {
           e.preventDefault();
           e.stopPropagation();
           return;
@@ -432,7 +437,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
 
         const isVerticalSwipe = Math.abs(deltaY) > Math.abs(deltaX);
 
-        if (isVerticalSwipe && Math.abs(deltaY) > SWIPE_THRESHOLD) {
+        if (isVerticalSwipe && Math.abs(deltaY) > INTERACTION.SWIPE_THRESHOLD) {
           const direction = deltaY > 0 ? 1 : -1;
           const targetIndex = currentIndex + direction;
 
@@ -443,9 +448,6 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
         }
       };
 
-      const isMobile = window.innerWidth < 768;
-
-      // Create ScrollTrigger
       scrollTriggerRef.current = ScrollTrigger.create({
         trigger: container,
         start: "top top",
@@ -594,35 +596,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
         scrollTriggerRef.current = null;
       }
     };
-  }, { scope: containerRef, dependencies: [loadingState.isLoaded, loadingState.images.length, endFadeOut, textSections] });
-
-  // Resize handler
-  useEffect(() => {
-    let resizeTimer: ReturnType<typeof setTimeout>;
-    let lastWidth = window.innerWidth;
-
-    const handleResize = () => {
-      const currentWidth = window.innerWidth;
-      const widthChanged = currentWidth !== lastWidth;
-
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => {
-        if (widthChanged) {
-          lastWidth = currentWidth;
-          if (scrollTriggerRef.current) {
-            scrollTriggerRef.current.refresh();
-          }
-        }
-      }, 150);
-    };
-
-    window.addEventListener('resize', handleResize);
-
-    return () => {
-      clearTimeout(resizeTimer);
-      window.removeEventListener('resize', handleResize);
-    };
-  }, []);
+  }, { scope: containerRef, dependencies: [loadingState.isLoaded, loadingState.images.length, endFadeOut, textSections, isMobile] });
 
   return (
     <section
