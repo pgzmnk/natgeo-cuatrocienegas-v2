@@ -110,7 +110,7 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
   const phrases = slice.primary.phrase as PhraseItem[] | undefined;
   const phraseTexts = useMemo(() => phrases || [], [phrases]);
   const totalItems = phraseTexts.length;
-  const sectionHeight = `${(totalItems + 1) * 100}vh`;
+  const sectionHeight = `${totalItems * 100}vh`;
 
   const isColorBackground = slice.variation === 'default';
   const isMediaBackground = slice.variation === 'mediaBackground';

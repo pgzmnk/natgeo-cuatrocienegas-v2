@@ -90,7 +90,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
   const isMobile = windowWidth < 768;
 
   const timeline = slice.primary.timeline as TimelineItem[] | undefined;
-  const sectionHeight = timeline?.length ? `${(timeline.length + 1) * 100}vh` : '100vh';
+  const sectionHeight = timeline?.length ? `${timeline.length * 100}vh` : '100vh';
 
   const updateIndicator = useCallback((items: NodeListOf<Element>, progress: number, isMobileIndicator: boolean) => {
     if (!items?.length) return;

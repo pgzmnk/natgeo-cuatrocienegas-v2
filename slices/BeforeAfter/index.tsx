@@ -36,7 +36,7 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
   const uniqueId = useId();
   const { windowWidth } = useWindowSize();
   const isMobile = windowWidth < 768;
-  const sectionHeight = isMobile ? '100vh' : '500vh';
+  const sectionHeight = isMobile ? '100vh' : '300vh';
 
   useGSAP(() => {
     if (!containerRef.current || !imageContainerRef.current || !afterImageRef.current || !beforeIndicatorRef.current || !afterIndicatorRef.current) return;
@@ -88,24 +88,24 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
     timelineRef.current
       .fromTo(imageContainer,
         { opacity: 0 },
-        { opacity: 1, duration: 0.3, ease: "back.out(1.7)" }
+        { opacity: 1, duration: 0.2, ease: "back.out(1.7)" }
       )
       .fromTo(afterImage,
         { clipPath: "inset(0 0 0 0)" },
-        { clipPath: "inset(0 0 0 100%)", duration: 0.4, ease: "power2.inOut" },
-        0.3
+        { clipPath: "inset(0 0 0 100%)", duration: 0.5, ease: "power2.inOut" },
+        0.2
       )
       .to(beforeIndicator,
-        { opacity: 0, duration: 0.15, ease: "power2.out" },
-        0.45
+        { opacity: 0, duration: 0.1, ease: "power2.out" },
+        0.5
       )
       .to(afterIndicator,
-        { opacity: 1, duration: 0.15, ease: "power2.out" },
+        { opacity: 1, duration: 0.1, ease: "power2.out" },
         0.6
       )
       .to(container,
-        { opacity: 0, duration: 0.3, ease: "power2.in" },
-        0.8
+        { opacity: 0, duration: 0.15, ease: "power2.in" },
+        0.85
       );
 
     setTimeout(() => {
