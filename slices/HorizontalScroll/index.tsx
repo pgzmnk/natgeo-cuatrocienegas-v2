@@ -80,7 +80,6 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
   const [activeYearIndex, setActiveYearIndex] = useState(0);
   const currentSlideRef = useRef(0);
   const isAnimatingRef = useRef(false);
-  const isFadedOutRef = useRef(false);
   const lastWheelTimeRef = useRef(0);
   const gotoSlideRef = useRef<((index: number, immediate?: boolean) => void) | null>(null);
   const scrollTriggerRef = useRef<ScrollTrigger | null>(null);
@@ -90,7 +89,8 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
   const isMobile = windowWidth < 768;
 
   const timeline = slice.primary.timeline as TimelineItem[] | undefined;
-  const sectionHeight = timeline?.length ? `${timeline.length * 100}vh` : '100vh';
+  // For discrete navigation, we only need minimal scroll distance: 100vh content + 100vh exit buffer
+  const sectionHeight = '200vh';
 
   const updateIndicator = useCallback((items: NodeListOf<Element>, progress: number, isMobileIndicator: boolean) => {
     if (!items?.length) return;
@@ -157,7 +157,6 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
     gsap.set(slidesContainer.querySelectorAll('[data-slide]'), { opacity: 1 });
     currentSlideRef.current = 0;
     isAnimatingRef.current = false;
-    isFadedOutRef.current = false;
     updateVisuals(0);
 
     const gotoSlide = (index: number, immediate = false) => {
@@ -209,19 +208,6 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       });
     };
 
-    const fadeOutAndExit = () => {
-      if (isAnimatingRef.current || isFadedOutRef.current) return;
-      isAnimatingRef.current = true;
-      hideContent(() => {
-        isAnimatingRef.current = false;
-        isFadedOutRef.current = true;
-        if (scrollTriggerRef.current) {
-          scrollTriggerRef.current.kill();
-          scrollTriggerRef.current = null;
-        }
-      });
-    };
-
     if (scrollTriggerRef.current) {
       scrollTriggerRef.current.kill();
       scrollTriggerRef.current = null;
@@ -238,13 +224,11 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       invalidateOnRefresh: true,
 
       onEnter: () => {
-        isFadedOutRef.current = false;
         jumpToSlide(0);
         showContent();
       },
       onLeave: () => { hideContent(); },
       onEnterBack: () => {
-        isFadedOutRef.current = false;
         jumpToSlide(slidesCount - 1);
         showContent();
       },
@@ -258,6 +242,12 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       showContent();
     }
 
+    // Refresh all ScrollTriggers after mount to ensure proper positioning with multiple instances
+    setTimeout(() => {
+      ScrollTrigger.sort();
+      ScrollTrigger.refresh();
+    }, 100);
+
     const handleWheel = (e: WheelEvent) => {
       if (!st.isActive) return;
 
@@ -266,19 +256,10 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       const atLast = currentSlideRef.current >= slidesCount - 1;
 
       if (Math.abs(e.deltaY) < INTERACTION.WHEEL_THRESHOLD) return;
-      if (isFadedOutRef.current) return;
 
-      if (scrollingDown && atLast) {
-        e.preventDefault();
-        e.stopPropagation();
-        fadeOutAndExit();
-        return;
-      }
-      if (!scrollingDown && atFirst) {
-        e.preventDefault();
-        e.stopPropagation();
-        fadeOutAndExit();
-        return;
+      // Allow native scroll at boundaries - let ScrollTrigger handle exit
+      if ((atFirst && !scrollingDown) || (atLast && scrollingDown)) {
+        return; // Don't prevent default, allow native scroll
       }
 
       const now = Date.now();
@@ -301,8 +282,13 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
     };
 
     const handleTouchMove = (e: TouchEvent) => {
-      if (!st.isActive || isFadedOutRef.current) return;
-      e.preventDefault();
+      if (!st.isActive) return;
+      // Only prevent default when in the middle of the sequence
+      const atFirst = currentSlideRef.current <= 0;
+      const atLast = currentSlideRef.current >= slidesCount - 1;
+      if (!atFirst && !atLast) {
+        e.preventDefault();
+      }
     };
 
     const handleTouchEnd = (e: TouchEvent) => {
@@ -318,10 +304,8 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
         const atFirst = currentSlideRef.current <= 0;
         const atLast = currentSlideRef.current >= slidesCount - 1;
 
-        if (isFadedOutRef.current) return;
-
-        if ((direction > 0 && atLast) || (direction < 0 && atFirst)) {
-          fadeOutAndExit();
+        // Allow native scroll at boundaries
+        if ((direction < 0 && atFirst) || (direction > 0 && atLast)) {
           return;
         }
 
@@ -332,7 +316,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!st.isActive || isAnimatingRef.current || isFadedOutRef.current) return;
+      if (!st.isActive || isAnimatingRef.current) return;
 
       const keyMap: Record<string, number> = {
         'ArrowDown': 1, 'PageDown': 1, 'ArrowUp': -1, 'PageUp': -1, 'ArrowRight': 1, 'ArrowLeft': -1,
@@ -345,9 +329,8 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       const atFirst = currentSlideRef.current <= 0;
       const atLast = currentSlideRef.current >= slidesCount - 1;
 
+      // Allow native behavior at boundaries
       if ((direction > 0 && atLast) || (direction < 0 && atFirst)) {
-        e.preventDefault();
-        fadeOutAndExit();
         return;
       }
 
@@ -381,6 +364,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       className="relative w-full bg-black"
       data-scroll-trigger-id={uniqueId}
       style={{ height: sectionHeight, isolation: 'isolate' }}
+      id={"horizontal-scroll"}
     >
       <div ref={innerRef} className="relative w-full h-screen overflow-hidden">
         <div ref={mobileIndicatorItemsRef} className="fixed top-16 sm:top-20 md:top-24 left-1/2 -translate-x-1/2 z-30 pointer-events-none select-none lg:hidden flex flex-row items-center justify-center gap-2 sm:gap-3 md:gap-4 opacity-0 px-2">

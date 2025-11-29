@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useMemo } from 'react';
+import React, { useRef, useMemo, useId } from 'react';
 import { Content, isFilled } from '@prismicio/client';
 import { SliceComponentProps } from '@prismicio/react';
 import RichText from '@/components/RichText';
@@ -106,11 +106,13 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
 
   const { windowWidth } = useWindowSize();
   const isMobile = windowWidth < 768;
+  const uniqueId = useId();
 
   const phrases = slice.primary.phrase as PhraseItem[] | undefined;
   const phraseTexts = useMemo(() => phrases || [], [phrases]);
   const totalItems = phraseTexts.length;
-  const sectionHeight = `${totalItems * 100}vh`;
+  // For discrete navigation, we only need minimal scroll distance: 100vh content + 100vh exit buffer
+  const sectionHeight = '200vh';
 
   const isColorBackground = slice.variation === 'default';
   const isMediaBackground = slice.variation === 'mediaBackground';
@@ -162,7 +164,6 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
 
     let currentPhrase = 0;
     let isAnimating = false;
-    let isFadedOut = false;
     let lastWheelTime = 0;
     let touchStartY = 0;
     let touchStartX = 0;
@@ -234,19 +235,6 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
       });
     };
 
-    const fadeOutAndExit = (direction: 'down' | 'up') => {
-      if (isAnimating || isFadedOut) return;
-      isAnimating = true;
-
-      const tl = gsap.timeline({ onComplete: () => { isAnimating = false; isFadedOut = true; } });
-      if (background) tl.to(background, { opacity: 0, duration: ANIMATION.FADE_DURATION, ease: 'power2.in' }, 0);
-
-      const currentEl = phraseElements[currentPhrase];
-      const currentLines = phraseLines[currentPhrase];
-      if (currentEl) tl.to(currentEl, { opacity: 0, duration: ANIMATION.FADE_DURATION, ease: 'power2.in' }, 0);
-      if (currentLines?.length) tl.to(currentLines, { y: direction === 'down' ? '-100%' : '100%', duration: ANIMATION.EXIT_DURATION, ease: 'power2.in', stagger: ANIMATION.EXIT_STAGGER }, 0);
-    };
-
     const handleWheel = (e: WheelEvent) => {
       if (!trigger.isActive) return;
 
@@ -255,13 +243,18 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
       const atLast = currentPhrase >= totalItems - 1;
 
       if (Math.abs(e.deltaY) < INTERACTION.WHEEL_THRESHOLD) return;
-      if (isFadedOut) return;
 
-      if (scrollingDown && atLast) { e.preventDefault(); e.stopPropagation(); fadeOutAndExit('down'); return; }
-      if (!scrollingDown && atFirst) { e.preventDefault(); e.stopPropagation(); fadeOutAndExit('up'); return; }
+      // Allow native scroll at boundaries - let ScrollTrigger handle exit
+      if ((atFirst && !scrollingDown) || (atLast && scrollingDown)) {
+        return; // Don't prevent default, allow native scroll
+      }
 
       const now = Date.now();
-      if (isAnimating || now - lastWheelTime < INTERACTION.WHEEL_COOLDOWN_MS) { e.preventDefault(); e.stopPropagation(); return; }
+      if (isAnimating || now - lastWheelTime < INTERACTION.WHEEL_COOLDOWN_MS) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
 
       e.preventDefault();
       e.stopPropagation();
@@ -276,12 +269,17 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
     };
 
     const handleTouchMove = (e: TouchEvent) => {
-      if (!trigger.isActive || isFadedOut) return;
-      e.preventDefault();
+      if (!trigger.isActive) return;
+      // Only prevent default when in the middle of the sequence
+      const atFirst = currentPhrase <= 0;
+      const atLast = currentPhrase >= totalItems - 1;
+      if (!atFirst && !atLast) {
+        e.preventDefault();
+      }
     };
 
     const handleTouchEnd = (e: TouchEvent) => {
-      if (!trigger.isActive || isAnimating || isFadedOut) return;
+      if (!trigger.isActive || isAnimating) return;
 
       const deltaY = touchStartY - e.changedTouches[0].clientY;
       const deltaX = touchStartX - e.changedTouches[0].clientX;
@@ -291,8 +289,10 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
         const atFirst = currentPhrase <= 0;
         const atLast = currentPhrase >= totalItems - 1;
 
-        if (direction > 0 && atLast) { fadeOutAndExit('down'); return; }
-        if (direction < 0 && atFirst) { fadeOutAndExit('up'); return; }
+        // Allow native scroll at boundaries
+        if ((direction < 0 && atFirst) || (direction > 0 && atLast)) {
+          return;
+        }
 
         const targetPhrase = currentPhrase + direction;
         if (targetPhrase >= 0 && targetPhrase < totalItems) gotoSlide(targetPhrase);
@@ -300,7 +300,7 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!trigger.isActive || isAnimating || isFadedOut) return;
+      if (!trigger.isActive || isAnimating) return;
 
       const keyMap: Record<string, number> = { 'ArrowDown': 1, 'PageDown': 1, 'ArrowUp': -1, 'PageUp': -1, 'ArrowRight': 1, 'ArrowLeft': -1 };
       const direction = keyMap[e.key];
@@ -309,14 +309,20 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
       const atFirst = currentPhrase <= 0;
       const atLast = currentPhrase >= totalItems - 1;
 
-      if (direction > 0 && atLast) { e.preventDefault(); fadeOutAndExit('down'); return; }
-      if (direction < 0 && atFirst) { e.preventDefault(); fadeOutAndExit('up'); return; }
+      // Allow native behavior at boundaries
+      if ((direction > 0 && atLast) || (direction < 0 && atFirst)) {
+        return;
+      }
 
       const targetPhrase = currentPhrase + direction;
-      if (targetPhrase >= 0 && targetPhrase < totalItems) { e.preventDefault(); gotoSlide(targetPhrase); }
+      if (targetPhrase >= 0 && targetPhrase < totalItems) {
+        e.preventDefault();
+        gotoSlide(targetPhrase);
+      }
     };
 
     const trigger = ScrollTrigger.create({
+      id: uniqueId,
       trigger: container,
       start: "top top",
       end: "bottom bottom",
@@ -324,13 +330,19 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
       pinSpacing: false,
       anticipatePin: 1,
       invalidateOnRefresh: true,
-      onEnter: () => { isFadedOut = false; jumpToPhrase(0); showContent(); },
+      onEnter: () => { jumpToPhrase(0); showContent(); },
       onLeave: () => { hideContent(); },
-      onEnterBack: () => { isFadedOut = false; jumpToPhrase(totalItems - 1); showContent(); },
+      onEnterBack: () => { jumpToPhrase(totalItems - 1); showContent(); },
       onLeaveBack: () => { hideContent(); }
     });
 
     if (trigger.isActive) { jumpToPhrase(0); showContent(); }
+
+    // Refresh all ScrollTriggers after mount to ensure proper positioning with multiple instances
+    setTimeout(() => {
+      ScrollTrigger.sort();
+      ScrollTrigger.refresh();
+    }, 100);
 
     container.addEventListener('wheel', handleWheel, { passive: false });
     container.addEventListener('touchstart', handleTouchStart, { passive: true });
@@ -347,7 +359,7 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
       container.removeEventListener('touchend', handleTouchEnd);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, { scope: containerRef, dependencies: [totalItems, isMobile] });
+  }, { scope: containerRef, dependencies: [totalItems, isMobile, uniqueId] });
 
   if (!phraseTexts.length) return null;
 
@@ -358,6 +370,7 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
       style={{ height: sectionHeight, isolation: 'isolate' }}
       data-slice-type={slice.slice_type}
       data-slice-variation={slice.variation}
+      data-scroll-trigger-id={uniqueId}
     >
       <div ref={innerRef} className="relative w-full h-screen overflow-hidden" style={getBackgroundStyles()}>
         {shouldRenderMedia && (
