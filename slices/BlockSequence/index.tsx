@@ -21,6 +21,7 @@ const ANIMATION = {
   FADE_DURATION: 0.5,
   ENTRY_DURATION: 0.8,
   ENTRY_STAGGER: 0.08,
+  SECTION_FADE_DURATION: 0.8,
 };
 
 const INTERACTION = {
@@ -141,6 +142,12 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
 
     if (!phraseElements.length) return;
 
+    // Check if previous sibling is also a BlockSequence
+    const prevSibling = container.previousElementSibling;
+    const isPrevBlockSequence = prevSibling?.getAttribute('data-slice-type') === 'block_sequence';
+
+    // Set initial state - section starts invisible (unless following another BlockSequence)
+    gsap.set(inner, { opacity: isPrevBlockSequence ? 1 : 0 });
     if (background) gsap.set(background, { opacity: 0 });
 
     const splitInstances: SplitTextInstance[] = [];
@@ -215,7 +222,43 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
       });
     };
 
-    const showContent = () => {
+    // Check if next sibling is also a BlockSequence (for fade out decision)
+    const nextSibling = container.nextElementSibling;
+    const isNextBlockSequence = nextSibling?.getAttribute('data-slice-type') === 'block_sequence';
+
+    const fadeInSection = (onComplete?: () => void) => {
+      // Skip fade in if previous sibling is BlockSequence
+      if (isPrevBlockSequence) {
+        if (onComplete) onComplete();
+        return;
+      }
+      gsap.to(inner, {
+        opacity: 1,
+        duration: ANIMATION.SECTION_FADE_DURATION,
+        ease: 'power2.out',
+        onComplete
+      });
+    };
+
+    const fadeOutSection = (onComplete?: () => void) => {
+      // Skip fade out if next sibling is BlockSequence
+      if (isNextBlockSequence) {
+        if (onComplete) onComplete();
+        return;
+      }
+      gsap.to(inner, {
+        opacity: 0,
+        duration: ANIMATION.SECTION_FADE_DURATION,
+        ease: 'power2.in',
+        onComplete
+      });
+    };
+
+    const showContent = (skipSectionFade = false) => {
+      // Fade in the section first (if not skipped)
+      if (!skipSectionFade && !isPrevBlockSequence) {
+        fadeInSection();
+      }
       if (background) gsap.to(background, { opacity: 1, duration: ANIMATION.FADE_DURATION, ease: 'power2.out' });
       if (phraseElements[currentPhrase]) {
         gsap.set(phraseElements[currentPhrase], { visibility: 'visible' });
@@ -226,12 +269,23 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
       }
     };
 
-    const hideContent = (onComplete?: () => void) => {
-      const tl = gsap.timeline({ onComplete });
+    const hideContent = (onComplete?: () => void, direction: 'down' | 'up' = 'down') => {
+      const tl = gsap.timeline({
+        onComplete: () => {
+          // Fade out the section after content is hidden
+          if (direction === 'down' && !isNextBlockSequence) {
+            fadeOutSection(onComplete);
+          } else if (direction === 'up' && !isPrevBlockSequence) {
+            fadeOutSection(onComplete);
+          } else if (onComplete) {
+            onComplete();
+          }
+        }
+      });
       if (background) tl.to(background, { opacity: 0, duration: ANIMATION.FADE_DURATION, ease: 'power2.in' }, 0);
       phraseElements.forEach((el, idx) => {
         if (el) tl.to(el, { opacity: 0, duration: ANIMATION.FADE_DURATION, ease: 'power2.in' }, 0);
-        if (phraseLines[idx]?.length) tl.to(phraseLines[idx], { y: '-100%', duration: ANIMATION.EXIT_DURATION, ease: 'power2.in', stagger: ANIMATION.EXIT_STAGGER }, 0);
+        if (phraseLines[idx]?.length) tl.to(phraseLines[idx], { y: direction === 'down' ? '-100%' : '100%', duration: ANIMATION.EXIT_DURATION, ease: 'power2.in', stagger: ANIMATION.EXIT_STAGGER }, 0);
       });
     };
 
@@ -331,12 +385,17 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
       anticipatePin: 1,
       invalidateOnRefresh: true,
       onEnter: () => { jumpToPhrase(0); showContent(); },
-      onLeave: () => { hideContent(); },
+      onLeave: () => { hideContent(undefined, 'down'); },
       onEnterBack: () => { jumpToPhrase(totalItems - 1); showContent(); },
-      onLeaveBack: () => { hideContent(); }
+      onLeaveBack: () => { hideContent(undefined, 'up'); }
     });
 
-    if (trigger.isActive) { jumpToPhrase(0); showContent(); }
+    if (trigger.isActive) {
+      // If already active on mount, set section visible immediately
+      gsap.set(inner, { opacity: 1 });
+      jumpToPhrase(0);
+      showContent(true); // Skip section fade since we're already visible
+    }
 
     // Refresh all ScrollTriggers after mount to ensure proper positioning with multiple instances
     setTimeout(() => {
