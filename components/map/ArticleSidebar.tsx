@@ -136,7 +136,7 @@ const ArticleSidebar: React.FC<ArticleSidebarProps> = ({
                     }
                 }}
             >
-                <div className="space-y-2 md:space-y-3 pb-4">
+                <div className="space-y-2 md:space-y-3 pb-0 md:pb-4">
                     {[...articles].reverse().map((article) => (
                         <ArticleListItem
                             key={article.id}

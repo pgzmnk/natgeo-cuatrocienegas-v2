@@ -33,7 +33,7 @@ const ArticleListItem: React.FC<ArticleListItemProps> = ({
             setTimeout(() => {
                 itemRef.current?.scrollIntoView({
                     behavior: 'smooth',
-                    block: 'center',
+                    block: 'nearest',
                     inline: 'nearest'
                 });
             }, 100);
