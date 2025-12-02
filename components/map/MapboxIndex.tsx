@@ -117,12 +117,10 @@ export const MapboxIndex: React.FC<MapboxIndexProps> = ({
             maxBounds: bounds,
         });
 
-        // Add navigation controls - top-left on mobile, bottom-right on desktop
-        const isMobile = window.innerWidth < 768;
-        const controlPosition = isMobile ? 'top-left' : 'bottom-right';
+        // Add navigation controls (always bottom-right, CSS handles mobile positioning)
+        map.current.addControl(new mapboxgl.NavigationControl(), 'bottom-right');
+        map.current.addControl(new ResetViewControl(), 'bottom-right');
 
-        map.current.addControl(new mapboxgl.NavigationControl(), controlPosition);
-        map.current.addControl(new ResetViewControl(), controlPosition);
 
         // Load and add the road layer when map is ready
         map.current.on('load', () => {
@@ -166,23 +164,41 @@ export const MapboxIndex: React.FC<MapboxIndexProps> = ({
     }, []);
 
     return (
-        <div
-            ref={mapContainer}
-            style={{
-                width: "100%",
-                height: "100vh",
-                overflow: "hidden",
-            }}
-        >
-            {/* Map Markers */}
-            {mapReady && (
-                <MapMarkers
-                    map={map.current}
-                    articles={locations}
-                    onMarkerClick={handleMarkerClick}
-                />
-            )}
-        </div>
+        <>
+            {/* Position controls top-left on mobile, hide attribution */}
+            <style>{`
+                @media (max-width: 767px) {
+                    .mapboxgl-ctrl-bottom-right {
+                        display: block !important;
+                        bottom: auto !important;
+                        top: 8px !important;
+                        left: 8px !important;
+                        right: auto !important;
+                        z-index: 70 !important;
+                    }
+                    .mapboxgl-ctrl-attrib {
+                        display: none !important;
+                    }
+                }
+            `}</style>
+            <div
+                ref={mapContainer}
+                style={{
+                    width: "100%",
+                    height: "100%",
+                    overflow: "hidden",
+                }}
+            >
+                {/* Map Markers */}
+                {mapReady && (
+                    <MapMarkers
+                        map={map.current}
+                        articles={locations}
+                        onMarkerClick={handleMarkerClick}
+                    />
+                )}
+            </div>
+        </>
     );
 };
 
