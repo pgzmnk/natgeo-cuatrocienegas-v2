@@ -91,7 +91,7 @@ const ArticleSidebar: React.FC<ArticleSidebarProps> = ({
         <div
             className={`absolute bottom-0 left-0 right-0 md:left-6 md:top-6 md:bottom-auto md:right-auto md:w-80 bg-black/80 backdrop-blur-md rounded-t-xl md:rounded-xl border-t border-white/10 md:border shadow-2xl flex flex-col z-[60] transition-all duration-300 ${isMinimized
                 ? 'h-auto'
-                : 'h-1/3 md:h-96'
+                : 'h-1/3 landscape:h-[60%] md:h-96 md:landscape:h-96'
                 }`}
             onMouseEnter={() => !isMobile && onMapInteraction(false)}
             onMouseLeave={() => !isMobile && onMapInteraction(true)}
