@@ -8,6 +8,8 @@ import { getFullLocale, SimpleLocale } from '@/i18n';
 import { getDocumentType, PrismicDocumentType, createLocalizedUrl, getLocalizedSection } from '@/utils/documentType';
 
 import type { ArticlePostDocumentData, HomePageDocumentData, PageDocumentData } from '@/prismicio-types';
+import MapPage from "@/app/[lang]/map/page";
+
 
 type PageParams = {
     lang: string;
@@ -79,6 +81,11 @@ export default async function Page({ params: paramsPromise }: PageProps) {
                 <SliceZone slices={page.data.slices} components={components} />
             </main>
         );
+    }
+
+    // Handle map page
+    if (docType === PrismicDocumentType.MAP) {
+        return <MapPage />;
     }
 
     // Handle other pages
