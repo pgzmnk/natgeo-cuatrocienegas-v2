@@ -1,12 +1,10 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { asImageSrc } from "@prismicio/client";
-import { SliceZone } from "@prismicio/react";
 import { createClient } from "@/prismicio";
-import { components } from "@/slices";
 import { getFullLocale, SimpleLocale } from "@/i18n";
-import type { Map2DocumentData, ArticlePostDocument } from "@/prismicio-types";
-import { MapboxIndex } from "@/components/MapboxIndex";
+import type { Map2DocumentData } from "@/prismicio-types";
+import { MapPageClient } from "@/components/map/MapPageClient";
 
 type PageParams = {
     lang: string;
@@ -21,28 +19,20 @@ export default async function MapPage({ params: paramsPromise }: PageProps) {
     const fullLocale = getFullLocale(lang as SimpleLocale);
     const client = createClient();
 
-    let page;
-    let articles: ArticlePostDocument[] = [];
-
     try {
-        // Fetch the map2 document for page metadata
-        page = await client.getSingle("map", { lang: fullLocale });
-
-        // Fetch all articles for the current locale
-        articles = await client.getAllByType("article_post", {
+        const articles = await client.getAllByType("article_post", {
             lang: fullLocale,
+            orderings: {
+                field: "my.article_post.idx",
+                direction: "desc",
+            },
         });
+
+        return <MapPageClient articles={articles} lang={lang as SimpleLocale} />;
     } catch (error) {
-        console.error("Failed to fetch map document:", error);
+        console.error("Failed to fetch articles:", error);
         return notFound();
     }
-
-    return (
-        <main className="min-h-screen">
-            <MapboxIndex />
-
-        </main>
-    );
 }
 
 export async function generateMetadata({
@@ -105,8 +95,3 @@ export async function generateMetadata({
         };
     }
 }
-
-export async function generateStaticParams() {
-    return [{ lang: "en" }, { lang: "es" }];
-}
-
