@@ -83,6 +83,55 @@ export const MapboxIndex: React.FC<MapboxIndexProps> = ({
     const map = useRef<mapboxgl.Map | null>(null);
     const [mapReady, setMapReady] = useState(false);
 
+    // Fix mobile viewport height and lock page scroll on mount
+    useEffect(() => {
+        const setVh = () => {
+            const vh = window.innerHeight * 0.01;
+            document.documentElement.style.setProperty('--vh', `${vh}px`);
+        };
+        setVh();
+        window.addEventListener('resize', setVh);
+        window.addEventListener('orientationchange', setVh);
+
+        // Lock body scroll on mobile to prevent pull-to-refresh
+        const isMobile = window.innerWidth < 768;
+        if (isMobile) {
+            document.body.style.overflow = 'hidden';
+            document.body.style.position = 'fixed';
+            document.body.style.width = '100%';
+            document.body.style.height = '100%';
+            document.documentElement.style.overflow = 'hidden';
+
+            // Prevent touchmove on document to block pull-to-refresh
+            const preventPullToRefresh = (e: TouchEvent) => {
+                // Allow scrolling within elements that have overflow scroll
+                const target = e.target as HTMLElement;
+                const scrollableParent = target.closest('.custom-scrollbar, .mapboxgl-canvas-container');
+                if (!scrollableParent) {
+                    e.preventDefault();
+                }
+            };
+
+            document.addEventListener('touchmove', preventPullToRefresh, { passive: false });
+
+            return () => {
+                window.removeEventListener('resize', setVh);
+                window.removeEventListener('orientationchange', setVh);
+                document.removeEventListener('touchmove', preventPullToRefresh);
+                document.body.style.overflow = '';
+                document.body.style.position = '';
+                document.body.style.width = '';
+                document.body.style.height = '';
+                document.documentElement.style.overflow = '';
+            };
+        }
+
+        return () => {
+            window.removeEventListener('resize', setVh);
+            window.removeEventListener('orientationchange', setVh);
+        };
+    }, []);
+
     // Handle location selection from markers
     const handleMarkerClick = useCallback((location: LocationData) => {
         onLocationSelect(location);
