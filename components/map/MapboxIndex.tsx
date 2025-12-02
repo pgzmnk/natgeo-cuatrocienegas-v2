@@ -14,6 +14,60 @@ const bounds: mapboxgl.LngLatBoundsLike = [
     [-101.85, 27.10], // Northeast coordinates
 ];
 
+// Default camera position
+const DEFAULT_VIEW = {
+    center: [-102.11352283343908, 26.903597259473884] as [number, number],
+    zoom: 12,
+    pitch: 55,
+    bearing: 0,
+};
+
+// Custom Reset View Control
+class ResetViewControl implements mapboxgl.IControl {
+    private container: HTMLDivElement | null = null;
+    private map: mapboxgl.Map | null = null;
+
+    onAdd(map: mapboxgl.Map): HTMLElement {
+        this.map = map;
+        this.container = document.createElement('div');
+        this.container.className = 'mapboxgl-ctrl mapboxgl-ctrl-group';
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.title = 'Reset view';
+        button.setAttribute('aria-label', 'Reset view');
+        button.style.cssText = `
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 29px;
+            height: 29px;
+            cursor: pointer;
+        `;
+        button.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path fill="#333333" stroke="#333333" stroke-width="1" d="M14 8a5.98 5.98 0 0 1-1.759 4.243A5.98 5.98 0 0 1 8 14a6 6 0 0 1-4.243-1.758a6 6 0 0 1-1.285-1.905a.75.75 0 1 1 1.38-.586c.229.537.553 1.019.966 1.43c.412.414.894.738 1.431.967a4.55 4.55 0 0 0 3.503 0a4.5 4.5 0 0 0 1.429-.965A4.5 4.5 0 0 0 12.501 8a4.48 4.48 0 0 0-1.319-3.181a4.5 4.5 0 0 0-1.431-.967a4.55 4.55 0 0 0-3.503 0A4.5 4.5 0 0 0 4.257 5.5h1.992a.75.75 0 0 1 0 1.5h-3.5a.75.75 0 0 1-.75-.75v-3.5a.75.75 0 0 1 1.5 0v1.282q.124-.142.259-.275a6 6 0 0 1 1.904-1.285a6.04 6.04 0 0 1 4.673 0a6 6 0 0 1 1.907 1.286A6 6 0 0 1 13.999 8z"/></svg>
+        `;
+
+        button.addEventListener('click', () => {
+            this.map?.flyTo({
+                center: DEFAULT_VIEW.center,
+                zoom: DEFAULT_VIEW.zoom,
+                pitch: DEFAULT_VIEW.pitch,
+                bearing: DEFAULT_VIEW.bearing,
+                duration: 1000,
+            });
+        });
+
+        this.container.appendChild(button);
+        return this.container;
+    }
+
+    onRemove(): void {
+        this.container?.remove();
+        this.map = null;
+    }
+}
+
 interface MapboxIndexProps {
     locations: LocationData[];
     selectedLocation: LocationData | null;
@@ -54,9 +108,10 @@ export const MapboxIndex: React.FC<MapboxIndexProps> = ({
         map.current = new mapboxgl.Map({
             container: mapContainer.current,
             style: "mapbox://styles/pliniofused/cmgihmkc4002t01qnauk54yxg",
-            center: [-102.11352283343908, 26.903597259473884],
-            zoom: 12,
-            pitch: 55,
+            center: DEFAULT_VIEW.center,
+            zoom: DEFAULT_VIEW.zoom,
+            pitch: DEFAULT_VIEW.pitch,
+            bearing: DEFAULT_VIEW.bearing,
             maxZoom: 17,
             minZoom: 10,
             maxBounds: bounds,
@@ -64,10 +119,10 @@ export const MapboxIndex: React.FC<MapboxIndexProps> = ({
 
         // Add navigation controls - top-left on mobile, bottom-right on desktop
         const isMobile = window.innerWidth < 768;
-        map.current.addControl(
-            new mapboxgl.NavigationControl(),
-            isMobile ? 'top-left' : 'bottom-right'
-        );
+        const controlPosition = isMobile ? 'top-left' : 'bottom-right';
+
+        map.current.addControl(new mapboxgl.NavigationControl(), controlPosition);
+        map.current.addControl(new ResetViewControl(), controlPosition);
 
         // Load and add the road layer when map is ready
         map.current.on('load', () => {

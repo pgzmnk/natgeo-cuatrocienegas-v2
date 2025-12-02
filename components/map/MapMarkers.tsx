@@ -19,8 +19,8 @@ const createMarkerElement = (location: LocationData): HTMLDivElement => {
 
     // Create the marker dot
     const markerDot = document.createElement('div');
-    markerDot.style.width = '12px';
-    markerDot.style.height = '12px';
+    markerDot.style.width = '24px';
+    markerDot.style.height = '24px';
     markerDot.style.borderRadius = '50%';
     markerDot.style.backgroundColor = location.enabled ? '#FFCC00' : '#808080';
     markerDot.style.border = '2px solid white';
