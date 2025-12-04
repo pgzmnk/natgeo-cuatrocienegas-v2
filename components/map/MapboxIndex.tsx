@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState, useCallback } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import MapMarkers from "./MapMarkers";
+import { PegmanControl } from "./PegmanControl";
 import type { LocationData } from "./types";
 
 const MAPBOX_TOKEN = "pk.eyJ1IjoicGxpbmlvZnVzZWQiLCJhIjoiY21naWhicG5vMDk4ZTJtcHA2dndsaW15OSJ9.OEnAWz7s9lC1vvMVs6ij6A";
@@ -26,6 +27,11 @@ const DEFAULT_VIEW = {
 class ResetViewControl implements mapboxgl.IControl {
     private container: HTMLDivElement | null = null;
     private map: mapboxgl.Map | null = null;
+    private onResetCallback: (() => void) | null = null;
+
+    constructor(onReset?: () => void) {
+        this.onResetCallback = onReset || null;
+    }
 
     onAdd(map: mapboxgl.Map): HTMLElement {
         this.map = map;
@@ -49,6 +55,10 @@ class ResetViewControl implements mapboxgl.IControl {
         `;
 
         button.addEventListener('click', () => {
+            // Call the reset callback (removes pegman)
+            this.onResetCallback?.();
+
+            // Reset the map view
             this.map?.flyTo({
                 center: DEFAULT_VIEW.center,
                 zoom: DEFAULT_VIEW.zoom,
@@ -168,7 +178,9 @@ export const MapboxIndex: React.FC<MapboxIndexProps> = ({
 
         // Add navigation controls (always bottom-right, CSS handles mobile positioning)
         map.current.addControl(new mapboxgl.NavigationControl(), 'bottom-right');
-        map.current.addControl(new ResetViewControl(), 'bottom-right');
+        const pegmanControl = new PegmanControl();
+        map.current.addControl(pegmanControl, 'bottom-right');
+        map.current.addControl(new ResetViewControl(() => pegmanControl.removePegman()), 'bottom-right');
 
 
         // Load and add the road layer when map is ready
