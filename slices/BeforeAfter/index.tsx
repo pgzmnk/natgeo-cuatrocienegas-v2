@@ -72,10 +72,10 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
       scrollTrigger: {
         id: uniqueId,
         trigger: container,
-        start: isMobile ? "top 80%" : "top top",
-        end: isMobile ? "bottom 20%" : "bottom bottom",
-        scrub: isMobile ? 0.3 : 0.5,
-        pin: isMobile ? false : imageContainer,
+        start: "top top",
+        end: "bottom bottom",
+        scrub: 0.5,
+        pin: imageContainer,
         pinSpacing: false,
         anticipatePin: 1,
         invalidateOnRefresh: true,
@@ -148,7 +148,7 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
       role="region"
       aria-label="Before and after comparison"
     >
-      <div className="w-full h-screen flex items-center justify-center">
+      <div className="w-full flex items-center justify-center" style={{ height: '100dvh' }}>
         <div ref={imageContainerRef} className="relative w-full h-full overflow-hidden">
           <div className="absolute inset-0">
             <PrismicNextImage field={slice.primary.after_image} alt={String(slice.primary.after_image.alt || "After image") as ''} className="w-full h-full object-cover" priority width={1920} height={1080} />

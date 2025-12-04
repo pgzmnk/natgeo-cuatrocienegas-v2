@@ -1,6 +1,6 @@
 'use client';
 
-import { FC, useRef, useState, useCallback, useId } from "react";
+import { FC, useRef, useState, useCallback, useId, useEffect } from "react";
 import { Content, ImageField, RichTextField, LinkField, isFilled } from "@prismicio/client";
 import { SliceComponentProps } from "@prismicio/react";
 import { PrismicNextImage } from "@prismicio/next";
@@ -89,6 +89,15 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
   const { windowWidth, isTablet } = useWindowSize();
   const isMobile = windowWidth < 768;
 
+  // Initialization delay to allow browser to settle (like Sequence's async loading)
+  const [isReady, setIsReady] = useState(false);
+  useEffect(() => {
+    const timer = requestAnimationFrame(() => {
+      setIsReady(true);
+    });
+    return () => cancelAnimationFrame(timer);
+  }, []);
+
   const timeline = slice.primary.timeline as TimelineItem[] | undefined;
   // 200vh provides 100vh content + 100vh scroll buffer for ScrollTrigger pin to work
   const sectionHeight = '200vh';
@@ -116,7 +125,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
   }, []);
 
   useGSAP(() => {
-    if (!timeline?.length) return;
+    if (!isReady || !timeline?.length) return;
 
     const container = containerRef.current;
     const inner = innerRef.current;
@@ -253,6 +262,8 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
           ease: 'power2.in',
           onComplete: () => {
             isPinned = false;
+            // Reset touch-action to allow native scroll after fade-out
+            container.style.touchAction = '';
           }
         }, ANIMATION.FADE_OUT_DURATION * 0.5);
 
@@ -284,16 +295,22 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       trigger: container,
       start: "top top",
       end: "bottom bottom",
-      pin: isMobile ? false : inner,
+      pin: inner,
       pinSpacing: false,
+      scrub: false,
       anticipatePin: 1,
+      fastScrollEnd: true,
       invalidateOnRefresh: true,
-
       onToggle: (self) => {
         isPinned = self.isActive;
+        // Set touch-action on BOTH container and inner (pinned element)
+        container.style.touchAction = self.isActive ? 'none' : '';
+        inner.style.touchAction = self.isActive ? 'none' : '';
       },
       onEnter: () => {
         isPinned = true;
+        container.style.touchAction = 'none';
+        inner.style.touchAction = 'none';
         if (currentTimeline) {
           currentTimeline.kill();
           currentTimeline = null;
@@ -301,6 +318,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
         currentIndex = -1;
         isAnimating = false;
         isAnimatingRef.current = false;
+        readyToExit = false;
         gsap.set(inner, { opacity: 1 });
         gsap.set(slidesContainer, { opacity: 1 });
         jumpToSlide(0);
@@ -313,6 +331,8 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       },
       onEnterBack: () => {
         isPinned = true;
+        container.style.touchAction = 'none';
+        inner.style.touchAction = 'none';
         if (currentTimeline) {
           currentTimeline.kill();
           currentTimeline = null;
@@ -320,6 +340,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
         currentIndex = -1;
         isAnimating = false;
         isAnimatingRef.current = false;
+        readyToExit = false;
         gsap.set(inner, { opacity: 1 });
         gsap.set(slidesContainer, { opacity: 1 });
         jumpToSlide(slidesCount - 1);
@@ -332,9 +353,13 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       },
       onLeave: () => {
         isPinned = false;
+        container.style.touchAction = '';
+        inner.style.touchAction = '';
       },
       onLeaveBack: () => {
         isPinned = false;
+        container.style.touchAction = '';
+        inner.style.touchAction = '';
         gsap.set(inner, { opacity: 1 });
       }
     });
@@ -343,6 +368,8 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
     if (st.isActive) {
       isPinned = true;
+      container.style.touchAction = 'none';
+      inner.style.touchAction = 'none';
       gsap.set(inner, { opacity: 1 });
       jumpToSlide(0);
       showContent();
@@ -391,29 +418,69 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       navigate(currentIndex + direction);
     };
 
+    // Track if section fade-out is complete and ready to exit
+    let readyToExit = false;
+
     const handleTouchStart = (e: TouchEvent) => {
-      if (!isPinned) return;
+      // Always capture touch position, even if not pinned yet
       touchStartY = e.touches[0].clientY;
       touchStartX = e.touches[0].clientX;
     };
 
     const handleTouchMove = (e: TouchEvent) => {
       if (!isPinned) return;
+
+      // Calculate swipe direction during move
+      const deltaY = touchStartY - e.touches[0].clientY;
+      const swipingDown = deltaY > 0;
+      const swipingUp = deltaY < 0;
+
+      // Only allow native scroll in specific exit conditions
       const atFirstSection = currentIndex <= 0;
       const inFadeOut = currentIndex === FADE_OUT_INDEX;
-      if (!atFirstSection && !inFadeOut) {
-        e.preventDefault();
+
+      // Allow exit: at first slide swiping up, or fade-out complete swiping down
+      if ((atFirstSection && swipingUp) || (inFadeOut && readyToExit && swipingDown)) {
+        return; // Allow native scroll
       }
+
+      // Prevent native scroll for all other cases while pinned
+      e.preventDefault();
     };
 
     const handleTouchEnd = (e: TouchEvent) => {
       if (!isPinned || isAnimating) return;
 
-      const deltaY = touchStartY - e.changedTouches[0].clientY;
-      const deltaX = touchStartX - e.changedTouches[0].clientX;
+      const touchEndY = e.changedTouches[0].clientY;
+      const touchEndX = e.changedTouches[0].clientX;
+      const deltaY = touchStartY - touchEndY;
+      const deltaX = touchStartX - touchEndX;
+      const swipingDown = deltaY > 0;
+      const swipingUp = deltaY < 0;
 
-      if (Math.abs(deltaY) > INTERACTION.SWIPE_THRESHOLD || Math.abs(deltaX) > INTERACTION.SWIPE_THRESHOLD) {
-        const primaryDelta = Math.abs(deltaY) > Math.abs(deltaX) ? deltaY : deltaX;
+      const atFirstSection = currentIndex <= 0;
+      const inFadeOut = currentIndex === FADE_OUT_INDEX;
+
+      // At first slide swiping up - allow exit (don't navigate)
+      if (atFirstSection && swipingUp && Math.abs(deltaY) > INTERACTION.SWIPE_THRESHOLD) {
+        container.style.touchAction = '';
+        return;
+      }
+
+      // In fade-out and ready - allow exit
+      if (inFadeOut && readyToExit && swipingDown) {
+        return;
+      }
+
+      // HorizontalScroll: accept both vertical and horizontal swipes
+      const isVerticalSwipe = Math.abs(deltaY) > Math.abs(deltaX);
+      const swipeThresholdMet = isVerticalSwipe
+        ? Math.abs(deltaY) > INTERACTION.SWIPE_THRESHOLD
+        : Math.abs(deltaX) > INTERACTION.SWIPE_THRESHOLD;
+
+      if (swipeThresholdMet) {
+        // Use the dominant direction for navigation
+        const primaryDelta = isVerticalSwipe ? deltaY : deltaX;
         const direction = primaryDelta > 0 ? 1 : -1;
         const targetIndex = currentIndex + direction;
 
@@ -421,9 +488,11 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
         if (targetIndex < 0) return;
         if (targetIndex > FADE_OUT_INDEX) return;
 
-        // At last real slide swiping down - go to fade out
+        // At last real slide going forward - go to fade out
         if (direction > 0 && currentIndex === slidesCount - 1) {
           navigate(FADE_OUT_INDEX);
+          // Set ready to exit after fade-out animation
+          setTimeout(() => { readyToExit = true; }, (ANIMATION.FADE_OUT_DURATION + ANIMATION.SECTION_FADE_DURATION) * 1000);
           return;
         }
 
@@ -462,21 +531,24 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       }
     };
 
+    // Attach touch handlers to INNER element (pinned, what user actually touches)
     container.addEventListener('wheel', handleWheel, { passive: false });
-    container.addEventListener('touchstart', handleTouchStart, { passive: true });
-    container.addEventListener('touchmove', handleTouchMove, { passive: false });
-    container.addEventListener('touchend', handleTouchEnd, { passive: true });
+    inner.addEventListener('touchstart', handleTouchStart, { passive: true });
+    inner.addEventListener('touchmove', handleTouchMove, { passive: false });
+    inner.addEventListener('touchend', handleTouchEnd, { passive: true });
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
       st.kill();
+      container.style.touchAction = '';
+      inner.style.touchAction = '';
       container.removeEventListener('wheel', handleWheel);
-      container.removeEventListener('touchstart', handleTouchStart);
-      container.removeEventListener('touchmove', handleTouchMove);
-      container.removeEventListener('touchend', handleTouchEnd);
+      inner.removeEventListener('touchstart', handleTouchStart);
+      inner.removeEventListener('touchmove', handleTouchMove);
+      inner.removeEventListener('touchend', handleTouchEnd);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, { dependencies: [timeline, updateIndicator, isMobile], scope: containerRef });
+  }, { dependencies: [isReady, timeline, updateIndicator, isMobile], scope: containerRef });
 
   if (!timeline?.length) return null;
 
@@ -489,7 +561,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       style={{ height: sectionHeight, isolation: 'isolate' }}
       id={"horizontal-scroll"}
     >
-      <div ref={innerRef} className="relative w-full h-screen overflow-hidden">
+      <div ref={innerRef} className="relative w-full overflow-hidden" style={{ height: '100dvh' }}>
         <div ref={mobileIndicatorItemsRef} className="fixed top-16 sm:top-20 md:top-24 left-1/2 -translate-x-1/2 z-30 pointer-events-none select-none lg:hidden flex flex-row items-center justify-center gap-2 sm:gap-3 md:gap-4 opacity-0 px-2">
           {timeline.map((item, index) => (
             <div key={index} data-mobile-year-item data-year-index={index} className="relative flex items-center justify-center origin-center flex-shrink-0">

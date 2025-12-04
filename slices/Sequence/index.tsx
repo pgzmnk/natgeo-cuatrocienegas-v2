@@ -131,15 +131,8 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       .sort((a, b) => a.startPercentage - b.startPercentage);
   }, [slice.primary.text_items, mainColor]);
 
-  // Match Vue pattern: 70vh per section + 20vh for fadeOut
-  const sectionHeight = useMemo(() => {
-    if (textSections.length > 0) {
-      const baseDistance = textSections.length * 70;
-      const fadeOutDistance = endFadeOut ? 20 : 0;
-      return `${baseDistance + fadeOutDistance}vh`;
-    }
-    return '300vh';
-  }, [textSections.length, endFadeOut]);
+  // Fixed 200vh for discrete navigation (100vh content + 100vh buffer)
+  const sectionHeight = '200vh';
 
   useEffect(() => {
     if (!bucketPath) return;
@@ -312,6 +305,8 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
             ease: "power1.out",
             onComplete: () => {
               isPinned = false;
+              // Reset touch-action to allow native scroll after fade-out
+              container.style.touchAction = '';
             }
           }, 0.3);
           return;
@@ -411,20 +406,33 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
         navigate(currentIndex + direction);
       };
 
+      // Track if section fade-out is complete and ready to exit
+      let readyToExit = false;
+
       const handleTouchStart = (e: TouchEvent) => {
-        if (!isPinned) return;
+        // Always capture touch position, even if not pinned yet
         touchStartY = e.touches[0].clientY;
         touchStartX = e.touches[0].clientX;
       };
 
       const handleTouchMove = (e: TouchEvent) => {
         if (!isPinned) return;
-        // Only prevent default when in the middle of the sequence
+
+        // Calculate swipe direction during move
+        const deltaY = touchStartY - e.touches[0].clientY;
+        const swipingDown = deltaY > 0;
+        const swipingUp = deltaY < 0;
+
         const atFirstSection = currentIndex <= 0;
-        const atLastSection = currentIndex >= totalSections - 1 && currentIndex === textSections.length;
-        if (!atFirstSection && !atLastSection) {
-          e.preventDefault();
+        const inFadeOut = endFadeOut && currentIndex === textSections.length;
+
+        // Allow exit: at first slide swiping up, or fade-out complete swiping down
+        if ((atFirstSection && swipingUp) || (inFadeOut && readyToExit && swipingDown)) {
+          return; // Allow native scroll
         }
+
+        // Prevent native scroll for all other cases while pinned
+        e.preventDefault();
       };
 
       const handleTouchEnd = (e: TouchEvent) => {
@@ -434,6 +442,23 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
         const touchEndX = e.changedTouches[0].clientX;
         const deltaY = touchStartY - touchEndY;
         const deltaX = touchStartX - touchEndX;
+        const swipingDown = deltaY > 0;
+        const swipingUp = deltaY < 0;
+
+        const atFirstSection = currentIndex <= 0;
+        const inFadeOut = endFadeOut && currentIndex === textSections.length;
+
+        // At first slide swiping up - allow exit (don't navigate)
+        if (atFirstSection && swipingUp && Math.abs(deltaY) > INTERACTION.SWIPE_THRESHOLD) {
+          // Reset touch-action to allow native scroll
+          container.style.touchAction = '';
+          return;
+        }
+
+        // In fade-out and ready - allow exit
+        if (inFadeOut && readyToExit && swipingDown) {
+          return;
+        }
 
         const isVerticalSwipe = Math.abs(deltaY) > Math.abs(deltaX);
 
@@ -444,6 +469,14 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
           // Don't navigate past boundaries
           if (targetIndex < 0 || targetIndex >= totalSections) return;
 
+          // At last real section going to fade out
+          if (direction > 0 && currentIndex === textSections.length - 1 && endFadeOut) {
+            navigate(textSections.length);
+            // Set ready to exit after fade-out animation
+            setTimeout(() => { readyToExit = true; }, SCROLL_PIN_CONFIG.FADE_OUT_DURATION * 1000 + 500);
+            return;
+          }
+
           navigate(targetIndex);
         }
       };
@@ -452,7 +485,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
         trigger: container,
         start: "top top",
         end: "bottom bottom",
-        pin: isMobile ? false : inner,
+        pin: inner,
         pinSpacing: false,
         scrub: false,
         anticipatePin: 1,
@@ -460,9 +493,12 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
         invalidateOnRefresh: true,
         onToggle: (self) => {
           isPinned = self.isActive;
+          container.style.touchAction = self.isActive ? 'none' : '';
         },
         onEnter: () => {
           isPinned = true;
+          container.style.touchAction = 'none';
+          readyToExit = false;
           if (currentTimeline) {
             currentTimeline.kill();
             currentTimeline = null;
@@ -491,6 +527,8 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
         },
         onEnterBack: () => {
           isPinned = true;
+          container.style.touchAction = 'none';
+          readyToExit = false;
           gsap.set(inner, { opacity: 1 });
 
           if (currentTimeline) {
@@ -522,9 +560,11 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
         },
         onLeave: () => {
           isPinned = false;
+          container.style.touchAction = '';
         },
         onLeaveBack: () => {
           isPinned = false;
+          container.style.touchAction = '';
           gsap.set(inner, { opacity: 1 });
         }
       });
@@ -538,6 +578,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       container.addEventListener('touchend', handleTouchEnd, { passive: true });
 
       return () => {
+        container.style.touchAction = '';
         container.removeEventListener('wheel', handleWheel);
         container.removeEventListener('touchstart', handleTouchStart);
         container.removeEventListener('touchmove', handleTouchMove);
@@ -608,8 +649,8 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     >
       <div
         ref={innerRef}
-        className="w-full h-screen overflow-hidden z-0"
-        style={{ backgroundColor }}>
+        className="w-full overflow-hidden z-0"
+        style={{ backgroundColor, height: '100dvh' }}>
 
         {backgroundType === 'image' && backgroundImage && 'url' in backgroundImage && backgroundImage.url && (
           <div className="absolute inset-0 w-full h-full z-0">

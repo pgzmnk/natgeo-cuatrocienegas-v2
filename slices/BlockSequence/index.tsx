@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useMemo, useId } from 'react';
+import React, { useRef, useMemo, useId, useState, useEffect } from 'react';
 import { Content, isFilled } from '@prismicio/client';
 import { SliceComponentProps } from '@prismicio/react';
 import RichText from '@/components/RichText';
@@ -109,6 +109,15 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
   const isMobile = windowWidth < 768;
   const uniqueId = useId();
 
+  // Initialization delay to allow browser to settle (like Sequence's async loading)
+  const [isReady, setIsReady] = useState(false);
+  useEffect(() => {
+    const timer = requestAnimationFrame(() => {
+      setIsReady(true);
+    });
+    return () => cancelAnimationFrame(timer);
+  }, []);
+
   const phrases = slice.primary.phrase as PhraseItem[] | undefined;
   const phraseTexts = useMemo(() => phrases || [], [phrases]);
   const totalItems = phraseTexts.length;
@@ -133,7 +142,7 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
   }, [isMediaBackground, isEmbedBackground, backgroundMedia, backgroundEmbedUrl]);
 
   useGSAP(() => {
-    if (!totalItems || !containerRef.current || !innerRef.current) return;
+    if (!isReady || !totalItems || !containerRef.current || !innerRef.current) return;
 
     const container = containerRef.current;
     const inner = innerRef.current;
@@ -171,6 +180,7 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
 
     let currentPhrase = 0;
     let isAnimating = false;
+    let isPinned = false;
     let lastWheelTime = 0;
     let touchStartY = 0;
     let touchStartX = 0;
@@ -290,7 +300,7 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
     };
 
     const handleWheel = (e: WheelEvent) => {
-      if (!trigger.isActive) return;
+      if (!isPinned) return;
 
       const scrollingDown = e.deltaY > 0;
       const atFirst = currentPhrase <= 0;
@@ -316,45 +326,81 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
       gotoSlide(currentPhrase + (scrollingDown ? 1 : -1));
     };
 
+    // Track if section fade-out is complete and ready to exit
+    let readyToExitDown = false;
+
     const handleTouchStart = (e: TouchEvent) => {
-      if (!trigger.isActive) return;
+      // Always capture touch position, even if not pinned yet
       touchStartY = e.touches[0].clientY;
       touchStartX = e.touches[0].clientX;
     };
 
     const handleTouchMove = (e: TouchEvent) => {
-      if (!trigger.isActive) return;
-      // Only prevent default when in the middle of the sequence
+      if (!isPinned) return;
+
+      const deltaY = touchStartY - e.touches[0].clientY;
+      const swipingDown = deltaY > 0;
+      const swipingUp = deltaY < 0;
+
       const atFirst = currentPhrase <= 0;
       const atLast = currentPhrase >= totalItems - 1;
-      if (!atFirst && !atLast) {
-        e.preventDefault();
+
+      // Allow exit: at first phrase swiping up, or at last phrase swiping down (after ready)
+      if ((atFirst && swipingUp) || (atLast && swipingDown && readyToExitDown)) {
+        return; // Allow native scroll
       }
+
+      // Prevent native scroll for all other cases while pinned
+      e.preventDefault();
     };
 
     const handleTouchEnd = (e: TouchEvent) => {
-      if (!trigger.isActive || isAnimating) return;
+      if (!isPinned || isAnimating) return;
 
-      const deltaY = touchStartY - e.changedTouches[0].clientY;
-      const deltaX = touchStartX - e.changedTouches[0].clientX;
+      const touchEndY = e.changedTouches[0].clientY;
+      const touchEndX = e.changedTouches[0].clientX;
+      const deltaY = touchStartY - touchEndY;
+      const deltaX = touchStartX - touchEndX;
+      const swipingDown = deltaY > 0;
+      const swipingUp = deltaY < 0;
 
-      if (Math.abs(deltaY) > Math.abs(deltaX) && Math.abs(deltaY) > INTERACTION.SWIPE_THRESHOLD) {
+      const atFirst = currentPhrase <= 0;
+      const atLast = currentPhrase >= totalItems - 1;
+
+      // At first phrase swiping up - allow exit (don't navigate)
+      if (atFirst && swipingUp && Math.abs(deltaY) > INTERACTION.SWIPE_THRESHOLD) {
+        container.style.touchAction = '';
+        return;
+      }
+
+      // At last phrase ready to exit down
+      if (atLast && swipingDown && readyToExitDown) {
+        return;
+      }
+
+      // Match Sequence pattern: require vertical swipe
+      const isVerticalSwipe = Math.abs(deltaY) > Math.abs(deltaX);
+
+      if (isVerticalSwipe && Math.abs(deltaY) > INTERACTION.SWIPE_THRESHOLD) {
         const direction = deltaY > 0 ? 1 : -1;
-        const atFirst = currentPhrase <= 0;
-        const atLast = currentPhrase >= totalItems - 1;
+        const targetPhrase = currentPhrase + direction;
 
-        // Allow native scroll at boundaries
-        if ((direction < 0 && atFirst) || (direction > 0 && atLast)) {
+        // Don't navigate past boundaries
+        if (targetPhrase < 0 || targetPhrase >= totalItems) {
+          // At last phrase swiping down - set ready to exit
+          if (direction > 0 && atLast) {
+            readyToExitDown = true;
+            container.style.touchAction = '';
+          }
           return;
         }
 
-        const targetPhrase = currentPhrase + direction;
-        if (targetPhrase >= 0 && targetPhrase < totalItems) gotoSlide(targetPhrase);
+        gotoSlide(targetPhrase);
       }
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!trigger.isActive || isAnimating) return;
+      if (!isPinned || isAnimating) return;
 
       const keyMap: Record<string, number> = { 'ArrowDown': 1, 'PageDown': 1, 'ArrowUp': -1, 'PageUp': -1, 'ArrowRight': 1, 'ArrowLeft': -1 };
       const direction = keyMap[e.key];
@@ -380,18 +426,53 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
       trigger: container,
       start: "top top",
       end: "bottom bottom",
-      pin: isMobile ? false : inner,
+      pin: inner,
       pinSpacing: false,
+      scrub: false,
       anticipatePin: 1,
+      fastScrollEnd: true,
       invalidateOnRefresh: true,
-      onEnter: () => { jumpToPhrase(0); showContent(); },
-      onLeave: () => { hideContent(undefined, 'down'); },
-      onEnterBack: () => { jumpToPhrase(totalItems - 1); showContent(); },
-      onLeaveBack: () => { hideContent(undefined, 'up'); }
+      onToggle: (self) => {
+        isPinned = self.isActive;
+        // Set touch-action on BOTH container and inner (pinned element)
+        container.style.touchAction = self.isActive ? 'none' : '';
+        inner.style.touchAction = self.isActive ? 'none' : '';
+      },
+      onEnter: () => {
+        isPinned = true;
+        container.style.touchAction = 'none';
+        inner.style.touchAction = 'none';
+        readyToExitDown = false;
+        jumpToPhrase(0);
+        showContent();
+      },
+      onLeave: () => {
+        isPinned = false;
+        container.style.touchAction = '';
+        inner.style.touchAction = '';
+        hideContent(undefined, 'down');
+      },
+      onEnterBack: () => {
+        isPinned = true;
+        container.style.touchAction = 'none';
+        inner.style.touchAction = 'none';
+        readyToExitDown = false;
+        jumpToPhrase(totalItems - 1);
+        showContent();
+      },
+      onLeaveBack: () => {
+        isPinned = false;
+        container.style.touchAction = '';
+        inner.style.touchAction = '';
+        hideContent(undefined, 'up');
+      }
     });
 
     if (trigger.isActive) {
       // If already active on mount, set section visible immediately
+      isPinned = true;
+      container.style.touchAction = 'none';
+      inner.style.touchAction = 'none';
       gsap.set(inner, { opacity: 1 });
       jumpToPhrase(0);
       showContent(true); // Skip section fade since we're already visible
@@ -403,22 +484,25 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
       ScrollTrigger.refresh();
     }, 100);
 
+    // Attach touch handlers to INNER element (pinned, what user actually touches)
     container.addEventListener('wheel', handleWheel, { passive: false });
-    container.addEventListener('touchstart', handleTouchStart, { passive: true });
-    container.addEventListener('touchmove', handleTouchMove, { passive: false });
-    container.addEventListener('touchend', handleTouchEnd, { passive: true });
+    inner.addEventListener('touchstart', handleTouchStart, { passive: true });
+    inner.addEventListener('touchmove', handleTouchMove, { passive: false });
+    inner.addEventListener('touchend', handleTouchEnd, { passive: true });
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
       trigger.kill();
+      container.style.touchAction = '';
+      inner.style.touchAction = '';
       splitInstances.forEach(split => split.revert());
       container.removeEventListener('wheel', handleWheel);
-      container.removeEventListener('touchstart', handleTouchStart);
-      container.removeEventListener('touchmove', handleTouchMove);
-      container.removeEventListener('touchend', handleTouchEnd);
+      inner.removeEventListener('touchstart', handleTouchStart);
+      inner.removeEventListener('touchmove', handleTouchMove);
+      inner.removeEventListener('touchend', handleTouchEnd);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, { scope: containerRef, dependencies: [totalItems, isMobile, uniqueId] });
+  }, { scope: containerRef, dependencies: [isReady, totalItems, isMobile, uniqueId] });
 
   if (!phraseTexts.length) return null;
 
@@ -431,7 +515,7 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
       data-slice-variation={slice.variation}
       data-scroll-trigger-id={uniqueId}
     >
-      <div ref={innerRef} className="relative w-full h-screen overflow-hidden" style={getBackgroundStyles()}>
+      <div ref={innerRef} className="relative w-full overflow-hidden" style={{ ...getBackgroundStyles(), height: '100dvh' }}>
         {shouldRenderMedia && (
           <div ref={backgroundRef} className="absolute inset-0 w-full h-full opacity-0 z-0">
             {isMediaBackground && isFilled.linkToMedia(backgroundMedia) ? (

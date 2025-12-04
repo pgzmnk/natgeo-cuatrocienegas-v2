@@ -6,7 +6,7 @@ import { PrismicNextImage } from '@prismicio/next';
 import TransitionLink from '@/animations/TransitionLink';
 import LanguageSwitch from '@/components/LanguageSwitch';
 import { PressableButton } from '@/components/PressableButton';
-import type { SettingsDocument } from "../../../prismicio-types";
+import type { SettingsDocument } from "../../prismicio-types";
 import { useLocale } from '@/utils/clientLocaleUtils';
 import { usePathname, useRouter } from 'next/navigation';
 
