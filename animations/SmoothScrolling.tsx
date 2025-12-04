@@ -33,7 +33,13 @@ const SmoothScroller = () => {
             (window as WindowWithLenis).lenis = lenisRef.current;
         }
 
-        lenisRef.current.raf(Date.now());
+        const raf = (time: number) => {
+            if (lenisRef.current) {
+                lenisRef.current.raf(time);
+            }
+            rafRef.current = requestAnimationFrame(raf);
+        };
+        rafRef.current = requestAnimationFrame(raf);
     }, [isTablet]);
 
     const destroyLenis = useCallback(() => {
@@ -74,7 +80,7 @@ const SmoothScroller = () => {
         if (typeof window !== 'undefined') {
             (window as WindowWithLenis).sequenceLoading = false;
         }
-        
+
         // Force Lenis to recalculate scroll limits after content loads
         const timeouts: NodeJS.Timeout[] = [];
         timeouts.push(setTimeout(() => {
@@ -86,7 +92,7 @@ const SmoothScroller = () => {
         timeouts.push(setTimeout(() => {
             lenisRef.current?.resize();
         }, 1000));
-        
+
         return () => {
             timeouts.forEach(timeout => clearTimeout(timeout));
         };
@@ -144,12 +150,12 @@ const SmoothScroller = () => {
 
         const interval = setInterval(checkScrollLock, 16);
         checkScrollLock();
-        
+
         // Monitor document body height changes to update Lenis scroll limits
         const resizeObserver = new ResizeObserver(() => {
             lenisRef.current?.resize();
         });
-        
+
         if (document.body) {
             resizeObserver.observe(document.body);
         }

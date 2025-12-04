@@ -10,7 +10,7 @@ import Footer from "@/components/layout/Footer";
 import { createClient, repositoryName } from "@/prismicio";
 import { getFullLocale, SimpleLocale } from "@/i18n";
 import { resolveLang } from "@/lib/resolveLang";
-import { ViewTransitions } from "next-view-transitions";
+import { ViewTransitions } from "next-view-transitions";;
 
 type Params = Promise<{ lang: string }>;
 

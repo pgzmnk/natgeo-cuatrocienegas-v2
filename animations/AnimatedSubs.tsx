@@ -99,8 +99,10 @@ const AnimatedSubs = <T extends ElementType = 'p'>({
     }, [fontSizes, windowWidth]);
 
     const fontSizeClasses = useMemo(() => {
-        return fontSizes ? '' : 'text-base';
-    }, [fontSizes]);
+        // Skip default text-base if fontSizes prop is provided or if className contains a text-size class
+        const hasTextSizeClass = className && /text-(xs|sm|base|lg|xl|[2-9]xl)/.test(className);
+        return (fontSizes || hasTextSizeClass) ? '' : 'text-base';
+    }, [fontSizes, className]);
 
     const textClasses = useMemo(() => {
         // Check if className already contains a font family class

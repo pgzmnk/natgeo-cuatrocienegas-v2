@@ -6,7 +6,17 @@ import { PrismicRichText, JSXMapSerializer } from '@prismicio/react';
 import Image from 'next/image';
 import TransitionLink from '@/animations/TransitionLink';
 import MemoizedAnimatedSubs from '@/animations/AnimatedSubs';
-import { AnimatedListItem, AnimatedParagraph } from '@/animations/AnimatedText';
+import {
+  FONT_FAMILIES,
+  FONT_WEIGHTS,
+  TEXT_ALIGNMENTS,
+  TYPOGRAPHY_SIZES,
+  TYPOGRAPHY_PRESETS,
+  type FontFamily,
+  type FontWeight,
+  type TextAlignment,
+  type TypographyPreset
+} from '@/config/typography';
 
 interface ElementProps {
   children?: ReactNode;
@@ -29,15 +39,17 @@ export const extractTextFromChildren = (children: ReactNode): string => {
 export interface RichTextConfig {
   textColor?: string;
   direction?: 'left' | 'right';
-  textAlign?: 'text-left' | 'text-center' | 'text-right';
+  textAlign?: TextAlignment | string;
   animated?: boolean;
   maxWidth?: string;
-  headingFont?: string;
-  bodyFont?: string;
+  headingFont?: FontFamily | string;
+  bodyFont?: FontFamily | string;
+  preset?: TypographyPreset;
+  responsive?: boolean;
 }
 
 export interface RichTextProps {
-  field: RichTextField;
+  field: RichTextField | string;
   config?: RichTextConfig;
   customComponents?: JSXMapSerializer;
 }
@@ -45,29 +57,42 @@ export interface RichTextProps {
 const defaultConfig: RichTextConfig = {
   textColor: '#1e1e1e',
   direction: 'left',
-  textAlign: 'text-left',
+  textAlign: 'left',
   animated: true,
-  maxWidth: '650px',
-  headingFont: 'font-switzer',
-  bodyFont: 'font-inter'
+  maxWidth: '65ch',
+  headingFont: 'switzer',
+  bodyFont: 'inter',
+  responsive: true
+};
+
+const resolveFontClass = (font: string | undefined, fallback: FontFamily): string => {
+  if (!font) return FONT_FAMILIES[fallback];
+  if (font.startsWith('font-')) return font;
+  return FONT_FAMILIES[font as FontFamily] || FONT_FAMILIES[fallback];
+};
+
+const resolveAlignClass = (align: string | undefined): string => {
+  if (!align) return TEXT_ALIGNMENTS.left;
+  if (align.startsWith('text-')) return align;
+  return TEXT_ALIGNMENTS[align as TextAlignment] || TEXT_ALIGNMENTS.left;
 };
 
 export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponents = {} }) => {
-  // Handle backward compatibility: if field is a string, convert to RichTextField format
   const normalizedField = (() => {
     if (!field) return [];
     if (typeof field === 'string') {
-      return field ? [{ type: 'paragraph', text: field, spans: [] }] : [];
+      return [{ type: 'paragraph', text: field, spans: [] }];
     }
     return field;
   })() as RichTextField;
 
-  // Don't render if field is empty
   if (!isFilled.richText(normalizedField)) {
     return null;
   }
 
-  const mergedConfig = { ...defaultConfig, ...config };
+  const presetConfig = config.preset ? TYPOGRAPHY_PRESETS[config.preset] : {};
+  const mergedConfig = { ...defaultConfig, ...presetConfig, ...config };
+
   const {
     textColor,
     direction,
@@ -78,201 +103,134 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
     bodyFont
   } = mergedConfig;
 
+  const headingFontClass = resolveFontClass(headingFont, 'switzer');
+  const bodyFontClass = resolveFontClass(bodyFont, 'inter');
+  const textAlignClass = resolveAlignClass(textAlign);
+
+  const createHeading = (
+    tag: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6',
+    sizeKey: keyof typeof TYPOGRAPHY_SIZES
+  ) => {
+    const Component = ({ children }: { children: ReactNode }) => {
+      const className = `${headingFontClass} font-medium ${textAlignClass} leading-tight`;
+      const style = { fontSize: TYPOGRAPHY_SIZES[sizeKey], lineHeight: '1.1', color: textColor, maxWidth };
+
+      if (!animated) {
+        const Tag = tag;
+        return <Tag className={className} style={style}>{children}</Tag>;
+      }
+
+      return (
+        <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as={tag} className={className} style={style} direction={direction} once={true} />
+      );
+    };
+    Component.displayName = `RichText${tag.charAt(0).toUpperCase() + tag.slice(1)}`;
+    return Component;
+  };
+
   const defaultComponents: JSXMapSerializer = {
-    heading1: ({ children }) => {
-      if (!animated) {
-        return <h1 className={`${headingFont} font-[500] mb-6 ${textAlign}`} style={{ fontSize: '90px', lineHeight: '1.1', color: textColor }}>{children}</h1>;
-      }
-      return (
-        <MemoizedAnimatedSubs
-          phrase={extractTextFromChildren(children)}
-          as="h1"
-          className={`${headingFont} font-[500] mb-6 ${textAlign}`}
-          style={{ fontSize: '90px', lineHeight: '1.1', color: textColor }}
-          direction={direction}
-          once={true}
-        />
-      );
-    },
-
-    heading2: ({ children }) => {
-      if (!animated) {
-        return <h2 className={`${headingFont} font-[500] mb-5 mt-8 ${textAlign}`} style={{ fontSize: '72px', lineHeight: '1.1', color: textColor, maxWidth }}>{children}</h2>;
-      }
-      return (
-        <MemoizedAnimatedSubs
-          phrase={extractTextFromChildren(children)}
-          as="h2"
-          className={`${headingFont} font-[500] mb-5 mt-8 ${textAlign}`}
-          style={{ fontSize: '72px', lineHeight: '1.1', color: textColor, maxWidth }}
-          direction={direction}
-          once={true}
-        />
-      );
-    },
-
-    heading3: ({ children }) => {
-      if (!animated) {
-        return <h3 className={`${headingFont} font-[500] mb-4 mt-6 ${textAlign}`} style={{ fontSize: '56px', lineHeight: '1.1', color: textColor, maxWidth }}>{children}</h3>;
-      }
-      return (
-        <MemoizedAnimatedSubs
-          phrase={extractTextFromChildren(children)}
-          as="h3"
-          className={`${headingFont} font-[500] mb-4 mt-6 ${textAlign}`}
-          style={{ fontSize: '56px', lineHeight: '1.1', color: textColor, maxWidth }}
-          direction={direction}
-          once={true}
-        />
-      );
-    },
-
-    heading4: ({ children }) => {
-      if (!animated) {
-        return <h4 className={`font-medium ${bodyFont} mb-3 mt-5 ${textAlign}`} style={{ fontSize: '40px', lineHeight: '1.1', color: textColor, maxWidth }}>{children}</h4>;
-      }
-      return (
-        <MemoizedAnimatedSubs
-          phrase={extractTextFromChildren(children)}
-          as="h4"
-          className={`font-medium ${bodyFont} mb-3 mt-5 ${textAlign}`}
-          style={{ fontSize: '40px', lineHeight: '1.1', color: textColor, maxWidth }}
-          direction={direction}
-          once={true}
-        />
-      );
-    },
-
-    heading5: ({ children }) => {
-      if (!animated) {
-        return <h5 className={`font-medium ${bodyFont} mb-3 mt-4 ${textAlign}`} style={{ fontSize: '32px', lineHeight: '1.1', color: textColor, maxWidth }}>{children}</h5>;
-      }
-      return (
-        <MemoizedAnimatedSubs
-          phrase={extractTextFromChildren(children)}
-          as="h5"
-          className={`font-medium ${bodyFont} mb-3 mt-4 ${textAlign}`}
-          style={{ fontSize: '32px', lineHeight: '1.1', color: textColor, maxWidth }}
-          direction={direction}
-          once={true}
-        />
-      );
-    },
-
-    heading6: ({ children }) => {
-      if (!animated) {
-        return <h6 className={`font-medium ${bodyFont} mb-2 mt-4 ${textAlign}`} style={{ fontSize: '24px', lineHeight: '1.1', color: textColor, maxWidth }}>{children}</h6>;
-      }
-      return (
-        <MemoizedAnimatedSubs
-          phrase={extractTextFromChildren(children)}
-          as="h6"
-          className={`font-medium ${bodyFont} mb-2 mt-4 ${textAlign}`}
-          style={{ fontSize: '24px', lineHeight: '1.1', color: textColor, maxWidth }}
-          direction={direction}
-          once={true}
-        />
-      );
-    },
+    heading1: createHeading('h1', 'h1'),
+    heading2: createHeading('h2', 'h2'),
+    heading3: createHeading('h3', 'h3'),
+    heading4: createHeading('h4', 'h4'),
+    heading5: createHeading('h5', 'h5'),
+    heading6: createHeading('h6', 'h6'),
 
     paragraph: ({ children }) => {
+      const className = `${bodyFontClass} mb-3 sm:mb-5 ${textAlignClass} leading-relaxed`;
+      const style = { fontSize: TYPOGRAPHY_SIZES.body, lineHeight: '1.6', color: textColor };
+
       if (!animated) {
-        return <p className={`${bodyFont} mb-5 ${textAlign}`} style={{ fontSize: '18px', lineHeight: '1.1', color: textColor }}>{children}</p>;
+        return <p className={className} style={style}>{children}</p>;
       }
+
       return (
-        <AnimatedParagraph
-          direction={direction as 'left' | 'right'}
-          textColor={textColor}
-          textAlign={textAlign as 'text-left' | 'text-center' | 'text-right'}
-          className={bodyFont}
-        >
-          {children}
-        </AnimatedParagraph>
+        <MemoizedAnimatedSubs
+          phrase={extractTextFromChildren(children)}
+          as="p"
+          className={className}
+          style={style}
+          direction={direction}
+          once={true}
+        />
+      );
+    },
+
+    listItem: ({ children }) => {
+      const className = `${bodyFontClass} mb-2 leading-relaxed`;
+      const style = { fontSize: TYPOGRAPHY_SIZES.body, color: textColor };
+
+      if (!animated) {
+        return <li className={className} style={style}>{children}</li>;
+      }
+
+      return (
+        <li className={className} style={style}>
+          <MemoizedAnimatedSubs
+            phrase={extractTextFromChildren(children)}
+            as="span"
+            direction={direction}
+            once={true}
+          />
+        </li>
+      );
+    },
+
+    oListItem: ({ children }) => {
+      const className = `${bodyFontClass} mb-2 leading-relaxed`;
+      const style = { fontSize: TYPOGRAPHY_SIZES.body, color: textColor };
+
+      if (!animated) {
+        return <li className={className} style={style}>{children}</li>;
+      }
+
+      return (
+        <li className={className} style={style}>
+          <MemoizedAnimatedSubs
+            phrase={extractTextFromChildren(children)}
+            as="span"
+            direction={direction}
+            once={true}
+          />
+        </li>
       );
     },
 
     preformatted: ({ children }) => (
-      <pre className="bg-gray-100 rounded-lg p-4 overflow-x-auto mb-5 text-sm md:text-base" style={{ color: textColor }}>
+      <pre className="bg-gray-100 rounded-lg p-3 sm:p-4 overflow-x-auto mb-3 sm:mb-5 text-sm md:text-base" style={{ color: textColor }}>
         <code>{children}</code>
       </pre>
     ),
 
     strong: ({ children }) => (
-      <strong className="!font-extrabold !font-bold" style={{ fontWeight: 900, color: textColor }}>
+      <strong className="font-bold" style={{ fontWeight: 700, color: textColor }}>
         {children}
       </strong>
     ),
 
     em: ({ children }) => (
-      <em className="!italic" style={{ fontStyle: 'italic', color: textColor, opacity: 0.9 }}>
+      <em className="italic" style={{ fontStyle: 'italic', color: textColor, opacity: 0.9 }}>
         {children}
       </em>
     ),
 
-    listItem: ({ children }) => {
-      if (!animated) {
-        return <li className={`${bodyFont} mb-2`} style={{ color: textColor }}>{children}</li>;
-      }
-      return (
-        <AnimatedListItem
-          direction={direction as 'left' | 'right'}
-          textColor={textColor}
-          textAlign={textAlign as 'text-left' | 'text-center' | 'text-right'}
-          className={bodyFont}
-        >
-          {children}
-        </AnimatedListItem>
-      );
-    },
-
-    oListItem: ({ children }) => {
-      if (!animated) {
-        return <li className={`${bodyFont} mb-2`} style={{ color: textColor }}>{children}</li>;
-      }
-      return (
-        <AnimatedListItem
-          direction={direction as 'left' | 'right'}
-          textColor={textColor}
-          textAlign={textAlign as 'text-left' | 'text-center' | 'text-right'}
-          className={bodyFont}
-        >
-          {children}
-        </AnimatedListItem>
-      );
-    },
-
     list: ({ children }) => (
-      <ul className="list-disc pl-6 mb-5 space-y-2">
-        {children}
-      </ul>
+      <ul className="list-disc pl-4 sm:pl-6 mb-3 sm:mb-5 space-y-2">{children}</ul>
     ),
 
     oList: ({ children }) => (
-      <ol className="list-decimal pl-6 mb-5 space-y-2">
-        {children}
-      </ol>
+      <ol className="list-decimal pl-4 sm:pl-6 mb-3 sm:mb-5 space-y-2">{children}</ol>
     ),
 
     embed: ({ node }) => (
-      <div className="my-8 relative pb-[56.25%] h-0 overflow-hidden rounded-lg shadow-md -mx-4 sm:-mx-6 lg:-mx-8">
-        <iframe
-          src={node.oembed.embed_url}
-          className="absolute top-0 left-0 w-full h-full"
-          frameBorder="0"
-          allowFullScreen
-        />
+      <div className="my-6 sm:my-8 relative pb-[56.25%] h-0 overflow-hidden rounded-lg shadow-md">
+        <iframe src={node.oembed.embed_url} className="absolute top-0 left-0 w-full h-full" frameBorder="0" allowFullScreen />
       </div>
     ),
 
     image: ({ node }) => (
-      <div className="my-8 -mx-4 sm:-mx-6 lg:-mx-8 relative w-full" style={{ aspectRatio: '16/9' }}>
-        <Image
-          src={node.url}
-          alt={node.alt || ''}
-          fill
-          className="object-cover"
-          sizes="(max-width: 768px) 100vw, 50vw"
-        />
+      <div className="my-6 sm:my-8 relative w-full" style={{ aspectRatio: '16/9' }}>
+        <Image src={node.url} alt={node.alt || ''} fill className="object-cover rounded-lg" sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 70vw" />
       </div>
     ),
 
@@ -281,32 +239,13 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
       const target = 'target' in node.data ? node.data.target : undefined;
       const rel = target === "_blank" ? "noopener noreferrer" : undefined;
 
-      if (!animated) {
-        return (
-          <TransitionLink
-            href={href}
-            rel={rel}
-            className="underline transition-colors duration-200"
-            style={{ color: textColor }}
-          >
-            {children}
-          </TransitionLink>
-        );
-      }
-
       return (
-        <TransitionLink
-          href={href}
-          rel={rel}
-          className="underline transition-colors duration-200"
-          style={{ color: textColor }}
-        >
-          <MemoizedAnimatedSubs
-            phrase={extractTextFromChildren(children)}
-            as="span"
-            direction={direction}
-            once={true}
-          />
+        <TransitionLink href={href} target={target} rel={rel} className="underline underline-offset-2 transition-colors duration-200 hover:opacity-80" style={{ color: textColor }}>
+          {animated ? (
+            <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as="span" direction={direction} once={true} />
+          ) : (
+            children
+          )}
         </TransitionLink>
       );
     },
@@ -314,63 +253,31 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
     label: ({ children, node }) => {
       const label = node.data.label;
 
-      // Quote styling
       if (label === "quote") {
         return (
-          <blockquote className={`my-8 max-w-3xl ${headingFont} font-bold leading-tight ${textAlign}`} style={{ fontSize: '48px', color: textColor }}>
-            <span className="text-5xl font-extrabold">&quot;</span>
+          <blockquote className={`my-6 sm:my-8 max-w-3xl ${headingFontClass} font-bold leading-tight ${textAlignClass}`} style={{ fontSize: 'clamp(1.5rem, 3vw + 0.5rem, 3rem)', color: textColor }}>
+            <span className="font-extrabold" style={{ fontSize: 'clamp(2rem, 4vw + 0.5rem, 3.5rem)' }}>&quot;</span>
             {children}
-            <span className="text-5xl font-extrabold">&quot;</span>
+            <span className="font-extrabold" style={{ fontSize: 'clamp(2rem, 4vw + 0.5rem, 3.5rem)' }}>&quot;</span>
           </blockquote>
         );
       }
 
-      // Highlight styling
       if (label === "highlight") {
-        return <span className="bg-yellow-200 px-1 rounded">{children}</span>;
+        return <span className="bg-yellow-200/50 px-1 rounded">{children}</span>;
       }
 
-      // Simple alignment labels
-      if (label === "align-left") {
-        return <span className="block text-left">{children}</span>;
+      if (label?.startsWith('align-')) {
+        const alignment = label.replace('align-', '');
+        const alignClass = TEXT_ALIGNMENTS[alignment as TextAlignment] || '';
+        return <span className={`block ${alignClass}`}>{children}</span>;
       }
 
-      if (label === "align-center") {
-        return <span className="block text-center">{children}</span>;
-      }
-
-      if (label === "align-right") {
-        return <span className="block text-right">{children}</span>;
-      }
-
-      // Encoded labels: alignment-fontFamily-weight
-      // Format: "left-switzer-normal", "center-bamba-bold", etc.
-      if (label.includes('-')) {
+      if (label?.includes('-')) {
         const [alignment, fontFamily, weight] = label.split('-');
-
-        const alignmentMap: Record<string, string> = {
-          'left': 'text-left',
-          'center': 'text-center',
-          'right': 'text-right'
-        };
-
-        const fontMap: Record<string, string> = {
-          'switzer': 'font-switzer',
-          'bamba': 'font-bamba-bold',
-          'averia': 'font-averia-serif-libre',
-          'inter': 'font-inter'
-        };
-
-        const weightMap: Record<string, string> = {
-          'normal': 'font-normal',
-          'bold': 'font-bold',
-          'light': 'font-light',
-          'medium': 'font-medium'
-        };
-
-        const alignClass = alignmentMap[alignment] || '';
-        const fontClass = fontMap[fontFamily] || '';
-        const weightClass = weightMap[weight] || '';
+        const alignClass = TEXT_ALIGNMENTS[alignment as TextAlignment] || '';
+        const fontClass = FONT_FAMILIES[fontFamily as FontFamily] || '';
+        const weightClass = FONT_WEIGHTS[weight as FontWeight] || '';
 
         return (
           <span className={`block ${alignClass} ${fontClass} ${weightClass}`} style={{ color: textColor }}>

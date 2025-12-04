@@ -112,9 +112,11 @@ const MediaScale: FC<MediaScaleProps> = ({ slice }) => {
 
   return (
     <section ref={containerRef} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="h-fit flex flex-col items-center justify-center overflow-hidden">
-      <div className="relative flex flex-col items-start justify-center w-full py-12 px-6 overflow-hidden">
-        <MemoizedAnimatedSubs phrase={slice.primary.media_title || ''} as="h2" className="text-xl md:text-2xl lg:text-2xl tracking-tight font-inter text-black" direction="left" once={true} />
-        <MemoizedAnimatedSubs phrase={slice.primary.media_subtitle || ''} as="p" className="text-xs font-inter text-black max-w-[200px]" direction="left" once={true} />
+      <div className="relative w-full py-12 px-4 sm:px-6 lg:px-8 overflow-hidden">
+        <div className="max-w-[1400px] mx-auto flex flex-col items-start justify-center">
+          <MemoizedAnimatedSubs phrase={slice.primary.media_title || ''} as="h2" className="text-xl md:text-2xl lg:text-2xl tracking-tight font-inter text-black" direction="left" once={true} />
+          <MemoizedAnimatedSubs phrase={slice.primary.media_subtitle || ''} as="p" className="text-xs font-inter text-black max-w-[200px]" direction="left" once={true} />
+        </div>
       </div>
       <div ref={revealRef} className="relative w-full aspect-video" style={{ willChange: "clip-path" }}>
         {hasEmbed && embedUrl ? (

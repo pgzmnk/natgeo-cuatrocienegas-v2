@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useRef } from "react";
+import { FC, useRef, useId } from "react";
 import { Content, RichTextField } from "@prismicio/client";
 import { SliceComponentProps } from "@prismicio/react";
 import { PrismicNextImage } from "@prismicio/next";
@@ -9,9 +9,11 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { isFilled } from "@prismicio/client";
 import RichText from '@/components/RichText';
-import useWindowSize from "@/hooks/useWindowSize";
+import useWindowSize from '@/hooks/useWindowSize';
 
-gsap.registerPlugin(ScrollTrigger);
+if (typeof window !== 'undefined') {
+  gsap.registerPlugin(ScrollTrigger);
+}
 
 export type BeforeAfterProps = SliceComponentProps<Content.BeforeAfterSlice>;
 
@@ -28,7 +30,13 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
   const afterImageRef = useRef<HTMLDivElement>(null);
   const beforeIndicatorRef = useRef<HTMLDivElement>(null);
   const afterIndicatorRef = useRef<HTMLDivElement>(null);
-  const { windowWidth, windowHeight } = useWindowSize();
+  const scrollTriggerRef = useRef<ScrollTrigger | null>(null);
+  const timelineRef = useRef<gsap.core.Timeline | null>(null);
+
+  const uniqueId = useId();
+  const { windowWidth } = useWindowSize();
+  const isMobile = windowWidth < 768;
+  const sectionHeight = isMobile ? '100vh' : '300vh';
 
   useGSAP(() => {
     if (!containerRef.current || !imageContainerRef.current || !afterImageRef.current || !beforeIndicatorRef.current || !afterIndicatorRef.current) return;
@@ -39,61 +47,78 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
     const beforeIndicator = beforeIndicatorRef.current;
     const afterIndicator = afterIndicatorRef.current;
 
-    // Easing configuration: switch between 'none' and 'power2'
-    const EASE_BASE = 'none' as 'none' | 'power2';
-    const easeIn = EASE_BASE === 'none' ? 'none' : `${EASE_BASE}.in`;
-    const easeOut = EASE_BASE === 'none' ? 'none' : `${EASE_BASE}.out`;
-    const easeInOut = EASE_BASE === 'none' ? 'none' : `${EASE_BASE}.inOut`;
-    const isMobile = window.innerWidth < 768;
-    const isTablet = window.innerWidth >= 768 && window.innerWidth < 1024;
+    if (timelineRef.current) {
+      timelineRef.current.kill();
+      timelineRef.current = null;
+    }
+    if (scrollTriggerRef.current) {
+      scrollTriggerRef.current.kill();
+      scrollTriggerRef.current = null;
+    }
 
-    const tl = gsap.timeline({
+    const handleTouchMove = (e: TouchEvent) => {
+      if (!isMobile) e.preventDefault();
+    };
+
+    container.addEventListener('touchmove', handleTouchMove, { passive: false });
+
+    gsap.set(imageContainer, { opacity: 0 });
+    gsap.set(afterImage, { clipPath: "inset(0 0 0 0)" });
+    gsap.set(beforeIndicator, { opacity: 1 });
+    gsap.set(afterIndicator, { opacity: 0 });
+    gsap.set(container, { opacity: 1 });
+
+    timelineRef.current = gsap.timeline({
       scrollTrigger: {
+        id: uniqueId,
         trigger: container,
-        start: isMobile ? "top 80%" : "center center",
-        end: isMobile ? "bottom 20%" : isTablet ? "+=300%" : "+=400%",
+        start: "top top",
+        end: "bottom bottom",
         scrub: 0.5,
-        pin: !isMobile,
-        pinSpacing: !isMobile,
+        pin: imageContainer,
+        pinSpacing: false,
         anticipatePin: 1,
         invalidateOnRefresh: true,
-        markers: false,
         fastScrollEnd: true,
-        preventOverlaps: true,
       },
     });
 
-    tl.fromTo(imageContainer, {
-      opacity: 0,
-    }, {
-      opacity: 1,
-      duration: 0.3,
-      ease: "back.out(1.7)",
-    })
-      .fromTo(afterImage, {
-        clipPath: "inset(0 0 0 0)",
-      }, {
-        clipPath: "inset(0 0 0 100%)",
-        duration: 0.4,
-        ease: easeInOut,
-      }, 0.3)
-      .to(beforeIndicator, {
-        opacity: 0,
-        duration: 0.15,
-        ease: "power2.out",
-      }, 0.45)
-      .to(afterIndicator, {
-        opacity: 1,
-        duration: 0.15,
-        ease: easeOut,
-      }, 0.6)
-      .to(container, {
-        opacity: 0,
-        duration: 0.3,
-        ease: easeIn,
-      }, 0.8);
+    scrollTriggerRef.current = timelineRef.current.scrollTrigger as ScrollTrigger;
 
-  }, { dependencies: [windowWidth, windowHeight], scope: containerRef });
+    timelineRef.current
+      .fromTo(imageContainer,
+        { opacity: 0 },
+        { opacity: 1, duration: 0.2, ease: "back.out(1.7)" }
+      )
+      .fromTo(afterImage,
+        { clipPath: "inset(0 0 0 0)" },
+        { clipPath: "inset(0 0 0 100%)", duration: 0.5, ease: "power2.inOut" },
+        0.2
+      )
+      .to(beforeIndicator,
+        { opacity: 0, duration: 0.1, ease: "power2.out" },
+        0.5
+      )
+      .to(afterIndicator,
+        { opacity: 1, duration: 0.1, ease: "power2.out" },
+        0.6
+      )
+      .to(container,
+        { opacity: 0, duration: 0.15, ease: "power2.in" },
+        0.85
+      );
+
+    setTimeout(() => {
+      if (scrollTriggerRef.current) {
+        scrollTriggerRef.current.refresh();
+      }
+    }, 100);
+
+    return () => {
+      container.removeEventListener('touchmove', handleTouchMove);
+    };
+
+  }, { dependencies: [isMobile], scope: containerRef });
 
   if (!isFilled.image(slice.primary.before_image) || !isFilled.image(slice.primary.after_image)) {
     return (
@@ -113,8 +138,17 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
   const afterSubtitle = primary.after_subtitle;
 
   return (
-    <section ref={containerRef} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="h-screen bg-black overflow-hidden relative" role="region" aria-label="Before and after comparison">
-      <div className="w-full h-full flex items-center justify-center">
+    <section
+      ref={containerRef}
+      data-slice-type={slice.slice_type}
+      data-slice-variation={slice.variation}
+      data-scroll-trigger-id={uniqueId}
+      className="bg-black overflow-hidden relative"
+      style={{ height: sectionHeight, isolation: 'isolate' }}
+      role="region"
+      aria-label="Before and after comparison"
+    >
+      <div className="w-full flex items-center justify-center" style={{ height: '100dvh' }}>
         <div ref={imageContainerRef} className="relative w-full h-full overflow-hidden">
           <div className="absolute inset-0">
             <PrismicNextImage field={slice.primary.after_image} alt={String(slice.primary.after_image.alt || "After image") as ''} className="w-full h-full object-cover" priority width={1920} height={1080} />
