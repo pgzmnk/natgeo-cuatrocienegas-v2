@@ -10,8 +10,8 @@ const MAPBOX_TOKEN = "pk.eyJ1IjoicGxpbmlvZnVzZWQiLCJhIjoiY21naWhicG5vMDk4ZTJtcHA
 
 // Define bounds for Cuatro Ciénegas area
 const bounds: mapboxgl.LngLatBoundsLike = [
-    [-102.35, 26.75], // Southwest coordinates
-    [-101.85, 27.10], // Northeast coordinates
+    [-102.25, 26.75], // Southwest coordinates
+    [-101.95, 27.10], // Northeast coordinates
 ];
 
 // Default camera position
