@@ -1,107 +1,64 @@
-"use client";
+import { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { createClient } from "@/prismicio";
+import { getFullLocale, SimpleLocale } from "@/i18n";
+import { Map3DClient } from "@/components/map/Map3DClient";
 
-import React, { useEffect, useRef } from "react";
-import mapboxgl from "mapbox-gl";
-import "mapbox-gl/dist/mapbox-gl.css";
-import { ThreejsSceneLayer } from "mapbox-3d-tiles";
-
-
-
-const MAPBOX_TOKEN = "pk.eyJ1IjoicGxpbmlvZnVzZWQiLCJhIjoiY21naWhicG5vMDk4ZTJtcHA2dndsaW15OSJ9.OEnAWz7s9lC1vvMVs6ij6A";
-
-// Define bounds for Cuatro Ciénegas area
-const bounds: mapboxgl.LngLatBoundsLike = [
-    [-102.25, 26.75], // Southwest coordinates
-    [-101.95, 27.10], // Northeast coordinates
-];
-
-// Default camera position
-const DEFAULT_VIEW = {
-    center: [-102.11352283343908, 26.903597259473884] as [number, number],
-    zoom: 12,
-    pitch: 55,
-    bearing: 0,
+type PageParams = {
+    lang: string;
 };
 
-export default function MapArcGISPage() {
-    const mapContainer = useRef<HTMLDivElement | null>(null);
-    const map = useRef<mapboxgl.Map | null>(null);
+interface PageProps {
+    params: Promise<PageParams>;
+}
 
-    useEffect(() => {
-        if (map.current || !mapContainer.current) return;
+export default async function Map3DPage({ params: paramsPromise }: PageProps) {
+    const { lang } = await paramsPromise;
+    const fullLocale = getFullLocale(lang as SimpleLocale);
+    const client = createClient();
 
-        mapboxgl.accessToken = MAPBOX_TOKEN;
-        map.current = new mapboxgl.Map({
-            container: mapContainer.current,
-            style: "mapbox://styles/pliniofused/cmgihmkc4002t01qnauk54yxg",
-            center: DEFAULT_VIEW.center,
-            zoom: DEFAULT_VIEW.zoom,
-            pitch: DEFAULT_VIEW.pitch,
-            bearing: DEFAULT_VIEW.bearing,
-            maxZoom: 20,
-            // minZoom: 10,
-            // maxBounds: bounds,
+    try {
+        const articles = await client.getAllByType("article_post", {
+            lang: fullLocale,
+            orderings: {
+                field: "my.article_post.idx",
+                direction: "desc",
+            },
         });
 
-        // Add navigation controls
-        map.current.addControl(new mapboxgl.NavigationControl(), 'bottom-right');
+        return <Map3DClient articles={articles} lang={lang as SimpleLocale} />;
+    } catch (error) {
+        console.error("Failed to fetch articles:", error);
+        return notFound();
+    }
+}
 
-        // Add 3D tiles layer on load
-        map.current.on("load", function () {
-            const scene = new ThreejsSceneLayer({
-                id: "test-scene",
-                refCenter: DEFAULT_VIEW.center,
-            });
+export async function generateMetadata({
+    params: paramsPromise,
+}: {
+    params: Promise<PageParams>;
+}): Promise<Metadata> {
+    const { lang } = await paramsPromise;
+    const baseUrl = "https://www.cuatrocienegas.com";
+    const currentUrl = `${baseUrl}/${lang}/map-3d`;
 
-            map.current!.addLayer(scene);
-
-            const tileset = scene.addTileset({
-                id: "test-model3",
-                url: "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_28oct2025_pozachurince_dia4/3dtiles_cesium_v1p0/tileset.json",
-                onLoadTileset: (loadedTileset) => {
-                    // Move the tileset up (positive Y = up in Three.js)
-                    if (loadedTileset.group) {
-                        loadedTileset.group.position.z += 679; // Adjust this value as needed
-                    }
-                },
-            });
-
-            const displayParams = {
-                errorTarget: 6,
-                maxDepth: 15,
-                displayActiveTiles: false,
-                autoDisableRendererCulling: true,
-                optimizeRaycast: true,
-            };
-
-            const debugParams = {
-                enableDebug: true,
-                displayBoxBounds: true,
-                displaySphereBounds: true,
-                displayRegionBounds: true,
-                colorMode: 0,
-            };
-
-            tileset.setDebugParams(debugParams);
-            tileset.setDisplayParams(displayParams);
-        });
-
-        // Clean up on unmount
-        return () => {
-            map.current?.remove();
-            map.current = null;
-        };
-    }, []);
-
-    return (
-        <main className="h-screen w-screen">
-            <div
-                ref={mapContainer}
-                style={{
-                    width: "100%",
-                    height: "100%",
-                }}
-            />
-        </main>
-    );
+    return {
+        title: "3D Map - Cuatro Ciénegas",
+        description: "Explore Cuatro Ciénegas in 3D",
+        metadataBase: new URL(baseUrl),
+        alternates: {
+            canonical: currentUrl,
+            languages: {
+                en: `${baseUrl}/en/map-3d`,
+                es: `${baseUrl}/es/map-3d`,
+            },
+        },
+        openGraph: {
+            title: "3D Map - Cuatro Ciénegas",
+            description: "Explore Cuatro Ciénegas in 3D",
+            url: currentUrl,
+            siteName: "Cuatro Ciénegas",
+            type: "website",
+        },
+    };
 }
