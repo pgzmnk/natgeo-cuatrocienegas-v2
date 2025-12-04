@@ -38,9 +38,9 @@ export default function MapArcGISPage() {
             zoom: DEFAULT_VIEW.zoom,
             pitch: DEFAULT_VIEW.pitch,
             bearing: DEFAULT_VIEW.bearing,
-            maxZoom: 17,
-            minZoom: 10,
-            maxBounds: bounds,
+            maxZoom: 20,
+            // minZoom: 10,
+            // maxBounds: bounds,
         });
 
         // Add navigation controls
@@ -55,10 +55,35 @@ export default function MapArcGISPage() {
 
             map.current!.addLayer(scene);
 
-            scene.addTileset({
+            const tileset = scene.addTileset({
                 id: "test-model3",
                 url: "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_28oct2025_pozachurince_dia4/3dtiles_cesium_v1p0/tileset.json",
+                onLoadTileset: (loadedTileset) => {
+                    // Move the tileset up (positive Y = up in Three.js)
+                    if (loadedTileset.group) {
+                        loadedTileset.group.position.z += 679; // Adjust this value as needed
+                    }
+                },
             });
+
+            const displayParams = {
+                errorTarget: 6,
+                maxDepth: 15,
+                displayActiveTiles: false,
+                autoDisableRendererCulling: true,
+                optimizeRaycast: true,
+            };
+
+            const debugParams = {
+                enableDebug: true,
+                displayBoxBounds: true,
+                displaySphereBounds: true,
+                displayRegionBounds: true,
+                colorMode: 0,
+            };
+
+            tileset.setDebugParams(debugParams);
+            tileset.setDisplayParams(displayParams);
         });
 
         // Clean up on unmount
