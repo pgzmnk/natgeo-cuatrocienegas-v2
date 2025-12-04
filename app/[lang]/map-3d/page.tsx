@@ -3,6 +3,9 @@
 import React, { useEffect, useRef } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
+import { ThreejsSceneLayer } from "mapbox-3d-tiles";
+
+
 
 const MAPBOX_TOKEN = "pk.eyJ1IjoicGxpbmlvZnVzZWQiLCJhIjoiY21naWhicG5vMDk4ZTJtcHA2dndsaW15OSJ9.OEnAWz7s9lC1vvMVs6ij6A";
 
@@ -42,6 +45,21 @@ export default function MapArcGISPage() {
 
         // Add navigation controls
         map.current.addControl(new mapboxgl.NavigationControl(), 'bottom-right');
+
+        // Add 3D tiles layer on load
+        map.current.on("load", function () {
+            const scene = new ThreejsSceneLayer({
+                id: "test-scene",
+                refCenter: DEFAULT_VIEW.center,
+            });
+
+            map.current!.addLayer(scene);
+
+            scene.addTileset({
+                id: "test-model3",
+                url: "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_28oct2025_pozachurince_dia4/3dtiles_cesium_v1p0/tileset.json",
+            });
+        });
 
         // Clean up on unmount
         return () => {
