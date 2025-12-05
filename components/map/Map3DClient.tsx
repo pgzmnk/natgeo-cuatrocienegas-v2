@@ -15,6 +15,13 @@ import { articlesToLocations } from "@/utils/articleToLocation";
 
 const MAPBOX_TOKEN = "pk.eyJ1IjoicGxpbmlvZnVzZWQiLCJhIjoiY21naWhicG5vMDk4ZTJtcHA2dndsaW15OSJ9.OEnAWz7s9lC1vvMVs6ij6A";
 
+// Tileset configuration type
+interface TilesetConfig {
+    id: string;
+    url: string;
+    positionz: number;
+}
+
 // Define bounds for Cuatro Ciénegas area
 const bounds: mapboxgl.LngLatBoundsLike = [
     [-102.25, 26.75], // Southwest coordinates
@@ -28,6 +35,61 @@ const DEFAULT_VIEW = {
     pitch: 55,
     bearing: 0,
 };
+
+// Function to add 3D tiles layers from tilesets.json
+async function add3DTilesLayers(mapInstance: mapboxgl.Map, isDebugMode: boolean) {
+    try {
+        const response = await fetch('/tilesets.json');
+        const tilesets: TilesetConfig[] = await response.json();
+
+        // Create a single scene for all tilesets
+        const scene = new ThreejsSceneLayer({
+            id: "3d-tiles-scene",
+            refCenter: DEFAULT_VIEW.center,
+        });
+
+        mapInstance.addLayer(scene);
+
+        const displayParams = {
+            errorTarget: 6,
+            maxDepth: 15,
+            displayActiveTiles: false,
+            autoDisableRendererCulling: true,
+            optimizeRaycast: true,
+        };
+
+        const debugParams = {
+            enableDebug: true,
+            displayBoxBounds: true,
+            displaySphereBounds: true,
+            displayRegionBounds: true,
+            colorMode: 0,
+        };
+
+        // Loop through tilesets and add each one
+        for (const config of tilesets) {
+            const tileset = scene.addTileset({
+                id: config.id,
+                url: config.url,
+                onLoadTileset: (loadedTileset) => {
+                    // Apply z-position offset
+                    if (loadedTileset.group) {
+                        loadedTileset.group.position.z += config.positionz;
+                    }
+                },
+            });
+
+            tileset.setDisplayParams(displayParams);
+
+            // Only enable debug mode if ?debug=true query param is present
+            if (isDebugMode) {
+                tileset.setDebugParams(debugParams);
+            }
+        }
+    } catch (error) {
+        console.error('Failed to load 3D tilesets:', error);
+    }
+}
 
 // Custom Reset View Control
 class ResetViewControl implements mapboxgl.IControl {
@@ -258,46 +320,8 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
                     });
                 }
 
-                // Add 3D tiles layer
-                const scene = new ThreejsSceneLayer({
-                    id: "test-scene",
-                    refCenter: DEFAULT_VIEW.center,
-                });
-
-                map.current!.addLayer(scene);
-
-                const tileset = scene.addTileset({
-                    id: "test-model3",
-                    url: "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_28oct2025_pozachurince_dia4/3dtiles_cesium_v1p0/tileset.json",
-                    onLoadTileset: (loadedTileset) => {
-                        // Move the tileset up
-                        if (loadedTileset.group) {
-                            loadedTileset.group.position.z += 679;
-                        }
-                    },
-                });
-
-                const displayParams = {
-                    errorTarget: 6,
-                    maxDepth: 15,
-                    displayActiveTiles: false,
-                    autoDisableRendererCulling: true,
-                    optimizeRaycast: true,
-                };
-
-                tileset.setDisplayParams(displayParams);
-
-                // Only enable debug mode if ?debug=true query param is present
-                if (isDebugMode) {
-                    const debugParams = {
-                        enableDebug: true,
-                        displayBoxBounds: true,
-                        displaySphereBounds: true,
-                        displayRegionBounds: true,
-                        colorMode: 0,
-                    };
-                    tileset.setDebugParams(debugParams);
-                }
+                // Add 3D tiles layers from tilesets.json
+                add3DTilesLayers(map.current!, isDebugMode);
             } catch (error) {
                 console.error('Failed to add layers:', error);
             }
