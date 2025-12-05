@@ -22,6 +22,7 @@ interface TilesetConfig {
     positionz: number;
     clipY?: number; // % of height to keep (50 = bottom half, 100 = no clip)
     hide?: boolean;
+    clip?: GeoJSON.Feature<GeoJSON.Polygon> | false | null;
 }
 
 // Apply clipping planes to all materials in a group
@@ -101,6 +102,18 @@ async function add3DTilesLayers(mapInstance: mapboxgl.Map, isDebugMode: boolean)
         // Loop through tilesets and add each one
         for (const config of tilesets) {
             if (config.hide) continue;
+
+            // Render clip polygon as red outline if present (debug only)
+            if (isDebugMode && config.clip && typeof config.clip === 'object') {
+                const sourceId = `clip-${config.id}`;
+                mapInstance.addSource(sourceId, { type: 'geojson', data: config.clip });
+                mapInstance.addLayer({
+                    id: `${sourceId}-line`,
+                    type: 'line',
+                    source: sourceId,
+                    paint: { 'line-color': '#ff0000', 'line-width': 2 }
+                });
+            }
 
             let clipPlane: THREE.Plane | null = null;
 
