@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState, useMemo, useCallback } from "react";
+import { useSearchParams } from "next/navigation";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { ThreejsSceneLayer } from "mapbox-3d-tiles";
@@ -89,6 +90,9 @@ interface Map3DClientProps {
 }
 
 export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
+    const searchParams = useSearchParams();
+    const isDebugMode = searchParams.get('debug') === 'true';
+
     const mapContainer = useRef<HTMLDivElement | null>(null);
     const map = useRef<mapboxgl.Map | null>(null);
     const [mapReady, setMapReady] = useState(false);
@@ -281,16 +285,19 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
                     optimizeRaycast: true,
                 };
 
-                const debugParams = {
-                    enableDebug: true,
-                    displayBoxBounds: true,
-                    displaySphereBounds: true,
-                    displayRegionBounds: true,
-                    colorMode: 0,
-                };
-
-                tileset.setDebugParams(debugParams);
                 tileset.setDisplayParams(displayParams);
+
+                // Only enable debug mode if ?debug=true query param is present
+                if (isDebugMode) {
+                    const debugParams = {
+                        enableDebug: true,
+                        displayBoxBounds: true,
+                        displaySphereBounds: true,
+                        displayRegionBounds: true,
+                        colorMode: 0,
+                    };
+                    tileset.setDebugParams(debugParams);
+                }
             } catch (error) {
                 console.error('Failed to add layers:', error);
             }
@@ -304,6 +311,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
             map.current?.remove();
             map.current = null;
         };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     return (
