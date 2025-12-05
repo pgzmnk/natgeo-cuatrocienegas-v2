@@ -1,5 +1,5 @@
 import type { LocalizedDocument as BaseLocalizedDocument } from '@/utils/getLocales';
-import type { SettingsDocument } from '../../prismicio-types';
+import type { SettingsDocument } from '../prismicio-types';
 
 // Re-export LocalizedDocument from getLocales utils with strict typing
 export type LocalizedDocument = BaseLocalizedDocument;

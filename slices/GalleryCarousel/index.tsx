@@ -1,6 +1,6 @@
 'use client';
 
-import { FC, useState, useRef, useEffect } from "react";
+import { FC, useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { Content } from "@prismicio/client";
 import { SliceComponentProps } from "@prismicio/react";
 import { PrismicNextImage } from "@prismicio/next";
@@ -8,7 +8,7 @@ import Marquee from "react-fast-marquee";
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from "framer-motion";
 import { useScrollLock } from "@/hooks/useScrollLock";
-import type { GalleryCarouselSliceDefaultPrimaryImagesItem } from "../../../prismicio-types";
+import type { GalleryCarouselSliceDefaultPrimaryImagesItem } from "../../prismicio-types";
 
 export type GalleryCarouselProps = SliceComponentProps<Content.GalleryCarouselSlice>;
 
@@ -22,33 +22,27 @@ interface ModalProps {
 }
 
 const ImageModal: FC<ModalProps> = ({ images, currentIndex, onClose, onNavigate, clickedElement, isOpen }) => {
-  const [isPortalReady, setIsPortalReady] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
-  const [imagePosition, setImagePosition] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
+  const isPortalReady = typeof document !== 'undefined';
 
   const currentImage = images[currentIndex];
 
   // Use the scroll lock hook
   useScrollLock(isOpen);
 
-  useEffect(() => {
-    setIsPortalReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (isOpen && clickedElement) {
-      // Get rect immediately
-      const rect = clickedElement.getBoundingClientRect();
-      setImagePosition({
-        x: rect.left,
-        y: rect.top,
-        width: rect.width,
-        height: rect.height
-      });
-    }
+  // Compute image position from clicked element
+  const imagePosition = useMemo(() => {
+    if (!isOpen || !clickedElement) return null;
+    const rect = clickedElement.getBoundingClientRect();
+    return {
+      x: rect.left,
+      y: rect.top,
+      width: rect.width,
+      height: rect.height
+    };
   }, [clickedElement, isOpen]);
 
-  const handlePrevious = () => {
+  const handlePrevious = useCallback(() => {
     if (isAnimating) return;
     setIsAnimating(true);
     const newIndex = currentIndex > 0 ? currentIndex - 1 : images.length - 1;
@@ -56,9 +50,9 @@ const ImageModal: FC<ModalProps> = ({ images, currentIndex, onClose, onNavigate,
       onNavigate(newIndex);
       setIsAnimating(false);
     }, 200);
-  };
+  }, [isAnimating, currentIndex, images.length, onNavigate]);
 
-  const handleNext = () => {
+  const handleNext = useCallback(() => {
     if (isAnimating) return;
     setIsAnimating(true);
     const newIndex = currentIndex < images.length - 1 ? currentIndex + 1 : 0;
@@ -66,7 +60,7 @@ const ImageModal: FC<ModalProps> = ({ images, currentIndex, onClose, onNavigate,
       onNavigate(newIndex);
       setIsAnimating(false);
     }, 200);
-  };
+  }, [isAnimating, currentIndex, images.length, onNavigate]);
 
   const formatYear = (dateString: string | null) => {
     if (!dateString) return null;
