@@ -118,38 +118,39 @@ const ArticleSidebar: React.FC<ArticleSidebarProps> = ({
                     </button>
                 </div>
             </div>
-            <div
-                ref={scrollContainer}
-                className={`flex-1 overflow-y-auto p-3 md:p-4 custom-scrollbar min-h-0 relative transition-all duration-300 ${isMinimized ? 'max-h-0 opacity-0 p-0' : 'opacity-100'
-                    }`}
-                style={{
-                    WebkitOverflowScrolling: 'touch',
-                    overscrollBehavior: 'contain',
-                    pointerEvents: 'auto',
-                    touchAction: 'pan-y'
-                }}
-                onWheel={(e) => {
-                    e.stopPropagation();
-                    e.preventDefault();
-                    if (scrollContainer.current) {
-                        scrollContainer.current.scrollTop += e.deltaY;
-                    }
-                }}
-            >
-                <div className="space-y-2 md:space-y-3 pb-0 md:pb-4">
-                    {[...articles].reverse().map((article) => (
-                        <ArticleListItem
-                            key={article.id}
-                            article={article}
-                            isSelected={selectedArticle?.id === article.id}
-                            onSelect={handleSelectArticle}
-                            scrollContainer={scrollContainer}
-                            isMinimized={isMinimized}
-                            articleUrl={`/${lang}/${section}/${article.uid}`}
-                        />
-                    ))}
+            {!isMinimized && (
+                <div
+                    ref={scrollContainer}
+                    className="flex-1 overflow-y-auto p-3 md:p-4 custom-scrollbar min-h-0 relative transition-all duration-300 opacity-100"
+                    style={{
+                        WebkitOverflowScrolling: 'touch',
+                        overscrollBehavior: 'contain',
+                        pointerEvents: 'auto',
+                        touchAction: 'pan-y'
+                    }}
+                    onWheel={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        if (scrollContainer.current) {
+                            scrollContainer.current.scrollTop += e.deltaY;
+                        }
+                    }}
+                >
+                    <div className="space-y-2 md:space-y-3 pb-0 md:pb-4">
+                        {[...articles].reverse().map((article) => (
+                            <ArticleListItem
+                                key={article.id}
+                                article={article}
+                                isSelected={selectedArticle?.id === article.id}
+                                onSelect={handleSelectArticle}
+                                scrollContainer={scrollContainer}
+                                isMinimized={isMinimized}
+                                articleUrl={`/${lang}/${section}/${article.uid}`}
+                            />
+                        ))}
+                    </div>
                 </div>
-            </div>
+            )}
         </div>
     );
 };
