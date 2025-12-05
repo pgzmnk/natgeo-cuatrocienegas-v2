@@ -3,7 +3,43 @@
         "id": "poza-churince",
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_28oct2025_pozachurince_dia4/3dtiles_cesium_v1p1/tileset.json",
         "positionz": 679,
-        "clipY": 0
+        "clipY": 0,
+        "clip": {
+            "id": "KP8uleaChqxuN5mKO3lZpEQ0j8LNauIT",
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+                "coordinates": [
+                    [
+                        [
+                            -102.15908591284077,
+                            26.852141292168014
+                        ],
+                        [
+                            -102.14887765502654,
+                            26.848754463949717
+                        ],
+                        [
+                            -102.13712769281629,
+                            26.83605464563024
+                        ],
+                        [
+                            -102.1303592424625,
+                            26.847655758008827
+                        ],
+                        [
+                            -102.14854496859002,
+                            26.857446643068954
+                        ],
+                        [
+                            -102.15908591284077,
+                            26.852141292168014
+                        ]
+                    ]
+                ],
+                "type": "Polygon"
+            }
+        }
     },
     {
         "id": "becerra",
@@ -18,7 +54,43 @@
     {
         "id": "lagunachurince_misnomer",
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_18sep2025_playitasfinalday/playitasfinalday_18sep2025_3dtiles_cesium_v1p1/tileset.json",
-        "positionz": 582
+        "positionz": 582,
+        "clip": {
+            "id": "KP8uleaChqxuN5mKO3lZpEQ0j8LNauIT",
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+                "coordinates": [
+                    [
+                        [
+                            -102.15908591284077,
+                            26.852141292168014
+                        ],
+                        [
+                            -102.14887765502654,
+                            26.848754463949717
+                        ],
+                        [
+                            -102.13712769281629,
+                            26.83605464563024
+                        ],
+                        [
+                            -102.1303592424625,
+                            26.847655758008827
+                        ],
+                        [
+                            -102.14854496859002,
+                            26.857446643068954
+                        ],
+                        [
+                            -102.15908591284077,
+                            26.852141292168014
+                        ]
+                    ]
+                ],
+                "type": "Polygon"
+            }
+        }
     },
     {
         "id": "playitas",
@@ -34,6 +106,7 @@
         "id": "kiko_both",
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_4sep2025_job2_kiko_both/3dtiles_cesium_unzipped/tileset.json",
         "positionz": 540,
-        "hide": true
+        "hide": true,
+        "clip": false
     }
 ]
