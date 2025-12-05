@@ -33,6 +33,7 @@
     {
         "id": "kiko_both",
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_4sep2025_job2_kiko_both/3dtiles_cesium_unzipped/tileset.json",
-        "positionz": 540
+        "positionz": 540,
+        "hide": true
     }
 ]

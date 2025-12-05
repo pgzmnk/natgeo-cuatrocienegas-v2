@@ -22,6 +22,7 @@ interface TilesetConfig {
     url: string;
     positionz: number;
     clipY?: number; // Absolute Y value to clip at (clips everything above this Y)
+    hide?: boolean; // If true, skip loading this tileset
 }
 
 // Define bounds for Cuatro Ciénegas area
@@ -92,6 +93,9 @@ async function add3DTilesLayers(mapInstance: mapboxgl.Map, isDebugMode: boolean)
 
         // Loop through tilesets and add each one
         for (const config of tilesets) {
+            // Skip hidden tilesets
+            if (config.hide) continue;
+
             const tileset = scene.addTileset({
                 id: config.id,
                 url: config.url,
