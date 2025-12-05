@@ -1,0 +1,57 @@
+{
+  "id": "gallery_carousel",
+  "type": "SharedSlice",
+  "name": "GalleryCarousel",
+  "description": "GalleryCarousel",
+  "variations": [
+    {
+      "id": "default",
+      "name": "Default",
+      "docURL": "...",
+      "version": "initial",
+      "description": "Default",
+      "imageUrl": "",
+      "primary": {
+        "images": {
+          "type": "Group",
+          "config": {
+            "label": "Images",
+            "repeat": true,
+            "fields": {
+              "image": {
+                "type": "Image",
+                "config": {
+                  "label": "Image",
+                  "constraint": {},
+                  "thumbnails": []
+                }
+              },
+              "taken_by": {
+                "type": "Text",
+                "config": {
+                  "label": "Taken By",
+                  "placeholder": "e.g. Maria Rodriguez"
+                }
+              },
+              "location": {
+                "type": "Text",
+                "config": {
+                  "label": "Location",
+                  "placeholder": "e.g. Cuatrocienegas, Coahuila"
+                }
+              },
+              "year": {
+                "type": "Date",
+                "config": {
+                  "label": "Year",
+                  "placeholder": "e.g. 2024"
+                }
+              }
+            }
+          }
+        }
+      },
+      "items": {}
+    }
+  ]
+}

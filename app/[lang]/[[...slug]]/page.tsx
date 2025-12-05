@@ -6,8 +6,11 @@ import { createClient } from "@/prismicio";
 import { components } from "@/slices";
 import { getFullLocale, SimpleLocale } from '@/i18n';
 import { getDocumentType, PrismicDocumentType, createLocalizedUrl, getLocalizedSection } from '@/utils/documentType';
-
 import type { ArticlePostDocumentData, HomePageDocumentData, PageDocumentData } from '@/prismicio-types';
+import ArticleHero from "@/components/ArticleHero";
+import DecorativeBorder from "@/components/DecorativeBorder";
+
+
 
 type PageParams = {
     lang: string;
@@ -80,6 +83,44 @@ export default async function Page({ params: paramsPromise }: PageProps) {
             </main>
         );
     }
+
+
+    // Handle individual article pages
+    if (docType === PrismicDocumentType.ARTICLE_POST) {
+        const articleData = page.data as ArticlePostDocumentData;
+        const backgroundColor = articleData.article_main_background_color || '#000000';
+        const mainColor = articleData.article_main_color || '#ffffff';
+
+        return (
+            <main
+                className={`min-h-screen`}
+                style={{
+                    backgroundColor,
+                    '--article-bg-color': backgroundColor,
+                    '--article-text-color': mainColor,
+                } as React.CSSProperties}
+            >
+                <ArticleHero data={articleData} locale={lang as SimpleLocale} />
+                <article className="relative">
+                    <SliceZone
+                        slices={articleData.slices}
+                        components={components}
+                        context={{
+                            backgroundColor,
+                            mainColor,
+                            enableLetterbox: true,
+                            articleUid: uid,
+                            lang: lang as SimpleLocale
+                        }}
+                    />
+                    <div className="relative h-0">
+                        <DecorativeBorder color={mainColor} offsetY={0} />
+                    </div>
+                </article>
+            </main>
+        );
+    }
+
 
     // Handle other pages
     return (

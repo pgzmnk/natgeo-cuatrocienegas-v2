@@ -3,16 +3,21 @@
 import { useLayoutEffect, useRef, useCallback, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import Lenis from 'lenis';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import useWindowSize from '@/hooks/useWindowSize';
+
+if (typeof window !== 'undefined') {
+    gsap.registerPlugin(ScrollTrigger);
+}
 
 interface WindowWithLenis extends Window {
     lenis?: Lenis;
-    sequenceLoading?: boolean;
 }
 
 const SmoothScroller = () => {
     const lenisRef = useRef<Lenis | null>(null);
-    const rafRef = useRef<number | null>(null);
+    const rafIdRef = useRef<number | null>(null);
     const { isTablet } = useWindowSize();
     const pathname = usePathname();
 
@@ -26,6 +31,8 @@ const SmoothScroller = () => {
             touchMultiplier: isTablet ? 1 : 1.2,
             infinite: false,
             smoothWheel: true,
+            syncTouch: true,
+            syncTouchLerp: 0.075,
             lerp: isTablet ? 0.12 : 0.1
         });
 
@@ -33,13 +40,19 @@ const SmoothScroller = () => {
             (window as WindowWithLenis).lenis = lenisRef.current;
         }
 
-        lenisRef.current.raf(Date.now());
+        // RAF loop for Lenis animation (without ScrollTrigger sync)
+        const raf = (time: number) => {
+            lenisRef.current?.raf(time);
+            rafIdRef.current = requestAnimationFrame(raf);
+        };
+        rafIdRef.current = requestAnimationFrame(raf);
+
     }, [isTablet]);
 
     const destroyLenis = useCallback(() => {
-        if (rafRef.current) {
-            cancelAnimationFrame(rafRef.current);
-            rafRef.current = null;
+        if (rafIdRef.current) {
+            cancelAnimationFrame(rafIdRef.current);
+            rafIdRef.current = null;
         }
         if (lenisRef.current) {
             lenisRef.current.destroy();
@@ -51,10 +64,6 @@ const SmoothScroller = () => {
     }, []);
 
     useLayoutEffect(() => {
-        // Reset sequence loading on mount to prevent stuck scroll lock
-        if (typeof window !== 'undefined') {
-            (window as WindowWithLenis).sequenceLoading = false;
-        }
         initializeLenis();
         return destroyLenis;
     }, [initializeLenis, destroyLenis]);
@@ -70,104 +79,34 @@ const SmoothScroller = () => {
         if (lenisRef.current) {
             lenisRef.current.scrollTo(0, { immediate: true });
         }
-        // Reset sequence loading on page change
-        if (typeof window !== 'undefined') {
-            (window as WindowWithLenis).sequenceLoading = false;
-        }
-        
-        // Force Lenis to recalculate scroll limits after content loads
+
         const timeouts: NodeJS.Timeout[] = [];
         timeouts.push(setTimeout(() => {
             lenisRef.current?.resize();
+            ScrollTrigger.refresh();
         }, 100));
         timeouts.push(setTimeout(() => {
             lenisRef.current?.resize();
+            ScrollTrigger.refresh();
         }, 500));
-        timeouts.push(setTimeout(() => {
-            lenisRef.current?.resize();
-        }, 1000));
-        
+
         return () => {
             timeouts.forEach(timeout => clearTimeout(timeout));
         };
     }, [pathname]);
 
     useEffect(() => {
-        const preventScroll = (e: Event) => {
-            if ((window as WindowWithLenis).sequenceLoading) {
-                e.preventDefault();
-                e.stopPropagation();
-                return false;
-            }
-        };
-
-        const preventKeyScroll = (e: KeyboardEvent) => {
-            if ((window as WindowWithLenis).sequenceLoading) {
-                const keys = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
-                if (keys.includes(e.key)) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    return false;
-                }
-            }
-        };
-
-        const checkScrollLock = () => {
-            if (typeof window === 'undefined') return;
-
-            const isLoading = (window as WindowWithLenis).sequenceLoading;
-
-            if (isLoading) {
-                document.body.style.overflow = 'hidden';
-                document.body.style.position = 'fixed';
-                document.body.style.width = '100%';
-                document.body.style.height = '100vh';
-                document.documentElement.style.overflow = 'hidden';
-                if (lenisRef.current) {
-                    lenisRef.current.stop();
-                }
-            } else {
-                document.body.style.overflow = '';
-                document.body.style.position = '';
-                document.body.style.width = '';
-                document.body.style.height = '';
-                document.documentElement.style.overflow = '';
-                if (lenisRef.current) {
-                    lenisRef.current.start();
-                }
-            }
-        };
-
-        window.addEventListener('wheel', preventScroll, { passive: false });
-        window.addEventListener('touchmove', preventScroll, { passive: false });
-        window.addEventListener('keydown', preventKeyScroll, { passive: false });
-
-        const interval = setInterval(checkScrollLock, 16);
-        checkScrollLock();
-        
-        // Monitor document body height changes to update Lenis scroll limits
         const resizeObserver = new ResizeObserver(() => {
             lenisRef.current?.resize();
+            ScrollTrigger.refresh();
         });
-        
+
         if (document.body) {
             resizeObserver.observe(document.body);
         }
 
         return () => {
-            clearInterval(interval);
-            window.removeEventListener('wheel', preventScroll);
-            window.removeEventListener('touchmove', preventScroll);
-            window.removeEventListener('keydown', preventKeyScroll);
             resizeObserver.disconnect();
-            document.body.style.overflow = '';
-            document.body.style.position = '';
-            document.body.style.width = '';
-            document.body.style.height = '';
-            document.documentElement.style.overflow = '';
-            if (lenisRef.current) {
-                lenisRef.current.start();
-            }
         };
     }, []);
 

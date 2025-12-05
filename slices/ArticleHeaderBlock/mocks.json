@@ -1,0 +1,59 @@
+[
+	{
+		"__TYPE__": "SharedSliceContent",
+		"variation": "default",
+		"primary": {
+			"headers": {
+				"__TYPE__": "GroupContentType",
+				"value": [
+					{
+						"__TYPE__": "GroupItemContent",
+						"value": [
+							[
+								"header",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "Chapter One: The Desert Springs",
+									"type": "Text"
+								}
+							],
+							[
+								"font_family",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "font-bamba-bold",
+									"type": "Select"
+								}
+							],
+							[
+								"text_size",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "lg",
+									"type": "Select"
+								}
+							],
+							[
+								"text_color",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "#1e3a8a",
+									"type": "Color"
+								}
+							],
+							[
+								"alignment",
+								{
+									"__TYPE__": "FieldContent",
+									"value": "Center",
+									"type": "Select"
+								}
+							]
+						]
+					}
+				]
+			}
+		},
+		"items": []
+	}
+]

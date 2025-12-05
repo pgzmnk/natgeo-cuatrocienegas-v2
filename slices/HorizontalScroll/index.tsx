@@ -1,6 +1,6 @@
 'use client';
 
-import { FC, useRef, useState, useEffect, useCallback } from "react";
+import { FC, useRef, useCallback } from "react";
 import { Content, ImageField, RichTextField, LinkField, isFilled } from "@prismicio/client";
 import { SliceComponentProps } from "@prismicio/react";
 import { PrismicNextImage } from "@prismicio/next";
@@ -11,8 +11,10 @@ import { SimpleLocale } from '@/i18n';
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
+import usePinnedScroll from '@/hooks/usePinnedScroll';
+import useHydrationReady from '@/hooks/useHydrationReady';
 
-if (typeof window !== "undefined") {
+if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger);
 }
 
@@ -32,501 +34,235 @@ interface TimelineItem {
   image: ImageField;
 }
 
-const FONT_MAP = {
-  switzer: 'font-switzer',
-  bamba: 'font-bamba-bold',
-  averia: 'font-averia-serif-libre',
-  inter: 'font-inter'
-} as const;
+const FONT_MAP = { switzer: 'font-switzer', bamba: 'font-bamba-bold', averia: 'font-averia-serif-libre', inter: 'font-inter' } as const;
+const WEIGHT_MAP = { normal: 'font-normal', bold: 'font-bold', light: 'font-light', medium: 'font-medium' } as const;
+const ALIGNMENT_MAP = { left: 'text-left', center: 'text-center', right: 'text-right' } as const;
 
-const WEIGHT_MAP = {
-  normal: 'font-normal',
-  bold: 'font-bold',
-  light: 'font-light',
-  medium: 'font-medium'
-} as const;
-
-const ALIGNMENT_MAP = {
-  left: 'text-left',
-  center: 'text-center',
-  right: 'text-right'
-} as const;
-
-const ANIMATION_CONFIG = {
-  SLIDE_DURATION: 0.55,
-  FADE_IN_DURATION: 0.6,
-  FADE_OUT_DURATION: 0.3,
-  FADE_IN_DELAY: 0.05,
-  EASE: "cubic-bezier(.74,.35,0,.97)" as const,
-  LINE_EASE: "cubic-bezier(0.33, 0, 0.67, 1)" as const,
-} as const;
-
-const INTERACTION_CONFIG = {
-  WHEEL_THRESHOLD: 15,
-  WHEEL_COOLDOWN_MS: 100,
-  SWIPE_THRESHOLD: 50,
-} as const;
+const ANIMATION = { SLIDE: 0.55, FADE: 0.5, SECTION_FADE: 0.8 };
+const MOBILE_ITEM_WIDTH = 56;
 
 const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const slidesContainerRef = useRef<HTMLDivElement>(null);
   const lineRef = useRef<HTMLDivElement>(null);
-  const lineContainerRef = useRef<HTMLDivElement>(null);
-  const mobileIndicatorItemsRef = useRef<HTMLDivElement>(null);
+  const mobileIndicatorRef = useRef<HTMLDivElement>(null);
+  const mobileTrackRef = useRef<HTMLDivElement>(null);
   const desktopIndicatorRef = useRef<HTMLDivElement>(null);
-  const [activeYearIndex, setActiveYearIndex] = useState(0);
-  const [isMobile, setIsMobile] = useState(false);
-  const currentSlideRef = useRef(0);
-  const isAnimatingRef = useRef(false);
-  const lastWheelTimeRef = useRef(0);
-  const lastExitSlideRef = useRef(0);
-  const gotoSlideRef = useRef<((index: number, immediate?: boolean) => void) | null>(null);
+  const lineContainerRef = useRef<HTMLDivElement>(null);
 
   const timeline = slice.primary.timeline as TimelineItem[] | undefined;
+  const slidesCount = timeline?.length || 0;
+  const totalSections = slidesCount + 1;
+  const isReady = useHydrationReady(slidesCount > 0);
 
-  useEffect(() => {
-    const handleResize = () => {
-      const mobile = window.innerWidth < 1024;
-      setIsMobile(mobile);
-      ScrollTrigger.refresh();
-    };
+  const updateIndicators = useCallback((index: number) => {
+    const clampedIndex = Math.max(0, Math.min(slidesCount - 1, index));
 
-    handleResize();
-    window.addEventListener('resize', handleResize);
+    if (lineRef.current) {
+      gsap.to(lineRef.current, { scaleX: clampedIndex / Math.max(1, slidesCount - 1), duration: 0.3, ease: 'power2.out' });
+    }
 
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
+    if (mobileTrackRef.current) {
+      const translateX = -clampedIndex * MOBILE_ITEM_WIDTH;
+      gsap.to(mobileTrackRef.current, { x: translateX, duration: 0.35, ease: 'power2.out' });
+    }
 
-  const updateIndicator = useCallback((items: NodeListOf<Element>, progress: number, isMobile: boolean) => {
-    if (!items?.length) return;
-
-    items.forEach((item, index) => {
-      const distance = progress - index;
-      const absDistance = Math.abs(distance);
-      const t = Math.max(0, 1 - absDistance);
-
-      // Clean opacity calculation - only for indicators, not slides
-      const opacity = index === Math.round(progress) ? 1 :
-                     absDistance <= 1 ? 0.7 : 0.4;
-      const scale = 0.5 + t * 0.5 * (distance < 0 ? 0.96 : 1);
-      const y = isMobile ? 0 : absDistance * 3;
-      const weight = 400 + t * 300;
-      const spacing = t * 0.02;
-
-      gsap.to(item, {
-        opacity,
-        scale,
-        y,
-        duration: 0.3,
-        ease: "cubic-bezier(0.25, 0.1, 0.25, 1)",
-        overwrite: true,
-        force3D: true
-      });
-
-      const textElement = item.querySelector('span');
-      if (textElement) {
-        gsap.to(textElement, {
-          fontWeight: weight,
-          letterSpacing: `${spacing}em`,
-          duration: 0.25,
-          ease: "power1.out",
-          overwrite: true
-        });
-      }
+    document.querySelectorAll('[data-mobile-year]').forEach((item, i) => {
+      const isActive = i === clampedIndex;
+      const distance = Math.abs(clampedIndex - i);
+      const opacity = isActive ? 1 : distance === 1 ? 0.6 : distance === 2 ? 0.3 : 0;
+      const scale = isActive ? 1.15 : distance === 1 ? 0.9 : 0.75;
+      gsap.to(item, { opacity, scale, duration: 0.3, ease: 'power2.out' });
     });
-  }, []);
 
-  useGSAP(() => {
-    if (!timeline?.length) return;
+    document.querySelectorAll('[data-desktop-year]').forEach((item, i) => {
+      const isActive = i === clampedIndex;
+      const distance = Math.abs(clampedIndex - i);
+      gsap.to(item, { opacity: isActive ? 1 : distance <= 1 ? 0.7 : 0.4, scale: isActive ? 1 : 0.75, duration: 0.25, ease: 'power2.out' });
+    });
+  }, [slidesCount]);
 
-    const container = containerRef.current;
-    const inner = innerRef.current;
+  const animateToSlide = useCallback((targetIndex: number, onComplete?: () => void) => {
     const slidesContainer = slidesContainerRef.current;
-    const line = lineRef.current;
-    const lineContainer = lineContainerRef.current;
-    const mobileIndicatorItems = mobileIndicatorItemsRef.current;
-    const desktopIndicator = desktopIndicatorRef.current;
+    const inner = innerRef.current;
+    if (!slidesContainer || !inner) return;
 
-    if (!container || !inner || !slidesContainer || !line || !lineContainer) return;
+    const isFadeOut = targetIndex >= slidesCount;
 
-    // Force refresh on navigation
-    ScrollTrigger.refresh(true);
-
-    const slidesCount = timeline.length;
-
-    const updateVisuals = (slideIndex: number) => {
-      const indicatorProgress = Math.max(0, Math.min(timeline.length - 1, slideIndex));
-
-      if (mobileIndicatorItems && window.innerWidth < 1024) {
-        updateIndicator(mobileIndicatorItems.querySelectorAll('[data-mobile-year-item]'), indicatorProgress, true);
-      }
-      if (desktopIndicator && window.innerWidth >= 1024) {
-        updateIndicator(desktopIndicator.querySelectorAll('[data-desktop-year-item]'), indicatorProgress, false);
-      }
-
-      const lineProgress = Math.max(0, Math.min(1, slideIndex / (timeline.length - 1)));
-      gsap.to(line, {
-        scaleX: lineProgress,
-        duration: ANIMATION_CONFIG.FADE_IN_DURATION,
-        ease: ANIMATION_CONFIG.LINE_EASE,
-        overwrite: true
+    if (isFadeOut) {
+      gsap.to([slidesContainer, lineContainerRef.current, mobileIndicatorRef.current, desktopIndicatorRef.current].filter(Boolean), {
+        opacity: 0, duration: ANIMATION.FADE, ease: 'power2.in'
       });
-
-      const currentIdx = Math.round(indicatorProgress);
-      if (currentIdx !== activeYearIndex && currentIdx >= 0 && currentIdx < timeline.length) {
-        setActiveYearIndex(currentIdx);
-      }
-    };
-
-    const initializeComponent = () => {
-      gsap.set(container, { visibility: 'hidden' });
-      gsap.set(slidesContainer, { x: 0, opacity: 1 });
-      gsap.set(inner, { opacity: 0 });
-      gsap.set([lineContainer, mobileIndicatorItems, desktopIndicator].filter(Boolean), { opacity: 0 });
-      gsap.set(line, { scaleX: 0 });
-
-      // Ensure all slides are at full opacity
-      const slides = slidesContainer.querySelectorAll('[data-slide]');
-      gsap.set(slides, { opacity: 1 });
-
-      currentSlideRef.current = 0;
-      isAnimatingRef.current = false;
-      lastExitSlideRef.current = 0;
-      updateVisuals(0);
-    };
-
-    const gotoSlide = (index: number, immediate = false) => {
-      if (isAnimatingRef.current && !immediate) return;
-
-      const targetIndex = Math.max(0, Math.min(slidesCount - 1, index));
-      if (targetIndex === currentSlideRef.current) return;
-
-      isAnimatingRef.current = true;
-      currentSlideRef.current = targetIndex;
-
-      // Update visuals once for the target
-      updateVisuals(targetIndex);
-
+      gsap.to(inner, { opacity: 0, duration: ANIMATION.SECTION_FADE, delay: 0.2, ease: 'power2.in', onComplete });
+    } else {
       gsap.to(slidesContainer, {
         x: -targetIndex * window.innerWidth,
-        duration: immediate ? 0.3 : ANIMATION_CONFIG.SLIDE_DURATION,
-        ease: ANIMATION_CONFIG.EASE,
-        overwrite: true,
-        onComplete: () => {
-          isAnimatingRef.current = false;
-        }
-      });
-    };
-
-    gotoSlideRef.current = gotoSlide;
-
-    const jumpToSlide = (index: number) => {
-      currentSlideRef.current = index;
-      gsap.set(slidesContainer, { x: -index * window.innerWidth });
-      gsap.set(line, { scaleX: index === 0 ? 0 : index / (slidesCount - 1) });
-      updateVisuals(index);
-    };
-
-    let currentAnimation: gsap.core.Tween | null = null;
-    let isVisible = false;
-
-    const animateContent = (show: boolean, onComplete?: () => void) => {
-      const targets = [inner, lineContainer, mobileIndicatorItems, desktopIndicator].filter(Boolean);
-
-      if (currentAnimation) currentAnimation.kill();
-      isVisible = show;
-
-      gsap.set(container, { visibility: show ? 'visible' : 'hidden', delay: show ? 0 : ANIMATION_CONFIG.FADE_OUT_DURATION });
-
-      currentAnimation = gsap.to(targets, {
-        opacity: show ? 1 : 0,
-        duration: show ? ANIMATION_CONFIG.FADE_IN_DURATION : ANIMATION_CONFIG.FADE_OUT_DURATION,
-        delay: show ? ANIMATION_CONFIG.FADE_IN_DELAY : 0,
-        ease: 'power2.' + (show ? 'out' : 'in'),
-        overwrite: true,
+        duration: ANIMATION.SLIDE,
+        ease: 'cubic-bezier(.74,.35,0,.97)',
         onComplete
       });
-    };
+      updateIndicators(targetIndex);
+    }
+  }, [slidesCount, updateIndicators]);
 
-    const showContent = () => animateContent(true);
-    const hideContent = (onComplete?: () => void) => animateContent(false, onComplete);
+  const showContent = useCallback((index: number) => {
+    const slidesContainer = slidesContainerRef.current;
+    const inner = innerRef.current;
+    if (!slidesContainer || !inner) return;
 
-    initializeComponent();
+    gsap.set(inner, { opacity: 1 });
+    gsap.set(slidesContainer, { opacity: 1, x: -index * window.innerWidth });
+    gsap.to([lineContainerRef.current, mobileIndicatorRef.current, desktopIndicatorRef.current].filter(Boolean), {
+      opacity: 1, duration: ANIMATION.FADE, delay: 0.05, ease: 'power2.out'
+    });
+    updateIndicators(index);
+  }, [updateIndicators]);
 
-    const st = ScrollTrigger.create({
-      trigger: container,
-      start: "top top",
-      end: () => `+=${(slidesCount + 0.5) * window.innerHeight}`,
-      pin: inner,
-      pinSpacing: true,
-      anticipatePin: 0.2,
-      invalidateOnRefresh: true,
-      scrub: false,
-      markers: false,
+  const { currentIndex, setCurrentIndex, setAnimating } = usePinnedScroll({
+    containerRef,
+    innerRef,
+    totalItems: totalSections,
+    onNavigate: (idx) => {
+      setAnimating(true);
+      animateToSlide(idx, () => setAnimating(false));
+      setCurrentIndex(idx);
+    },
+    onEnter: () => { setCurrentIndex(0); showContent(0); },
+    onLeave: () => gsap.set(innerRef.current, { opacity: 0 }),
+    onEnterBack: () => { setCurrentIndex(slidesCount - 1); showContent(slidesCount - 1); },
+    onLeaveBack: () => gsap.set(innerRef.current, { opacity: 1 }),
+    enabled: isReady && slidesCount > 0,
+  });
 
-      onEnter: () => {
-        jumpToSlide(lastExitSlideRef.current || 0);
-        showContent();
-      },
+  const handleYearClick = useCallback((index: number) => {
+    if (currentIndex.current === index) return;
+    setAnimating(true);
+    animateToSlide(index, () => setAnimating(false));
+    setCurrentIndex(index);
+  }, [animateToSlide, setAnimating, setCurrentIndex, currentIndex]);
 
-      onLeave: () => {
-        lastExitSlideRef.current = currentSlideRef.current;
-        hideContent();
-      },
+  useGSAP(() => {
+    if (!isReady || !slidesCount) return;
+    gsap.set(innerRef.current, { opacity: 0 });
+    gsap.set(slidesContainerRef.current, { x: 0, opacity: 1 });
+    gsap.set(lineRef.current, { scaleX: 0 });
+    gsap.set(mobileTrackRef.current, { x: 0 });
+    gsap.set([lineContainerRef.current, mobileIndicatorRef.current, desktopIndicatorRef.current].filter(Boolean), { opacity: 0 });
 
-      onEnterBack: () => {
-        jumpToSlide(lastExitSlideRef.current >= slidesCount - 1 ? slidesCount - 1 : lastExitSlideRef.current);
-        showContent();
-      },
-
-      onLeaveBack: () => {
-        lastExitSlideRef.current = currentSlideRef.current;
-        hideContent();
-      }
+    document.querySelectorAll('[data-mobile-year]').forEach((item, i) => {
+      gsap.set(item, { opacity: i === 0 ? 1 : i <= 2 ? 0.3 : 0, scale: i === 0 ? 1.15 : 0.75 });
+    });
+    document.querySelectorAll('[data-desktop-year]').forEach((item, i) => {
+      gsap.set(item, { opacity: i === 0 ? 1 : 0.4, scale: i === 0 ? 1 : 0.75 });
     });
 
-    const exitBoundary = (direction: number) => {
-      if (isAnimatingRef.current) return;
+    ScrollTrigger.refresh();
+  }, { scope: containerRef, dependencies: [isReady, slidesCount] });
 
-      lastExitSlideRef.current = direction > 0 ? slidesCount - 1 : 0;
-      isAnimatingRef.current = true;
-
-      hideContent(() => {
-        const element = st.trigger || container;
-        const rect = element.getBoundingClientRect();
-        const targetScroll = rect.top + window.scrollY +
-          (direction > 0 ? (slidesCount + 1) : -1) * window.innerHeight;
-
-        window.scrollTo({ top: targetScroll, behavior: 'smooth' });
-
-        setTimeout(() => {
-          isAnimatingRef.current = false;
-        }, 800);
-      });
-    };
-
-    const handleNavigation = (direction: number) => {
-      const targetSlide = currentSlideRef.current + direction;
-
-      if (targetSlide >= slidesCount) exitBoundary(1);
-      else if (targetSlide < 0) exitBoundary(-1);
-      else gotoSlide(targetSlide);
-    };
-
-    const handleWheel = (e: WheelEvent) => {
-      if (!st.isActive) return;
-
-      e.preventDefault();
-      e.stopPropagation();
-
-      if (Math.abs(e.deltaY) < INTERACTION_CONFIG.WHEEL_THRESHOLD) return;
-
-      const now = Date.now();
-      if (isAnimatingRef.current) {
-        lastWheelTimeRef.current = now;
-        return;
-      }
-
-      if (now - lastWheelTimeRef.current < INTERACTION_CONFIG.WHEEL_COOLDOWN_MS) {
-        return;
-      }
-
-      lastWheelTimeRef.current = now;
-      const direction = e.deltaY > 0 ? 1 : -1;
-      handleNavigation(direction);
-    };
-
-    let touchStartY = 0;
-    let touchStartX = 0;
-
-    const handleTouchStart = (e: TouchEvent) => {
-      touchStartY = e.touches[0].clientY;
-      touchStartX = e.touches[0].clientX;
-    };
-
-    const handleTouchEnd = (e: TouchEvent) => {
-      if (!st.isActive || isAnimatingRef.current) return;
-
-      const touchEndY = e.changedTouches[0].clientY;
-      const touchEndX = e.changedTouches[0].clientX;
-      const deltaY = touchStartY - touchEndY;
-      const deltaX = touchStartX - touchEndX;
-
-      const isVerticalSwipe = Math.abs(deltaY) > Math.abs(deltaX);
-      const threshold = INTERACTION_CONFIG.SWIPE_THRESHOLD;
-
-      if (isVerticalSwipe && Math.abs(deltaY) > threshold) {
-        handleNavigation(deltaY > 0 ? 1 : -1);
-      } else if (!isVerticalSwipe && Math.abs(deltaX) > threshold) {
-        const targetSlide = currentSlideRef.current + (deltaX > 0 ? 1 : -1);
-        if (targetSlide >= 0 && targetSlide < slidesCount) gotoSlide(targetSlide);
-      }
-    };
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (!st.isActive || isAnimatingRef.current) return;
-
-      const keyMap: Record<string, number> = {
-        'ArrowDown': 1,
-        'PageDown': 1,
-        'ArrowUp': -1,
-        'PageUp': -1,
-        'ArrowRight': 1,
-        'ArrowLeft': -1,
-      };
-
-      const direction = keyMap[e.key];
-      if (!direction) return;
-
-      e.preventDefault();
-
-      if (e.key.includes('Arrow')) {
-        const targetSlide = currentSlideRef.current + direction;
-        if (targetSlide >= 0 && targetSlide < slidesCount) gotoSlide(targetSlide);
-      } else {
-        handleNavigation(direction);
-      }
-    };
-
-    container.addEventListener('wheel', handleWheel, { passive: false });
-    container.addEventListener('touchstart', handleTouchStart, { passive: true });
-    container.addEventListener('touchend', handleTouchEnd, { passive: true });
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      if (currentAnimation) currentAnimation.kill();
-      st.kill();
-
-      container.removeEventListener('wheel', handleWheel);
-      container.removeEventListener('touchstart', handleTouchStart);
-      container.removeEventListener('touchend', handleTouchEnd);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-
-  }, { dependencies: [timeline, isMobile, updateIndicator], scope: containerRef, revertOnUpdate: true });
-
-  if (!timeline?.length) {
-    return null;
-  }
+  if (!timeline?.length) return null;
 
   return (
-    <section ref={containerRef} className="relative w-full bg-black">
-      <div ref={innerRef} className="relative w-full h-screen overflow-hidden">
-        <div
-          ref={mobileIndicatorItemsRef}
-          className="fixed top-20 sm:top-24 md:top-26 left-1/2 -translate-x-1/2 z-30 pointer-events-none select-none lg:hidden flex flex-row items-center justify-center gap-3 sm:gap-4 md:gap-5 opacity-0"
-        >
-          {timeline.map((item, index) => (
-            <div
-              key={index}
-              data-mobile-year-item
-              data-year-index={index}
-              className="relative flex items-center justify-center origin-center"
-            >
-              <span className="block font-bold text-white tracking-wider whitespace-nowrap text-center text-xs sm:text-sm md:text-base shadow-text tabular-nums will-change-transform">
-                {item.year}
-              </span>
+    <section ref={containerRef} className="relative w-full bg-black" data-slice-type={slice.slice_type} style={{ height: '200vh', isolation: 'isolate' }}>
+      <div ref={innerRef} className="relative w-full overflow-hidden" style={{ height: '100dvh' }}>
+        {/* Mobile year indicators - centered carousel at bottom */}
+        <div ref={mobileIndicatorRef} className="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-30 pointer-events-none select-none lg:hidden opacity-0">
+          <div className="relative overflow-hidden" style={{ width: MOBILE_ITEM_WIDTH * 5 }}>
+            <div ref={mobileTrackRef} className="flex" style={{ marginLeft: MOBILE_ITEM_WIDTH * 2 }}>
+              {timeline.map((item, index) => (
+                <div key={index} data-mobile-year className="flex-shrink-0 flex items-center justify-center origin-center" style={{ width: MOBILE_ITEM_WIDTH }}>
+                  <span className="block font-bold text-white tracking-wide whitespace-nowrap text-center text-xs sm:text-sm shadow-text tabular-nums">{item.year}</span>
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
         </div>
 
-        <div
-          ref={desktopIndicatorRef}
-          className="hidden lg:block fixed left-6 xl:left-10 2xl:left-12 top-24 xl:top-26 z-30 select-none opacity-0"
-        >
+        {/* Desktop year indicators */}
+        <div ref={desktopIndicatorRef} className="hidden lg:block fixed left-6 xl:left-10 2xl:left-12 top-24 xl:top-26 z-30 select-none opacity-0">
           <div className="flex flex-col gap-2 lg:gap-3">
             {timeline.map((item, index) => (
-              <div
-                key={index}
-                data-desktop-year-item
-                data-year-index={index}
-                onClick={() => gotoSlideRef.current?.(index)}
-                className="relative origin-left cursor-pointer pointer-events-auto transition-opacity hover:opacity-70"
-              >
-                <span className="block font-bold text-white tracking-wider whitespace-nowrap text-base lg:text-lg xl:text-xl shadow-text tabular-nums will-change-transform">
-                  {item.year}
-                </span>
+              <div key={index} data-desktop-year onClick={() => handleYearClick(index)} className="relative origin-left cursor-pointer pointer-events-auto transition-opacity hover:opacity-70">
+                <span className="block font-bold text-white tracking-wider whitespace-nowrap text-base lg:text-lg xl:text-xl shadow-text tabular-nums">{item.year}</span>
               </div>
             ))}
           </div>
         </div>
 
+        {/* Progress line */}
         <div ref={lineContainerRef} className="absolute top-1/2 left-0 w-full h-px transform -translate-y-1/2 z-0 hidden sm:block pointer-events-none opacity-0">
           <div className="absolute inset-0 bg-white/30" />
           <div ref={lineRef} className="relative h-full bg-white origin-left scale-x-0" />
         </div>
 
-        <div ref={slidesContainerRef} className="flex h-full relative z-10" style={{ width: `${timeline.length * 100}vw` }}>
+        {/* Slides */}
+        <div ref={slidesContainerRef} className="flex h-full relative z-10" style={{ width: `${slidesCount * 100}vw` }}>
           {timeline.map((item, index) => {
-            const subtitleAlignment = ALIGNMENT_MAP[item.year_subtitle_alignment as keyof typeof ALIGNMENT_MAP] || 'text-center';
+            const subtitleAlign = ALIGNMENT_MAP[item.year_subtitle_alignment as keyof typeof ALIGNMENT_MAP] || 'text-center';
             const subtitleFont = FONT_MAP[item.year_subtitle_font_family as keyof typeof FONT_MAP] || 'font-switzer';
             const subtitleWeight = WEIGHT_MAP[item.year_subtitle_font_weight as keyof typeof WEIGHT_MAP] || 'font-medium';
-
-            const descAlignment = ALIGNMENT_MAP[item.description_alignment as keyof typeof ALIGNMENT_MAP] || 'text-center';
+            const descAlign = ALIGNMENT_MAP[item.description_alignment as keyof typeof ALIGNMENT_MAP] || 'text-center';
             const descFont = FONT_MAP[item.description_font_family as keyof typeof FONT_MAP] || 'font-inter';
             const descWeight = WEIGHT_MAP[item.description_font_weight as keyof typeof WEIGHT_MAP] || 'font-normal';
 
-            const hasLink = isFilled.link(item.article_link);
             let linkUrl: string | null = null;
-
-            if (hasLink && item.article_link) {
-              if ('uid' in item.article_link && item.article_link.uid && 'lang' in item.article_link && item.article_link.lang) {
-                const locale = item.article_link.lang.split('-')[0] as SimpleLocale;
-                const section = getLocalizedSection('articles', locale);
-                linkUrl = `/${locale}/${section}/${item.article_link.uid}`;
-              } else if ('url' in item.article_link && item.article_link.url) {
-                linkUrl = item.article_link.url;
+            if (isFilled.link(item.article_link) && item.article_link) {
+              if ('uid' in item.article_link && item.article_link.uid && 'lang' in item.article_link) {
+                const locale = (item.article_link.lang as string).split('-')[0] as SimpleLocale;
+                linkUrl = `/${locale}/${getLocalizedSection('articles', locale)}/${item.article_link.uid}`;
+              } else if ('url' in item.article_link) {
+                linkUrl = item.article_link.url as string;
               }
             }
 
-            const content = (
-              <div className="w-full flex flex-col lg:flex-row items-end justify-start gap-8 lg:gap-16">
-                <div className="w-full lg:w-auto lg:min-w-[350px] lg:max-w-[500px] order-2 lg:order-1">
-                  <div className={`mb-6 ${subtitleFont} ${subtitleWeight}`}>
-                    <RichText
-                      field={item.year_subtitle}
-                      config={{
-                        textColor: '#ffffff',
-                        textAlign: subtitleAlignment,
-                        animated: false,
-                        maxWidth: '100%'
-                      }}
-                    />
+            const mobileContent = (
+              <div className="w-full flex flex-col items-end justify-end gap-4 sm:gap-6 h-full lg:hidden">
+                {item.image?.url && (
+                  <div className="relative flex-shrink-0 flex items-end justify-center w-full" style={{ maxHeight: '45vh' }}>
+                    <PrismicNextImage field={item.image} width={800} height={600} className="max-h-full w-auto object-contain" sizes="90vw" priority={index === 0} fallbackAlt="" />
                   </div>
-
+                )}
+                <div className="w-full">
+                  <div className={`mb-3 sm:mb-4 ${subtitleFont} ${subtitleWeight}`}>
+                    <RichText field={item.year_subtitle} config={{ textColor: '#ffffff', textAlign: subtitleAlign, animated: false, maxWidth: '100%' }} />
+                  </div>
                   <div className={`${descFont} ${descWeight}`}>
-                    <RichText
-                      field={item.description}
-                      config={{
-                        textColor: 'rgba(255, 255, 255, 0.9)',
-                        textAlign: descAlignment,
-                        animated: false,
-                        maxWidth: '100%'
-                      }}
-                    />
+                    <RichText field={item.description} config={{ textColor: 'rgba(255,255,255,0.9)', textAlign: descAlign, animated: false, maxWidth: '100%' }} />
                   </div>
                 </div>
+              </div>
+            );
 
+            const desktopContent = (
+              <div className="w-full hidden lg:flex lg:flex-row items-end justify-start gap-16">
+                <div className="lg:min-w-[350px] lg:max-w-[500px]">
+                  <div className={`mb-6 ${subtitleFont} ${subtitleWeight}`}>
+                    <RichText field={item.year_subtitle} config={{ textColor: '#ffffff', textAlign: subtitleAlign, animated: false, maxWidth: '100%' }} />
+                  </div>
+                  <div className={`${descFont} ${descWeight}`}>
+                    <RichText field={item.description} config={{ textColor: 'rgba(255,255,255,0.9)', textAlign: descAlign, animated: false, maxWidth: '100%' }} />
+                  </div>
+                </div>
                 {item.image?.url && (
-                  <div className="relative flex-shrink-0 flex items-center justify-center order-1 lg:order-2" style={{ height: '60vh', maxHeight: '60vh', width: 'auto' }}>
-                    <PrismicNextImage field={item.image} width={800} height={600} className="h-full w-auto object-contain" sizes="(max-width: 640px) 80vw, (max-width: 1024px) 45vw, 500px" priority={index === 0} fallbackAlt="" />
+                  <div className="relative flex-shrink-0 flex items-center justify-center" style={{ height: '60vh', maxHeight: '60vh' }}>
+                    <PrismicNextImage field={item.image} width={800} height={600} className="h-full w-auto object-contain" sizes="500px" priority={index === 0} fallbackAlt="" />
                   </div>
                 )}
               </div>
             );
 
             return (
-              <div key={index} className="relative w-screen h-full flex items-end justify-start px-4 sm:px-6 md:px-8 lg:px-16 pb-12 lg:pb-16 opacity-100" data-slide={index} style={{ opacity: 1 }}>
-                {hasLink && linkUrl ? (
-                  <TransitionLink
-                    href={linkUrl}
-                    className="w-full transition-opacity hover:opacity-80"
-                  >
-                    {content}
+              <div key={index} className="relative w-screen h-full flex items-end justify-start px-4 sm:px-6 md:px-8 lg:px-16 pb-16 sm:pb-20 lg:pb-16 pt-16 sm:pt-20 lg:pt-0">
+                {linkUrl ? (
+                  <TransitionLink href={linkUrl} className="w-full transition-opacity hover:opacity-80">
+                    {mobileContent}
+                    {desktopContent}
                   </TransitionLink>
                 ) : (
-                  content
+                  <>
+                    {mobileContent}
+                    {desktopContent}
+                  </>
                 )}
               </div>
             );
