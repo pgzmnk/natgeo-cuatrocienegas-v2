@@ -372,7 +372,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
         }
       };
 
-      // CONTAINER-level wheel handler (not window) to avoid conflicts
+      // WINDOW-level wheel handler with CAPTURE phase to intercept before Lenis
       const handleWheel = (e: WheelEvent) => {
         if (!isPinned || !loadingState.isLoaded) return;
 
@@ -382,19 +382,19 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
 
         if (Math.abs(e.deltaY) < INTERACTION.WHEEL_THRESHOLD) return;
 
-        // At boundaries, don't capture - let natural scroll happen
+        // At boundaries, don't capture - let Lenis handle natural scroll
         if (!scrollingDown && atFirstSection) return;
         if (scrollingDown && atLastSection && currentIndex === textSections.length) return;
 
+        // Intercept event BEFORE Lenis processes it
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
         const now = Date.now();
         if (isAnimating || now - lastWheelTime < INTERACTION.WHEEL_COOLDOWN_MS) {
-          e.preventDefault();
-          e.stopPropagation();
           return;
         }
 
-        e.preventDefault();
-        e.stopPropagation();
         lastWheelTime = now;
 
         if (atLastSection && scrollingDown && endFadeOut && currentIndex === textSections.length - 1) {
@@ -418,7 +418,6 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       const handleTouchMove = (e: TouchEvent) => {
         if (!isPinned) return;
 
-        // Calculate swipe direction during move
         const deltaY = touchStartY - e.touches[0].clientY;
         const swipingDown = deltaY > 0;
         const swipingUp = deltaY < 0;
@@ -426,13 +425,12 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
         const atFirstSection = currentIndex <= 0;
         const inFadeOut = endFadeOut && currentIndex === textSections.length;
 
-        // Allow exit: at first slide swiping up, or fade-out complete swiping down
-        if ((atFirstSection && swipingUp) || (inFadeOut && readyToExit && swipingDown)) {
-          return; // Allow native scroll
-        }
+        // Allow exit at boundaries
+        if ((atFirstSection && swipingUp) || (inFadeOut && readyToExit && swipingDown)) return;
 
-        // Prevent native scroll for all other cases while pinned
+        // Intercept before Lenis
         e.preventDefault();
+        e.stopImmediatePropagation();
       };
 
       const handleTouchEnd = (e: TouchEvent) => {
@@ -571,18 +569,18 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
 
       gsap.set(inner, { opacity: 1 });
 
-      // Add CONTAINER-level event listeners
-      container.addEventListener('wheel', handleWheel, { passive: false });
-      container.addEventListener('touchstart', handleTouchStart, { passive: true });
-      container.addEventListener('touchmove', handleTouchMove, { passive: false });
-      container.addEventListener('touchend', handleTouchEnd, { passive: true });
+      // WINDOW-level handlers with CAPTURE to intercept before Lenis
+      window.addEventListener('wheel', handleWheel, { passive: false, capture: true });
+      window.addEventListener('touchstart', handleTouchStart, { passive: true, capture: true });
+      window.addEventListener('touchmove', handleTouchMove, { passive: false, capture: true });
+      window.addEventListener('touchend', handleTouchEnd, { passive: true, capture: true });
 
       return () => {
         container.style.touchAction = '';
-        container.removeEventListener('wheel', handleWheel);
-        container.removeEventListener('touchstart', handleTouchStart);
-        container.removeEventListener('touchmove', handleTouchMove);
-        container.removeEventListener('touchend', handleTouchEnd);
+        window.removeEventListener('wheel', handleWheel, { capture: true });
+        window.removeEventListener('touchstart', handleTouchStart, { capture: true });
+        window.removeEventListener('touchmove', handleTouchMove, { capture: true });
+        window.removeEventListener('touchend', handleTouchEnd, { capture: true });
         cleanupSplitText(container, splitInstances);
       };
     } else {

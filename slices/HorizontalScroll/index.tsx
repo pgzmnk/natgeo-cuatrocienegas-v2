@@ -18,6 +18,7 @@ if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
 }
 
+
 export type HorizontalScrollProps = SliceComponentProps<Content.HorizontalScrollSlice>;
 
 interface TimelineItem {
@@ -381,6 +382,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       ScrollTrigger.refresh();
     }, 100);
 
+    // WINDOW-level wheel handler with CAPTURE phase to intercept before Lenis
     const handleWheel = (e: WheelEvent) => {
       if (!isPinned) return;
 
@@ -391,21 +393,21 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
       if (Math.abs(e.deltaY) < INTERACTION.WHEEL_THRESHOLD) return;
 
-      // At first slide scrolling up - allow native scroll
+      // At first slide scrolling up - let Lenis handle natural scroll
       if (!scrollingDown && atFirstSection) return;
 
-      // In fade out section scrolling down - allow native scroll to exit
+      // In fade out section scrolling down - let Lenis handle natural scroll to exit
       if (scrollingDown && inFadeOut) return;
+
+      // Intercept event BEFORE Lenis processes it
+      e.preventDefault();
+      e.stopImmediatePropagation();
 
       const now = Date.now();
       if (isAnimating || now - lastWheelTime < INTERACTION.WHEEL_COOLDOWN_MS) {
-        e.preventDefault();
-        e.stopPropagation();
         return;
       }
 
-      e.preventDefault();
-      e.stopPropagation();
       lastWheelTime = now;
 
       // At last real slide scrolling down - go to fade out section
@@ -430,22 +432,19 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
     const handleTouchMove = (e: TouchEvent) => {
       if (!isPinned) return;
 
-      // Calculate swipe direction during move
       const deltaY = touchStartY - e.touches[0].clientY;
       const swipingDown = deltaY > 0;
       const swipingUp = deltaY < 0;
 
-      // Only allow native scroll in specific exit conditions
       const atFirstSection = currentIndex <= 0;
       const inFadeOut = currentIndex === FADE_OUT_INDEX;
 
-      // Allow exit: at first slide swiping up, or fade-out complete swiping down
-      if ((atFirstSection && swipingUp) || (inFadeOut && readyToExit && swipingDown)) {
-        return; // Allow native scroll
-      }
+      // Allow exit at boundaries
+      if ((atFirstSection && swipingUp) || (inFadeOut && readyToExit && swipingDown)) return;
 
-      // Prevent native scroll for all other cases while pinned
+      // Intercept before Lenis
       e.preventDefault();
+      e.stopImmediatePropagation();
     };
 
     const handleTouchEnd = (e: TouchEvent) => {
@@ -531,21 +530,21 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       }
     };
 
-    // Attach touch handlers to INNER element (pinned, what user actually touches)
-    container.addEventListener('wheel', handleWheel, { passive: false });
-    inner.addEventListener('touchstart', handleTouchStart, { passive: true });
-    inner.addEventListener('touchmove', handleTouchMove, { passive: false });
-    inner.addEventListener('touchend', handleTouchEnd, { passive: true });
+    // WINDOW-level handlers with CAPTURE to intercept before Lenis
+    window.addEventListener('wheel', handleWheel, { passive: false, capture: true });
+    window.addEventListener('touchstart', handleTouchStart, { passive: true, capture: true });
+    window.addEventListener('touchmove', handleTouchMove, { passive: false, capture: true });
+    window.addEventListener('touchend', handleTouchEnd, { passive: true, capture: true });
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
       st.kill();
       container.style.touchAction = '';
       inner.style.touchAction = '';
-      container.removeEventListener('wheel', handleWheel);
-      inner.removeEventListener('touchstart', handleTouchStart);
-      inner.removeEventListener('touchmove', handleTouchMove);
-      inner.removeEventListener('touchend', handleTouchEnd);
+      window.removeEventListener('wheel', handleWheel, { capture: true });
+      window.removeEventListener('touchstart', handleTouchStart, { capture: true });
+      window.removeEventListener('touchmove', handleTouchMove, { capture: true });
+      window.removeEventListener('touchend', handleTouchEnd, { capture: true });
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, { dependencies: [isReady, timeline, updateIndicator, isMobile], scope: containerRef });
