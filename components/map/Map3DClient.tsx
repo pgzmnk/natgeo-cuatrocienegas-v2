@@ -219,7 +219,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
             zoom: DEFAULT_VIEW.zoom,
             pitch: DEFAULT_VIEW.pitch,
             bearing: DEFAULT_VIEW.bearing,
-            maxZoom: 20,
+            maxZoom: 25,
             minZoom: 10,
             maxBounds: bounds,
         });
