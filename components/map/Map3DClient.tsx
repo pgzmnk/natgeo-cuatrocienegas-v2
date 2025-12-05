@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { ThreejsSceneLayer } from "mapbox-3d-tiles";
+import * as THREE from "three";
 import MapMarkers from "./MapMarkers";
 import ArticleSidebar from "./ArticleSidebar";
 import { PegmanControl } from "./PegmanControl";
@@ -20,6 +21,7 @@ interface TilesetConfig {
     id: string;
     url: string;
     positionz: number;
+    clipY?: number; // Absolute Y value to clip at (clips everything above this Y)
 }
 
 // Define bounds for Cuatro Ciénegas area
@@ -36,6 +38,20 @@ const DEFAULT_VIEW = {
     bearing: 0,
 };
 
+// Helper function to apply clipping planes to all materials in a group
+function applyClippingToGroup(group: THREE.Object3D, clippingPlanes: THREE.Plane[]) {
+    group.traverse((child: THREE.Object3D) => {
+        if (child instanceof THREE.Mesh && child.material) {
+            const materials = Array.isArray(child.material) ? child.material : [child.material];
+            materials.forEach((material: THREE.Material) => {
+                material.clippingPlanes = clippingPlanes;
+                material.clipIntersection = false;
+                material.needsUpdate = true;
+            });
+        }
+    });
+}
+
 // Function to add 3D tiles layers from tilesets.json
 async function add3DTilesLayers(mapInstance: mapboxgl.Map, isDebugMode: boolean) {
     try {
@@ -49,6 +65,14 @@ async function add3DTilesLayers(mapInstance: mapboxgl.Map, isDebugMode: boolean)
         });
 
         mapInstance.addLayer(scene);
+
+        // Enable local clipping on the WebGL renderer after the layer is added
+        mapInstance.once('render', () => {
+            const webGLRenderer = scene.getWebGLRenderer();
+            if (webGLRenderer) {
+                webGLRenderer.localClippingEnabled = true;
+            }
+        });
 
         const displayParams = {
             errorTarget: 6,
@@ -76,6 +100,42 @@ async function add3DTilesLayers(mapInstance: mapboxgl.Map, isDebugMode: boolean)
                     if (loadedTileset.group) {
                         loadedTileset.group.position.z += config.positionz;
                     }
+
+                    // // Apply clipping if configured
+                    // const clipY = config.clipY;
+                    // const group = loadedTileset.group;
+                    // // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                    // const tilesRenderer = loadedTileset.tiles as any;
+
+                    // if (group && tilesRenderer) {
+                    //     // Log bounds to help determine clipY value
+                    //     setTimeout(() => {
+                    //         const box = new THREE.Box3().setFromObject(group);
+                    //         console.log(`[${config.id}] Bounds: y=${box.min.y.toFixed(2)} to ${box.max.y.toFixed(2)}, height=${(box.max.y - box.min.y).toFixed(2)}`);
+                    //     }, 1000);
+
+                    //     if (clipY !== undefined) {
+                    //         // Create a clipping plane pointing downward on Y axis (clips everything above clipY)
+                    //         const clippingPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), clipY);
+
+                    //         console.log(`[${config.id}] Clipping at y=${clipY}`);
+
+                    //         // Apply clipping to all currently loaded tiles
+                    //         applyClippingToGroup(group, [clippingPlane]);
+
+                    //         // Listen for new tiles being loaded and apply clipping to them
+                    //         tilesRenderer.addEventListener('load-model', (event: { scene: THREE.Object3D }) => {
+                    //             applyClippingToGroup(event.scene, [clippingPlane]);
+                    //         });
+
+                    //         // Also apply to any tiles that might already be loaded
+                    //         if (tilesRenderer.forEachLoadedModel) {
+                    //             tilesRenderer.forEachLoadedModel((tileScene: THREE.Object3D) => {
+                    //                 applyClippingToGroup(tileScene, [clippingPlane]);
+                    //             });
+                    //         }
+                    //     }
+                    // }
                 },
             });
 

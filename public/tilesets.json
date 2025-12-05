@@ -3,7 +3,7 @@
         "id": "poza-churince",
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_28oct2025_pozachurince_dia4/3dtiles_cesium_v1p1/tileset.json",
         "positionz": 679,
-        "clip": "todo"
+        "clipY": 0
     },
     {
         "id": "becerra",
