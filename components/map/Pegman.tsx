@@ -12,14 +12,14 @@ const PEGMAN_DRAGGING = '/dropping-3x.png';
 // Reference: 70px container, 55px bg-size, -10px -65px position
 // Scaled for 29px container: 55 * (29/70) ≈ 23px
 
-// Sprite positions for button (scaled from reference CSS)
-const SPRITE_HOVER = { size: '23px', position: '-4px 0px' };      // 1st row (top)
-const SPRITE_NORMAL = { size: '23px', position: '-4px -27px' };   // 2nd row (scaled from -65px)
-const SPRITE_EMPTY = { size: '23px', position: '-4px -54px' };    // 3rd row
+// Sprite positions for button (scaled up for larger 44px container)
+const SPRITE_HOVER = { size: '35px', position: '-6px 0px' };      // 1st row (top)
+const SPRITE_NORMAL = { size: '35px', position: '-6px -41px' };   // 2nd row
+const SPRITE_EMPTY = { size: '35px', position: '-6px -82px' };    // 3rd row
 
 // Larger dragging sprite (dropping-3x.png) for when actively moving
 // Reference: 100px bg-size, -25px -35px position
-const SPRITE_DRAGGING = { size: '70px', position: '-18px -25px' };
+const SPRITE_DRAGGING = { size: '90px', position: '-22px -30px' };
 
 interface PegmanProps {
     map: mapboxgl.Map | null;
@@ -142,10 +142,10 @@ export const Pegman = forwardRef<PegmanRef, PegmanProps>(({ map }, ref) => {
 
         // Show initial drag state (4th row of runway-3x.png) - slightly larger
         pegman.style.backgroundImage = `url(${PEGMAN_SPRITE})`;
-        pegman.style.backgroundSize = '35px';
-        pegman.style.backgroundPosition = '-6px -81px'; // 4th row
-        pegman.style.width = '22px';
-        pegman.style.height = '35px';
+        pegman.style.backgroundSize = '50px';
+        pegman.style.backgroundPosition = '-9px -123px'; // 4th row
+        pegman.style.width = '32px';
+        pegman.style.height = '50px';
         pegman.style.cursor = 'grabbing';
 
         pegman.setPointerCapture(e.pointerId);
@@ -170,8 +170,8 @@ export const Pegman = forwardRef<PegmanRef, PegmanProps>(({ map }, ref) => {
             pegman.style.backgroundImage = `url(${PEGMAN_DRAGGING})`;
             pegman.style.backgroundSize = SPRITE_DRAGGING.size;
             pegman.style.backgroundPosition = SPRITE_DRAGGING.position;
-            pegman.style.width = '40px';
-            pegman.style.height = '50px';
+            pegman.style.width = '55px';
+            pegman.style.height = '70px';
         }
 
         // Calculate rotation based on horizontal movement velocity (delta from lastX)
@@ -206,12 +206,12 @@ export const Pegman = forwardRef<PegmanRef, PegmanProps>(({ map }, ref) => {
         dragState.current.isDragging = false;
         pegman.releasePointerCapture(e.pointerId);
 
-        // Reset to initial sprite (smaller)
+        // Reset to initial sprite (larger)
         pegman.style.backgroundImage = `url(${PEGMAN_SPRITE})`;
         pegman.style.backgroundSize = SPRITE_NORMAL.size;
         pegman.style.backgroundPosition = SPRITE_NORMAL.position;
-        pegman.style.width = '15px';
-        pegman.style.height = '23px';
+        pegman.style.width = '23px';
+        pegman.style.height = '35px';
         pegman.style.cursor = 'grab';
 
         // Reset rotation
@@ -311,11 +311,11 @@ export const Pegman = forwardRef<PegmanRef, PegmanProps>(({ map }, ref) => {
             onMouseLeave={pegmanOnMap ? undefined : handleMouseLeave}
             style={{
                 position: 'absolute',
-                bottom: 160, // Above reset button + nav controls with gap
+                bottom: 228, // Above reset button + nav controls with equal gap spacing
                 right: 10,
                 backgroundColor: '#fff',
-                width: 29,
-                height: 29,
+                width: 44,
+                height: 44,
                 display: 'flex',
                 justifyContent: 'center',
                 alignItems: 'center',
@@ -333,8 +333,8 @@ export const Pegman = forwardRef<PegmanRef, PegmanProps>(({ map }, ref) => {
                 onPointerUp={pegmanOnMap ? undefined : handlePointerUp}
                 onPointerCancel={pegmanOnMap ? undefined : handlePointerUp}
                 style={{
-                    width: 15,
-                    height: 23,
+                    width: 23,
+                    height: 35,
                     backgroundImage: `url(${PEGMAN_SPRITE})`,
                     backgroundSize: currentSprite.size,
                     backgroundPosition: currentSprite.position,
