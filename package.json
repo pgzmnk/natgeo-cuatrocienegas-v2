@@ -21,7 +21,7 @@
     "mapbox-3d-tiles": "github:yangjs6/mapbox-3d-tiles",
     "mapbox-gl": "^3.16.0",
     "motion": "^12.23.24",
-    "next": "16.0.3",
+    "next": "16.0.7",
     "next-view-transitions": "^0.3.4",
     "react": "19.2.0",
     "react-dom": "19.2.0",
