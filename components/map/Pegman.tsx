@@ -9,15 +9,16 @@ const PEGMAN_DRAGGING = '/dropping-3x.png';
 
 // runway-3x.png has 4 rows (top to bottom):
 // 1st = hovered, 2nd = default/normal, 3rd = empty (on map), 4th = initial dragging
-// Each row is ~36px tall in the sprite
+// Reference: 70px container, 55px bg-size, -10px -65px position
+// Scaled for 29px container: 55 * (29/70) ≈ 23px
 
-// Sprite positions for button (scaled to fit in 29x29 button, showing 24x24)
-const SPRITE_HOVER = { size: '36px', position: '-6px 0px' };      // 1st row (top)
-const SPRITE_NORMAL = { size: '36px', position: '-6px -36px' };   // 2nd row
-const SPRITE_EMPTY = { size: '36px', position: '-6px -72px' };    // 3rd row
-// 4th row (initial drag): used inline as '48px' / '-8px -144px'
+// Sprite positions for button (scaled from reference CSS)
+const SPRITE_HOVER = { size: '23px', position: '-4px 0px' };      // 1st row (top)
+const SPRITE_NORMAL = { size: '23px', position: '-4px -27px' };   // 2nd row (scaled from -65px)
+const SPRITE_EMPTY = { size: '23px', position: '-4px -54px' };    // 3rd row
 
 // Larger dragging sprite (dropping-3x.png) for when actively moving
+// Reference: 100px bg-size, -25px -35px position
 const SPRITE_DRAGGING = { size: '70px', position: '-18px -25px' };
 
 interface PegmanProps {
@@ -141,10 +142,10 @@ export const Pegman = forwardRef<PegmanRef, PegmanProps>(({ map }, ref) => {
 
         // Show initial drag state (4th row of runway-3x.png) - slightly larger
         pegman.style.backgroundImage = `url(${PEGMAN_SPRITE})`;
-        pegman.style.backgroundSize = '48px';
-        pegman.style.backgroundPosition = '-8px -144px'; // 4th row scaled
-        pegman.style.width = '32px';
-        pegman.style.height = '40px';
+        pegman.style.backgroundSize = '35px';
+        pegman.style.backgroundPosition = '-6px -81px'; // 4th row
+        pegman.style.width = '22px';
+        pegman.style.height = '35px';
         pegman.style.cursor = 'grabbing';
 
         pegman.setPointerCapture(e.pointerId);
@@ -209,8 +210,8 @@ export const Pegman = forwardRef<PegmanRef, PegmanProps>(({ map }, ref) => {
         pegman.style.backgroundImage = `url(${PEGMAN_SPRITE})`;
         pegman.style.backgroundSize = SPRITE_NORMAL.size;
         pegman.style.backgroundPosition = SPRITE_NORMAL.position;
-        pegman.style.width = '24px';
-        pegman.style.height = '24px';
+        pegman.style.width = '15px';
+        pegman.style.height = '23px';
         pegman.style.cursor = 'grab';
 
         // Reset rotation
@@ -332,15 +333,15 @@ export const Pegman = forwardRef<PegmanRef, PegmanProps>(({ map }, ref) => {
                 onPointerUp={pegmanOnMap ? undefined : handlePointerUp}
                 onPointerCancel={pegmanOnMap ? undefined : handlePointerUp}
                 style={{
-                    width: 24,
-                    height: 24,
+                    width: 15,
+                    height: 23,
                     backgroundImage: `url(${PEGMAN_SPRITE})`,
                     backgroundSize: currentSprite.size,
                     backgroundPosition: currentSprite.position,
                     backgroundRepeat: 'no-repeat',
                     rotate: 'var(--r, 0deg)',
                     transformOrigin: '50% 0%',
-                    transition: 'rotate 200ms, background-position 150ms',
+                    transition: 'rotate 200ms',
                     cursor: pegmanOnMap ? 'default' : 'grab',
                     touchAction: 'none',
                     pointerEvents: pegmanOnMap ? 'none' : 'auto',
