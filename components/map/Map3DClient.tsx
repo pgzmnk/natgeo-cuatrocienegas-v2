@@ -8,7 +8,7 @@ import { ThreejsSceneLayer, Tileset } from "mapbox-3d-tiles";
 import * as THREE from "three";
 import MapMarkers from "./MapMarkers";
 import ArticleSidebar from "./ArticleSidebar";
-import { PegmanControl } from "./PegmanControl";
+import Pegman, { PegmanRef } from "./Pegman";
 import type { LocationData } from "./types";
 import type { ArticlePostDocument } from "@/prismicio-types";
 import { SimpleLocale } from "@/i18n";
@@ -182,7 +182,7 @@ class ResetViewControl implements mapboxgl.IControl {
         `;
 
         button.addEventListener('click', () => {
-            // Call the reset callback (removes pegman)
+            // Remove pegman from map
             this.onResetCallback?.();
 
             // Reset the map view
@@ -216,6 +216,8 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
 
     const mapContainer = useRef<HTMLDivElement | null>(null);
     const map = useRef<mapboxgl.Map | null>(null);
+    const pegmanRef = useRef<PegmanRef | null>(null);
+    const removePegmanRef = useRef<(() => void) | null>(null);
     const [mapReady, setMapReady] = useState(false);
     const [selectedArticle, setSelectedArticle] = useState<ArticlePostDocument | null>(null);
     const [selectedLocation, setSelectedLocation] = useState<LocationData | null>(null);
@@ -347,9 +349,9 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
 
         // Add navigation controls
         map.current.addControl(new mapboxgl.NavigationControl(), 'bottom-right');
-        const pegmanControl = new PegmanControl();
-        map.current.addControl(pegmanControl, 'bottom-right');
-        map.current.addControl(new ResetViewControl(() => pegmanControl.removePegman()), 'bottom-right');
+        map.current.addControl(new ResetViewControl(() => {
+            removePegmanRef.current?.();
+        }), 'bottom-right');
 
         // Load and add layers when map is ready
         map.current.on('load', () => {
@@ -448,6 +450,16 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
                             articles={locations}
                             selectedLocation={selectedLocation}
                             onMarkerClick={handleLocationSelect}
+                        />
+                    )}
+                    {/* Pegman for street view style placement */}
+                    {mapReady && (
+                        <Pegman
+                            ref={(r) => {
+                                pegmanRef.current = r;
+                                removePegmanRef.current = r?.removePegman || null;
+                            }}
+                            map={map.current}
                         />
                     )}
                 </div>
