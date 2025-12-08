@@ -446,6 +446,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
                         <MapMarkers
                             map={map.current}
                             articles={locations}
+                            selectedLocation={selectedLocation}
                             onMarkerClick={handleLocationSelect}
                         />
                     )}
