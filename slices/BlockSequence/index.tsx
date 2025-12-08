@@ -105,33 +105,35 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
     }
   }, []);
 
-  const jumpToPhrase = useCallback((index: number) => {
+  const showContent = useCallback((index: number, animate: boolean = true) => {
     const phraseElements = phraseRefs.current.filter(Boolean) as HTMLDivElement[];
     const phraseLines = phraseLinesRef.current;
 
     phraseElements.forEach((el, idx) => {
-      if (idx === index) {
-        gsap.set(el, { opacity: 1, visibility: 'visible' });
-        if (phraseLines[idx]?.length) gsap.set(phraseLines[idx], { y: '0%' });
-      } else {
+      if (idx !== index) {
         gsap.set(el, { opacity: 0, visibility: 'hidden' });
         if (phraseLines[idx]?.length) gsap.set(phraseLines[idx], { y: '100%' });
       }
     });
-  }, []);
 
-  const showContent = useCallback((index: number) => {
-    const phraseElements = phraseRefs.current.filter(Boolean) as HTMLDivElement[];
-    const phraseLines = phraseLinesRef.current;
+    if (animate) {
+      gsap.set(phraseLines[index], { y: '100%' });
+      gsap.to(innerRef.current, { opacity: 1, duration: ANIMATION.SECTION_FADE, ease: 'power2.out' });
+      if (backgroundRef.current) gsap.to(backgroundRef.current, { opacity: 1, duration: ANIMATION.FADE, ease: 'power2.out' });
 
-    gsap.to(innerRef.current, { opacity: 1, duration: ANIMATION.SECTION_FADE, ease: 'power2.out' });
-    if (backgroundRef.current) gsap.to(backgroundRef.current, { opacity: 1, duration: ANIMATION.FADE, ease: 'power2.out' });
-
-    if (phraseElements[index]) {
-      gsap.set(phraseElements[index], { visibility: 'visible' });
-      gsap.to(phraseElements[index], { opacity: 1, duration: ANIMATION.FADE, ease: 'power2.out' });
-      if (phraseLines[index]?.length) {
-        gsap.fromTo(phraseLines[index], { y: '100%' }, { y: '0%', duration: ANIMATION.ENTRY, stagger: ANIMATION.ENTRY_STAGGER, ease: 'power3.out', delay: 0.05 });
+      if (phraseElements[index]) {
+        gsap.set(phraseElements[index], { visibility: 'visible' });
+        gsap.to(phraseElements[index], { opacity: 1, duration: ANIMATION.FADE, ease: 'power2.out' });
+        if (phraseLines[index]?.length) {
+          gsap.to(phraseLines[index], { y: '0%', duration: ANIMATION.ENTRY, stagger: ANIMATION.ENTRY_STAGGER, ease: 'power3.out', delay: 0.1 });
+        }
+      }
+    } else {
+      gsap.set(innerRef.current, { opacity: 1 });
+      if (backgroundRef.current) gsap.set(backgroundRef.current, { opacity: 1 });
+      if (phraseElements[index]) {
+        gsap.set(phraseElements[index], { opacity: 1, visibility: 'visible' });
+        if (phraseLines[index]?.length) gsap.set(phraseLines[index], { y: '0%' });
       }
     }
   }, []);
@@ -160,9 +162,15 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
       transitionToPhrase(currentIndex.current, idx, () => setAnimating(false));
       setCurrentIndex(idx);
     },
-    onEnter: () => { setCurrentIndex(0); jumpToPhrase(0); showContent(0); },
+    onEnter: () => {
+      setCurrentIndex(0);
+      showContent(0, true);
+    },
     onLeave: () => hideContent('down'),
-    onEnterBack: () => { setCurrentIndex(totalItems - 1); jumpToPhrase(totalItems - 1); showContent(totalItems - 1); },
+    onEnterBack: () => {
+      setCurrentIndex(totalItems - 1);
+      showContent(totalItems - 1, false);
+    },
     onLeaveBack: () => hideContent('up'),
     enabled: isReady && totalItems > 0,
   });

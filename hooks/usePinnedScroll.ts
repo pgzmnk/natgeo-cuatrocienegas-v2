@@ -16,9 +16,7 @@ interface UsePinnedScrollOptions {
   onEnterBack?: () => void;
   onLeaveBack?: () => void;
   enabled?: boolean;
-  wheelThreshold?: number;
   swipeThreshold?: number;
-  cooldownMs?: number;
 }
 
 interface UsePinnedScrollReturn {
@@ -39,19 +37,22 @@ export const usePinnedScroll = ({
   onEnterBack,
   onLeaveBack,
   enabled = true,
-  wheelThreshold = 10,
   swipeThreshold = 50,
-  cooldownMs = 100,
 }: UsePinnedScrollOptions): UsePinnedScrollReturn => {
   const scrollTriggerRef = useRef<ScrollTrigger | null>(null);
   const isPinned = useRef(false);
   const currentIndex = useRef(0);
   const isAnimating = useRef(false);
+  const totalItemsRef = useRef(totalItems);
+
+  const wheelAccumulator = useRef(0);
   const lastWheelTime = useRef(0);
+  const wheelLockUntil = useRef(0);
+  const lastWheelDirection = useRef<number>(0);
+
   const touchStart = useRef({ x: 0, y: 0, time: 0 });
   const touchDelta = useRef({ x: 0, y: 0 });
   const isTouching = useRef(false);
-  const totalItemsRef = useRef(totalItems);
 
   const onNavigateRef = useRef(onNavigate);
   const onEnterRef = useRef(onEnter);
@@ -70,6 +71,9 @@ export const usePinnedScroll = ({
 
   const setAnimating = useCallback((value: boolean) => {
     isAnimating.current = value;
+    if (value) {
+      wheelLockUntil.current = Date.now() + 1000;
+    }
   }, []);
 
   const setCurrentIndex = useCallback((value: number) => {
@@ -82,25 +86,52 @@ export const usePinnedScroll = ({
     const container = containerRef.current;
     const inner = innerRef.current;
 
+    const ACCUMULATOR_THRESHOLD = 150;
+    const ACCUMULATOR_DECAY_MS = 120;
+    const MIN_DELTA_TO_ACCUMULATE = 3;
+    const POST_NAV_LOCKOUT = 800;
+
     const handleWheel = (e: WheelEvent) => {
       if (!isPinned.current) return;
 
-      const scrollingDown = e.deltaY > 0;
+      const now = Date.now();
+      const deltaY = e.deltaY;
+      const direction = deltaY > 0 ? 1 : -1;
+      const absDelta = Math.abs(deltaY);
+
       const atFirst = currentIndex.current <= 0;
       const atLast = currentIndex.current >= totalItemsRef.current - 1;
 
-      if (Math.abs(e.deltaY) < wheelThreshold) return;
-      if ((atFirst && !scrollingDown) || (atLast && scrollingDown)) return;
+      if ((atFirst && direction === -1) || (atLast && direction === 1)) {
+        wheelAccumulator.current = 0;
+        return;
+      }
 
       e.preventDefault();
       e.stopImmediatePropagation();
 
-      const now = Date.now();
-      if (isAnimating.current || now - lastWheelTime.current < cooldownMs) return;
+      if (now < wheelLockUntil.current || isAnimating.current) {
+        return;
+      }
+
+      const timeSinceLast = now - lastWheelTime.current;
+
+      if (timeSinceLast > ACCUMULATOR_DECAY_MS || direction !== lastWheelDirection.current) {
+        wheelAccumulator.current = 0;
+      }
 
       lastWheelTime.current = now;
-      const direction = scrollingDown ? 1 : -1;
-      onNavigateRef.current(currentIndex.current + direction, direction);
+      lastWheelDirection.current = direction;
+
+      if (absDelta >= MIN_DELTA_TO_ACCUMULATE) {
+        wheelAccumulator.current += absDelta;
+      }
+
+      if (wheelAccumulator.current >= ACCUMULATOR_THRESHOLD) {
+        wheelAccumulator.current = 0;
+        wheelLockUntil.current = now + POST_NAV_LOCKOUT;
+        onNavigateRef.current(currentIndex.current + direction, direction as 1 | -1);
+      }
     };
 
     const handleTouchStart = (e: TouchEvent) => {
@@ -180,24 +211,28 @@ export const usePinnedScroll = ({
       },
       onEnter: () => {
         isPinned.current = true;
+        wheelAccumulator.current = 0;
         container.style.touchAction = 'none';
         inner.style.touchAction = 'none';
         onEnterRef.current?.();
       },
       onLeave: () => {
         isPinned.current = false;
+        wheelAccumulator.current = 0;
         container.style.touchAction = '';
         inner.style.touchAction = '';
         onLeaveRef.current?.();
       },
       onEnterBack: () => {
         isPinned.current = true;
+        wheelAccumulator.current = 0;
         container.style.touchAction = 'none';
         inner.style.touchAction = 'none';
         onEnterBackRef.current?.();
       },
       onLeaveBack: () => {
         isPinned.current = false;
+        wheelAccumulator.current = 0;
         container.style.touchAction = '';
         inner.style.touchAction = '';
         onLeaveBackRef.current?.();
@@ -225,7 +260,7 @@ export const usePinnedScroll = ({
       window.removeEventListener('touchend', handleTouchEnd, { capture: true });
       window.removeEventListener('touchcancel', handleTouchCancel, { capture: true });
     };
-  }, [enabled, totalItems, wheelThreshold, swipeThreshold, cooldownMs, containerRef, innerRef]);
+  }, [enabled, totalItems, swipeThreshold, containerRef, innerRef]);
 
   return { isPinned, currentIndex, isAnimating, setAnimating, setCurrentIndex };
 };

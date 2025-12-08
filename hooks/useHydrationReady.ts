@@ -1,7 +1,15 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
 
 export const useHydrationReady = (enabled: boolean = true): boolean => {
+  const pathname = usePathname();
   const [isReady, setIsReady] = useState(false);
+  const initCountRef = useRef(0);
+
+  useEffect(() => {
+    setIsReady(false);
+    initCountRef.current++;
+  }, [pathname]);
 
   useEffect(() => {
     if (!enabled) {
@@ -11,6 +19,7 @@ export const useHydrationReady = (enabled: boolean = true): boolean => {
 
     let mounted = true;
     let timeoutId: NodeJS.Timeout;
+    const currentInit = ++initCountRef.current;
 
     const initialize = async () => {
       try {
@@ -18,9 +27,9 @@ export const useHydrationReady = (enabled: boolean = true): boolean => {
           document.fonts.ready,
           new Promise(resolve => setTimeout(resolve, 1000))
         ]);
-      } catch {
-        // Continue if font loading fails
-      }
+      } catch {}
+
+      if (!mounted || currentInit !== initCountRef.current) return;
 
       const waitForFrames = (count: number): Promise<void> => {
         return new Promise(resolve => {
@@ -35,9 +44,12 @@ export const useHydrationReady = (enabled: boolean = true): boolean => {
       };
 
       await waitForFrames(3);
+      if (!mounted || currentInit !== initCountRef.current) return;
 
       timeoutId = setTimeout(() => {
-        if (mounted) setIsReady(true);
+        if (mounted && currentInit === initCountRef.current) {
+          setIsReady(true);
+        }
       }, 50);
     };
 
@@ -47,7 +59,7 @@ export const useHydrationReady = (enabled: boolean = true): boolean => {
       mounted = false;
       if (timeoutId) clearTimeout(timeoutId);
     };
-  }, [enabled]);
+  }, [enabled, pathname]);
 
   return isReady;
 };
