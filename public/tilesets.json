@@ -58,7 +58,7 @@
     {
         "id": "becerra",
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/becerra_24oct2025_metashape/becerra_24oct2025_3dtiles_cesium_v1p0_v4/tileset.json",
-        "positionz": 686,
+        "positionz": 687,
         "hide": false
     },
     {
@@ -113,7 +113,7 @@
     {
         "id": "playitas",
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/playitas_4jun2025_3dtiles_3tz/tileset.json",
-        "positionz": 435,
+        "positionz": 430,
         "hide": false
     },
     {
@@ -125,8 +125,8 @@
     {
         "id": "kiko_both",
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_4sep2025_job2_kiko_both/3dtiles_cesium_unzipped/tileset.json",
-        "positionz": 540,
-        "hide": true,
+        "positionz": 534.5,
+        "hide": false,
         "clip": false
     },
     {
@@ -134,5 +134,11 @@
         "url:": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_5dec2025_lagunachurince_PL_CuatroCienegas_Dia7_Mavic3Pro_T3/lagunachurince_5dec2025_Dia7_T3_3dtiles_cesium_v1p0/tileset.json",
         "positionz": 890,
         "hide": false
+    },
+    {
+        "id": "playitas_5dec2025",
+        "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_5dec2025_playitas_PL_CuatroCienegas_Dia7_Mavic3Pro_T4/playitas_5dec2025_PL_CuatroCienegas_Dia7_Mavic3Pro_T4/tileset.json",
+        "positionz": 380,
+        "hide": true
     }
 ]

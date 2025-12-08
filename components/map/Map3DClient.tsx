@@ -173,12 +173,12 @@ class ResetViewControl implements mapboxgl.IControl {
             display: flex;
             align-items: center;
             justify-content: center;
-            width: 29px;
-            height: 29px;
+            width: 44px;
+            height: 44px;
             cursor: pointer;
         `;
         button.innerHTML = `
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path fill="#333333" stroke="#333333" stroke-width="1" d="M14 8a5.98 5.98 0 0 1-1.759 4.243A5.98 5.98 0 0 1 8 14a6 6 0 0 1-4.243-1.758a6 6 0 0 1-1.285-1.905a.75.75 0 1 1 1.38-.586c.229.537.553 1.019.966 1.43c.412.414.894.738 1.431.967a4.55 4.55 0 0 0 3.503 0a4.5 4.5 0 0 0 1.429-.965A4.5 4.5 0 0 0 12.501 8a4.48 4.48 0 0 0-1.319-3.181a4.5 4.5 0 0 0-1.431-.967a4.55 4.55 0 0 0-3.503 0A4.5 4.5 0 0 0 4.257 5.5h1.992a.75.75 0 0 1 0 1.5h-3.5a.75.75 0 0 1-.75-.75v-3.5a.75.75 0 0 1 1.5 0v1.282q.124-.142.259-.275a6 6 0 0 1 1.904-1.285a6.04 6.04 0 0 1 4.673 0a6 6 0 0 1 1.907 1.286A6 6 0 0 1 13.999 8z"/></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 16 16"><path fill="#333333" stroke="#333333" stroke-width="1" d="M14 8a5.98 5.98 0 0 1-1.759 4.243A5.98 5.98 0 0 1 8 14a6 6 0 0 1-4.243-1.758a6 6 0 0 1-1.285-1.905a.75.75 0 1 1 1.38-.586c.229.537.553 1.019.966 1.43c.412.414.894.738 1.431.967a4.55 4.55 0 0 0 3.503 0a4.5 4.5 0 0 0 1.429-.965A4.5 4.5 0 0 0 12.501 8a4.48 4.48 0 0 0-1.319-3.181a4.5 4.5 0 0 0-1.431-.967a4.55 4.55 0 0 0-3.503 0A4.5 4.5 0 0 0 4.257 5.5h1.992a.75.75 0 0 1 0 1.5h-3.5a.75.75 0 0 1-.75-.75v-3.5a.75.75 0 0 1 1.5 0v1.282q.124-.142.259-.275a6 6 0 0 1 1.904-1.285a6.04 6.04 0 0 1 4.673 0a6 6 0 0 1 1.907 1.286A6 6 0 0 1 13.999 8z"/></svg>
         `;
 
         button.addEventListener('click', () => {
@@ -342,7 +342,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
             zoom: DEFAULT_VIEW.zoom,
             pitch: DEFAULT_VIEW.pitch,
             bearing: DEFAULT_VIEW.bearing,
-            maxZoom: 25,
+            maxZoom: 55,
             minZoom: 10,
             maxBounds: bounds,
         });
@@ -413,8 +413,21 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
                 paddingRight: "max(8px, env(safe-area-inset-right))",
             }}
         >
-            {/* Position controls top-left on mobile, hide attribution */}
+            {/* Larger map controls + position controls top-left on mobile, hide attribution */}
             <style>{`
+                .mapboxgl-ctrl-group button {
+                    width: 44px !important;
+                    height: 44px !important;
+                }
+                .mapboxgl-ctrl-group button .mapboxgl-ctrl-icon {
+                    width: 44px !important;
+                    height: 44px !important;
+                    background-size: 24px 24px !important;
+                }
+                .mapboxgl-ctrl-group button svg {
+                    width: 22px !important;
+                    height: 22px !important;
+                }
                 @media (max-width: 767px) {
                     .mapboxgl-ctrl-bottom-right {
                         display: block !important;
