@@ -59,19 +59,19 @@
         "id": "becerra",
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/becerra_24oct2025_metashape/becerra_24oct2025_3dtiles_cesium_v1p0_v4/tileset.json",
         "positionz": 687,
-        "hide": false
+        "hide": true
     },
     {
         "id": "pozasazules",
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_18sep2025_pozasazules/pozasazules_18sep2025_3dtiles_cesium_v1p1/tileset.json",
         "positionz": 659,
-        "hide": false
+        "hide": true
     },
     {
         "id": "lagunachurince_misnomer",
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_18sep2025_playitasfinalday/playitasfinalday_18sep2025_3dtiles_cesium_v1p1/tileset.json",
         "positionz": 582,
-        "hide": false,
+        "hide": true,
         "clipY": 0,
         "clip": {
             "id": "KP8uleaChqxuN5mKO3lZpEQ0j8LNauIT",
@@ -114,7 +114,7 @@
         "id": "playitas",
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/playitas_4jun2025_3dtiles_3tz/tileset.json",
         "positionz": 430,
-        "hide": false
+        "hide": true
     },
     {
         "id": "kiko2_mezquites",
@@ -133,7 +133,7 @@
         "id": "lagunachurince_5dec2025",
         "url:": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_5dec2025_lagunachurince_PL_CuatroCienegas_Dia7_Mavic3Pro_T3/lagunachurince_5dec2025_Dia7_T3_3dtiles_cesium_v1p0/tileset.json",
         "positionz": 890,
-        "hide": false
+        "hide": true
     },
     {
         "id": "playitas_5dec2025",

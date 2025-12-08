@@ -110,7 +110,7 @@ export const Pegman = forwardRef<PegmanRef, PegmanProps>(({ map }, ref) => {
             // Recenter map on new position
             map.flyTo({
                 center: newLngLat,
-                zoom: 18,
+                zoom: 20,
                 pitch: 75,
                 duration: 600,
             });
@@ -121,7 +121,7 @@ export const Pegman = forwardRef<PegmanRef, PegmanProps>(({ map }, ref) => {
         // Fly to location
         map.flyTo({
             center: lngLat,
-            zoom: 18,
+            zoom: 20,
             pitch: 75,
             bearing: map.getBearing() + 30,
             duration: 1200,
