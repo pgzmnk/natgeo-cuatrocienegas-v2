@@ -65,7 +65,10 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   const backgroundColor = slice.primary.background_color as string || '#000000';
   const backgroundImage = slice.primary.background_image;
 
-  const [loadingState, setLoadingState] = useState<{ isLoaded: boolean; images: ImageData[]; error: string | null }>({ isLoaded: false, images: [], error: null });
+  const [imageList, setImageList] = useState<ImageData[]>([]);
+  const [loadProgress, setLoadProgress] = useState(0);
+  const [isFullyLoaded, setIsFullyLoaded] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [showScrollIndicator, setShowScrollIndicator] = useState(true);
 
   const [locale] = useState<SimpleLocale>(() => {
@@ -91,24 +94,85 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     })).sort((a, b) => a.startPercentage - b.startPercentage);
   }, [slice.primary.text_items, mainColor]);
 
-  const totalFrames = loadingState.images.length;
+  const totalFrames = imageList.length;
   const enableSnapping = textSections.length > 0;
   const totalSections = enableSnapping ? (endFadeOut ? textSections.length + 1 : textSections.length) : 0;
-  const isHydrated = useHydrationReady(loadingState.isLoaded);
+  const isHydrated = useHydrationReady(isFullyLoaded);
 
   useEffect(() => {
     if (!bucketPath) return;
+
     fetch(`/api/images?bucketPath=${encodeURIComponent(bucketPath)}`)
       .then(res => res.json())
       .then(data => {
         if (data.success && data.data?.length) {
-          setLoadingState({ isLoaded: true, images: data.data, error: null });
+          setImageList(data.data);
         } else {
-          setLoadingState({ isLoaded: false, images: [], error: data.message || 'Failed to fetch images' });
+          setLoadError(data.message || 'Failed to fetch images');
         }
       })
-      .catch(err => setLoadingState({ isLoaded: false, images: [], error: err.message }));
+      .catch(err => setLoadError(err.message));
   }, [bucketPath]);
+
+  useEffect(() => {
+    if (!imageList.length) return;
+
+    let loadedCount = 0;
+    const totalCount = Math.min(imageList.length, 20);
+    const imagesToPreload = imageList.slice(0, totalCount);
+
+    const updateProgress = () => {
+      loadedCount++;
+      const progress = Math.round((loadedCount / totalCount) * 100);
+      setLoadProgress(progress);
+
+      if (loadedCount >= totalCount) {
+        setIsFullyLoaded(true);
+      }
+    };
+
+    imagesToPreload.forEach((image) => {
+      const img = new window.Image();
+      img.onload = updateProgress;
+      img.onerror = updateProgress;
+      img.src = getImageUrl(image.bucketImagePath);
+    });
+  }, [imageList]);
+
+  useEffect(() => {
+    if (isFullyLoaded) return;
+
+    const preventScroll = (e: Event) => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+
+    const preventKeys = (e: KeyboardEvent) => {
+      const keys = ['ArrowUp', 'ArrowDown', 'Space', 'PageUp', 'PageDown', 'Home', 'End'];
+      if (keys.includes(e.key)) {
+        e.preventDefault();
+      }
+    };
+
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+
+    window.addEventListener('wheel', preventScroll, { passive: false });
+    window.addEventListener('touchmove', preventScroll, { passive: false });
+    window.addEventListener('keydown', preventKeys);
+
+    const lenis = (window as unknown as { lenis?: { stop: () => void; start: () => void } }).lenis;
+    if (lenis) lenis.stop();
+
+    return () => {
+      document.body.style.overflow = '';
+      document.documentElement.style.overflow = '';
+      window.removeEventListener('wheel', preventScroll);
+      window.removeEventListener('touchmove', preventScroll);
+      window.removeEventListener('keydown', preventKeys);
+      if (lenis) lenis.start();
+    };
+  }, [isFullyLoaded]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -275,6 +339,8 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     return () => st.kill();
   }, { scope: containerRef, dependencies: [isHydrated, enableSnapping, totalFrames] });
 
+  const isLoading = !isFullyLoaded && !loadError;
+
   return (
     <section
       ref={containerRef}
@@ -291,29 +357,38 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
         )}
 
         <div className="absolute inset-0 w-full h-full z-10">
-          {loadingState.images.map((image, index) => (
+          {imageList.map((image, index) => (
             <div key={image.id} ref={el => { if (el) imageElementsRef.current[index] = el; }} className="sequence-image absolute inset-0 w-full h-full opacity-0">
               <Image src={getImageUrl(image.bucketImagePath)} alt={image.filename} fill className="object-cover" priority={index === 0} quality={90} sizes="100vw" />
             </div>
           ))}
         </div>
 
-        {loadingState.error && (
+        {loadError && (
           <div className="absolute inset-0 flex flex-col items-center justify-center z-50 p-8" style={{ backgroundColor }}>
             <h2 className="text-red-500 text-xl font-bold mb-4">Error Loading Sequence</h2>
-            <p className="text-white mb-4">{loadingState.error}</p>
+            <p className="text-white mb-4">{loadError}</p>
           </div>
         )}
 
-        {!loadingState.error && !loadingState.isLoaded && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center z-40" style={{ backgroundColor }}>
-            <div className="w-12 h-12 border-[3px] border-white/30 border-t-white rounded-full animate-spin mb-4" />
-            <p className="text-white/70 text-sm font-inter">Loading sequence...</p>
+        {isLoading && (
+          <div className="fixed inset-0 flex flex-col items-center justify-center z-[100]" style={{ backgroundColor }}>
+            <div className="w-48 sm:w-64 md:w-80">
+              <div className="h-1 w-full bg-white/20 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-white rounded-full transition-all duration-300 ease-out"
+                  style={{ width: `${loadProgress}%` }}
+                />
+              </div>
+              <p className="text-white/70 text-sm font-inter mt-4 text-center">
+                {loadProgress < 100 ? `${loadProgress}%` : 'Initializing...'}
+              </p>
+            </div>
           </div>
         )}
 
         {textSections.length > 0 && (
-          <div className="absolute inset-0 z-20 p-8 pointer-events-none">
+          <div className={`absolute inset-0 z-20 p-8 pointer-events-none ${!isHydrated ? 'opacity-0 invisible' : ''}`}>
             {textSections.map((section, index) => (
               <div
                 key={index}
@@ -321,7 +396,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
                 style={{ top: `${section.yPosition}%`, transform: 'translateY(-50%)' }}
               >
                 <div
-                  className={`text-section-item w-full px-8 py-6 rounded-2xl transition-all duration-300 ${POSITION_CLASSES[section.horizontalPosition]} ${BG_CLASSES[section.backgroundType]}`}
+                  className={`text-section-item w-full px-8 py-6 rounded-2xl opacity-0 invisible ${POSITION_CLASSES[section.horizontalPosition]} ${BG_CLASSES[section.backgroundType]}`}
                   data-section-index={index}
                   style={{ color: section.textColor || '#FFFFFF', backgroundColor: section.backgroundType === 'color' && section.backgroundColor ? `${section.backgroundColor}B3` : undefined, overflow: 'hidden' }}
                 >
@@ -334,7 +409,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
           </div>
         )}
 
-        {showScrollIndicatorProp && showScrollIndicator && loadingState.isLoaded && !loadingState.error && (
+        {showScrollIndicatorProp && showScrollIndicator && isFullyLoaded && !loadError && (
           <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
             <div className="flex flex-col items-center gap-2">
               <Icon icon="guidance:down-arrow" className="text-white animate-bounce" width="32" height="32" />
