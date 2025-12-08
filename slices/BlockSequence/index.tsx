@@ -12,16 +12,14 @@ import { useGSAP } from '@gsap/react';
 import usePinnedScroll from '@/hooks/usePinnedScroll';
 import useHydrationReady from '@/hooks/useHydrationReady';
 
-if (typeof window !== 'undefined') {
-  gsap.registerPlugin(SplitText, ScrollTrigger);
-}
+if (typeof window !== 'undefined') gsap.registerPlugin(SplitText, ScrollTrigger);
 
-const ANIMATION = { EXIT: 0.6, EXIT_STAGGER: 0.04, FADE: 0.5, ENTRY: 0.8, ENTRY_STAGGER: 0.08, SECTION_FADE: 0.8 };
+const TIMING = { exit: 0.5, fade: 0.4, entry: 0.7, stagger: 0.05 };
+const FONTS: Record<string, string> = { switzer: 'font-switzer', bamba: 'font-bamba-bold', averia: 'font-averia-serif-libre', inter: 'font-inter' };
+const WEIGHTS: Record<string, string> = { normal: 'font-normal', bold: 'font-bold', light: 'font-light', medium: 'font-medium' };
+const ALIGNS: Record<string, 'text-left' | 'text-center' | 'text-right'> = { left: 'text-left', center: 'text-center', right: 'text-right' };
 
-interface SplitTextInstance { lines: HTMLElement[]; revert: () => void; }
-
-export type BlockSequenceProps = SliceComponentProps<Content.BlockSequenceSlice>;
-
+interface SplitInstance { lines: HTMLElement[]; revert: () => void; }
 interface PhraseItem {
   phrase: Content.BlockSequenceSliceDefaultPrimaryPhraseItem['phrase'];
   text_alignment?: string;
@@ -30,205 +28,187 @@ interface PhraseItem {
   text_color?: string;
 }
 
-const FONT_MAP: Record<string, string> = { switzer: 'font-switzer', bamba: 'font-bamba-bold', averia: 'font-averia-serif-libre', inter: 'font-inter' };
-const WEIGHT_MAP: Record<string, string> = { normal: 'font-normal', bold: 'font-bold', light: 'font-light', medium: 'font-medium' };
-const ALIGN_MAP: Record<string, 'text-left' | 'text-center' | 'text-right'> = { left: 'text-left', center: 'text-center', right: 'text-right' };
-
-const PhraseItem: React.FC<{ item: PhraseItem; index: number; itemRef: (el: HTMLDivElement | null) => void; mainColor?: string; }> = ({ item, itemRef, mainColor = '#ffffff', index }) => {
-  const alignment = item.text_alignment as string || 'center';
-  const fontFamily = item.font_family as string || 'switzer';
-  const fontWeight = item.font_weight as string || 'normal';
-  const textColor = item.text_color as string || mainColor;
-
-  return (
-    <div ref={itemRef} className="absolute inset-0 w-full h-full flex items-center justify-center pointer-events-none opacity-0" data-phrase-index={index}>
-      <div className={`max-w-6xl mx-auto px-8 md:px-12 lg:px-16 ${WEIGHT_MAP[fontWeight] || 'font-normal'}`}>
-        <RichText field={item.phrase} config={{ textColor, textAlign: ALIGN_MAP[alignment] || 'text-center', animated: false, maxWidth: '100%', headingFont: FONT_MAP[fontFamily] || 'font-switzer', bodyFont: FONT_MAP[fontFamily] || 'font-switzer' }} />
-      </div>
-    </div>
-  );
-};
+export type BlockSequenceProps = SliceComponentProps<Content.BlockSequenceSlice>;
 
 const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
   const mainColor = (context as { mainColor?: string })?.mainColor || '#ffffff';
 
   const containerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
-  const backgroundRef = useRef<HTMLDivElement>(null);
+  const bgRef = useRef<HTMLDivElement>(null);
   const phraseRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const splitInstancesRef = useRef<SplitTextInstance[]>([]);
-  const phraseLinesRef = useRef<HTMLElement[][]>([]);
+  const splits = useRef<SplitInstance[]>([]);
+  const lines = useRef<HTMLElement[][]>([]);
+  const tl = useRef<gsap.core.Timeline | null>(null);
 
-  const phraseTexts = useMemo(() => (slice.primary.phrase as PhraseItem[] | undefined) || [], [slice.primary.phrase]);
-  const totalItems = phraseTexts.length;
-  const isReady = useHydrationReady(totalItems > 0);
+  const phrases = useMemo(() => (slice.primary.phrase as PhraseItem[] | undefined) || [], [slice.primary.phrase]);
+  const count = phrases.length;
+  const ready = useHydrationReady(count > 0);
 
-  const isColorBackground = slice.variation === 'default';
-  const isMediaBackground = slice.variation === 'mediaBackground';
-  const isEmbedBackground = slice.variation === 'embedBackground';
+  const isColor = slice.variation === 'default';
+  const isMedia = slice.variation === 'mediaBackground';
+  const isEmbed = slice.variation === 'embedBackground';
 
-  const backgroundColor = isColorBackground ? (slice.primary.background_color as string | null) : null;
-  const backgroundMedia = isMediaBackground ? slice.primary.background_media : null;
-  const backgroundEmbedUrl = isEmbedBackground ? (slice.primary.background_embed_url as string | null) : null;
+  const bgColor = isColor ? (slice.primary.background_color as string | null) : null;
+  const media = isMedia ? slice.primary.background_media : null;
+  const embedUrl = isEmbed ? (slice.primary.background_embed_url as string | null) : null;
+  const hasMedia = (isMedia && isFilled.linkToMedia(media)) || (isEmbed && !!embedUrl);
 
-  const shouldRenderMedia = useMemo(() => {
-    return (isMediaBackground && isFilled.linkToMedia(backgroundMedia)) || (isEmbedBackground && backgroundEmbedUrl);
-  }, [isMediaBackground, isEmbedBackground, backgroundMedia, backgroundEmbedUrl]);
+  const killTl = useCallback(() => { tl.current?.kill(); tl.current = null; }, []);
 
-  const getBackgroundStyles = (): React.CSSProperties => {
-    if (isColorBackground && backgroundColor) return { backgroundColor };
-    return { backgroundColor: 'transparent' };
-  };
-
-  const transitionToPhrase = useCallback((fromIndex: number, toIndex: number, onComplete: () => void) => {
-    const phraseElements = phraseRefs.current.filter(Boolean) as HTMLDivElement[];
-    const phraseLines = phraseLinesRef.current;
-    const scrollingDown = toIndex > fromIndex;
-
-    const tl = gsap.timeline({
-      onComplete: () => {
-        onComplete();
-        if (phraseLines[fromIndex]?.length) gsap.set(phraseLines[fromIndex], { y: '100%' });
-      }
-    });
-
-    if (phraseElements[fromIndex] && phraseLines[fromIndex]) {
-      tl.to(phraseLines[fromIndex], { y: scrollingDown ? '-100%' : '100%', duration: ANIMATION.EXIT, ease: 'power2.in', stagger: ANIMATION.EXIT_STAGGER }, 0);
-      tl.to(phraseElements[fromIndex], { opacity: 0, duration: ANIMATION.FADE }, 0);
-      tl.set(phraseElements[fromIndex], { visibility: 'hidden' }, ANIMATION.EXIT);
+  const hideAll = useCallback(() => {
+    killTl();
+    for (let i = 0; i < count; i++) {
+      const el = phraseRefs.current[i];
+      if (el) gsap.set(el, { opacity: 0, visibility: 'hidden' });
+      if (lines.current[i]?.length) gsap.set(lines.current[i], { y: '100%' });
     }
+  }, [count, killTl]);
 
-    if (phraseElements[toIndex] && phraseLines[toIndex]) {
-      tl.set(phraseElements[toIndex], { visibility: 'visible' }, ANIMATION.EXIT);
-      tl.to(phraseElements[toIndex], { opacity: 1, duration: ANIMATION.FADE }, ANIMATION.EXIT);
-      tl.fromTo(phraseLines[toIndex], { y: '100%' }, { y: '0%', duration: ANIMATION.ENTRY, stagger: ANIMATION.ENTRY_STAGGER, ease: 'power3.out' }, ANIMATION.EXIT);
-    }
-  }, []);
-
-  const showContent = useCallback((index: number, animate: boolean = true) => {
-    const phraseElements = phraseRefs.current.filter(Boolean) as HTMLDivElement[];
-    const phraseLines = phraseLinesRef.current;
-
-    phraseElements.forEach((el, idx) => {
-      if (idx !== index) {
-        gsap.set(el, { opacity: 0, visibility: 'hidden' });
-        if (phraseLines[idx]?.length) gsap.set(phraseLines[idx], { y: '100%' });
-      }
-    });
+  const showPhrase = useCallback((i: number, animate: boolean, done?: () => void) => {
+    hideAll();
+    const el = phraseRefs.current[i];
+    const ln = lines.current[i];
+    if (!el) { done?.(); return; }
 
     if (animate) {
-      gsap.set(phraseLines[index], { y: '100%' });
-      gsap.to(innerRef.current, { opacity: 1, duration: ANIMATION.SECTION_FADE, ease: 'power2.out' });
-      if (backgroundRef.current) gsap.to(backgroundRef.current, { opacity: 1, duration: ANIMATION.FADE, ease: 'power2.out' });
+      gsap.set(el, { visibility: 'visible', opacity: 0 });
+      if (ln?.length) gsap.set(ln, { y: '100%' });
+      tl.current = gsap.timeline({ onComplete: done });
+      tl.current.to(el, { opacity: 1, duration: TIMING.fade, ease: 'power2.out' }, 0);
+      if (ln?.length) tl.current.to(ln, { y: '0%', duration: TIMING.entry, stagger: TIMING.stagger, ease: 'power3.out' }, 0.05);
+    } else {
+      gsap.set(el, { opacity: 1, visibility: 'visible' });
+      if (ln?.length) gsap.set(ln, { y: '0%' });
+      done?.();
+    }
+  }, [hideAll]);
 
-      if (phraseElements[index]) {
-        gsap.set(phraseElements[index], { visibility: 'visible' });
-        gsap.to(phraseElements[index], { opacity: 1, duration: ANIMATION.FADE, ease: 'power2.out' });
-        if (phraseLines[index]?.length) {
-          gsap.to(phraseLines[index], { y: '0%', duration: ANIMATION.ENTRY, stagger: ANIMATION.ENTRY_STAGGER, ease: 'power3.out', delay: 0.1 });
-        }
-      }
+  const transition = useCallback((from: number, to: number, done: () => void) => {
+    killTl();
+    const fromEl = phraseRefs.current[from], fromLn = lines.current[from];
+    const toEl = phraseRefs.current[to], toLn = lines.current[to];
+    const down = to > from;
+
+    tl.current = gsap.timeline({ onComplete: done });
+
+    if (fromEl && fromLn?.length) {
+      tl.current.to(fromLn, { y: down ? '-100%' : '100%', duration: TIMING.exit, ease: 'power2.in', stagger: TIMING.stagger }, 0);
+      tl.current.to(fromEl, { opacity: 0, duration: TIMING.fade }, 0);
+      tl.current.set(fromEl, { visibility: 'hidden' }, TIMING.exit);
+    }
+
+    if (toEl) {
+      tl.current.set(toEl, { visibility: 'visible' }, TIMING.exit * 0.5);
+      tl.current.to(toEl, { opacity: 1, duration: TIMING.fade }, TIMING.exit * 0.5);
+      if (toLn?.length) tl.current.fromTo(toLn, { y: '100%' }, { y: '0%', duration: TIMING.entry, stagger: TIMING.stagger, ease: 'power3.out' }, TIMING.exit * 0.5);
+    }
+  }, [killTl]);
+
+  const showSection = useCallback((i: number, animate: boolean, done?: () => void) => {
+    if (animate) {
+      gsap.to(innerRef.current, { opacity: 1, duration: TIMING.fade, ease: 'power2.out' });
+      if (bgRef.current) gsap.to(bgRef.current, { opacity: 1, duration: TIMING.fade, ease: 'power2.out' });
     } else {
       gsap.set(innerRef.current, { opacity: 1 });
-      if (backgroundRef.current) gsap.set(backgroundRef.current, { opacity: 1 });
-      if (phraseElements[index]) {
-        gsap.set(phraseElements[index], { opacity: 1, visibility: 'visible' });
-        if (phraseLines[index]?.length) gsap.set(phraseLines[index], { y: '0%' });
-      }
+      if (bgRef.current) gsap.set(bgRef.current, { opacity: 1 });
     }
-  }, []);
+    showPhrase(i, animate, done);
+  }, [showPhrase]);
 
-  const hideContent = useCallback((direction: 'down' | 'up') => {
-    const phraseElements = phraseRefs.current.filter(Boolean) as HTMLDivElement[];
-    const phraseLines = phraseLinesRef.current;
-
-    const tl = gsap.timeline({
-      onComplete: () => { gsap.to(innerRef.current, { opacity: 0, duration: ANIMATION.SECTION_FADE, ease: 'power2.in' }); }
-    });
-
-    if (backgroundRef.current) tl.to(backgroundRef.current, { opacity: 0, duration: ANIMATION.FADE, ease: 'power2.in' }, 0);
-    phraseElements.forEach((el, idx) => {
-      if (el) tl.to(el, { opacity: 0, duration: ANIMATION.FADE, ease: 'power2.in' }, 0);
-      if (phraseLines[idx]?.length) tl.to(phraseLines[idx], { y: direction === 'down' ? '-100%' : '100%', duration: ANIMATION.EXIT, ease: 'power2.in', stagger: ANIMATION.EXIT_STAGGER }, 0);
-    });
-  }, []);
+  const hideSection = useCallback(() => {
+    hideAll();
+    gsap.to(innerRef.current, { opacity: 0, duration: TIMING.fade, ease: 'power2.in' });
+    if (bgRef.current) gsap.to(bgRef.current, { opacity: 0, duration: TIMING.fade, ease: 'power2.in' });
+  }, [hideAll]);
 
   const { currentIndex, setAnimating, setCurrentIndex } = usePinnedScroll({
     containerRef,
     innerRef,
-    totalItems,
+    totalItems: count,
     onNavigate: (idx) => {
       setAnimating(true);
-      transitionToPhrase(currentIndex.current, idx, () => setAnimating(false));
+      transition(currentIndex.current, idx, () => setAnimating(false));
       setCurrentIndex(idx);
     },
     onEnter: () => {
+      setAnimating(true);
       setCurrentIndex(0);
-      showContent(0, true);
+      showSection(0, true, () => setAnimating(false));
     },
-    onLeave: () => hideContent('down'),
+    onLeave: hideSection,
     onEnterBack: () => {
-      setCurrentIndex(totalItems - 1);
-      showContent(totalItems - 1, false);
+      setCurrentIndex(count - 1);
+      showSection(count - 1, false);
     },
-    onLeaveBack: () => hideContent('up'),
-    enabled: isReady && totalItems > 0,
+    onLeaveBack: hideSection,
+    enabled: ready && count > 0,
   });
 
   useGSAP(() => {
-    if (!isReady || !totalItems) return;
+    if (!ready || !count) return;
 
-    const phraseElements = phraseRefs.current.filter(Boolean) as HTMLDivElement[];
-    splitInstancesRef.current = [];
-    phraseLinesRef.current = [];
+    splits.current = [];
+    lines.current = [];
 
-    phraseElements.forEach((el, index) => {
-      const textElements = el.querySelectorAll('h1, h2, h3, h4, h5, h6, p');
+    for (let i = 0; i < count; i++) {
+      const el = phraseRefs.current[i];
+      if (!el) { lines.current[i] = []; continue; }
+
       const allLines: HTMLElement[] = [];
-
-      textElements.forEach(textEl => {
-        const split = new SplitText(textEl, { type: 'lines', mask: 'lines', linesClass: 'line++' }) as unknown as SplitTextInstance;
-        splitInstancesRef.current.push(split);
+      el.querySelectorAll('h1, h2, h3, h4, h5, h6, p').forEach(txt => {
+        const split = new SplitText(txt, { type: 'lines', mask: 'lines', linesClass: 'line++' }) as unknown as SplitInstance;
+        splits.current.push(split);
         allLines.push(...split.lines);
       });
 
-      phraseLinesRef.current[index] = allLines;
+      lines.current[i] = allLines;
       gsap.set(allLines, { y: '100%' });
       gsap.set(el, { opacity: 0, visibility: 'hidden' });
-    });
+    }
 
     gsap.set(innerRef.current, { opacity: 0 });
-    if (backgroundRef.current) gsap.set(backgroundRef.current, { opacity: 0 });
-
+    if (bgRef.current) gsap.set(bgRef.current, { opacity: 0 });
     ScrollTrigger.refresh();
 
-    return () => splitInstancesRef.current.forEach(split => split.revert());
-  }, { scope: containerRef, dependencies: [isReady, totalItems] });
+    return () => { killTl(); splits.current.forEach(s => s.revert()); };
+  }, { scope: containerRef, dependencies: [ready, count, killTl] });
 
-  if (!phraseTexts.length) return null;
+  if (!phrases.length) return null;
 
   return (
     <section ref={containerRef} className="relative w-full bg-black" style={{ height: '200vh', isolation: 'isolate' }} data-slice-type={slice.slice_type} data-slice-variation={slice.variation}>
-      <div ref={innerRef} className="relative w-full overflow-hidden" style={{ ...getBackgroundStyles(), height: '100dvh' }}>
-        {shouldRenderMedia && (
-          <div ref={backgroundRef} className="absolute inset-0 w-full h-full opacity-0 z-0">
-            {isMediaBackground && isFilled.linkToMedia(backgroundMedia) ? (
+      <div ref={innerRef} className="relative w-full overflow-hidden opacity-0" style={{ backgroundColor: bgColor || 'transparent', height: '100dvh' }}>
+        {hasMedia && (
+          <div ref={bgRef} className="absolute inset-0 w-full h-full opacity-0 z-0">
+            {isMedia && isFilled.linkToMedia(media) ? (
               <>
-                <MediaRenderer mediaSource={backgroundMedia} mediaVariant="media" className="w-full h-full object-cover" containerClassName="absolute inset-0 w-full h-full" />
+                <MediaRenderer mediaSource={media} mediaVariant="media" className="w-full h-full object-cover" containerClassName="absolute inset-0 w-full h-full" />
                 <div className="absolute inset-0 bg-black/30" />
               </>
-            ) : isEmbedBackground && backgroundEmbedUrl ? (
+            ) : isEmbed && embedUrl ? (
               <>
-                <MediaRenderer embedUrl={backgroundEmbedUrl} mediaVariant="embed" className="w-full h-full" containerClassName="absolute inset-0 w-full h-full" />
+                <MediaRenderer embedUrl={embedUrl} mediaVariant="embed" className="w-full h-full" containerClassName="absolute inset-0 w-full h-full" />
                 <div className="absolute inset-0 bg-black/30" />
               </>
             ) : null}
           </div>
         )}
         <div className="relative w-full h-full z-10">
-          {phraseTexts.map((item, index) => (
-            <PhraseItem key={index} item={item} index={index} itemRef={(el) => { phraseRefs.current[index] = el; }} mainColor={mainColor} />
-          ))}
+          {phrases.map((item, i) => {
+            const align = (item.text_alignment as string) || 'center';
+            const font = (item.font_family as string) || 'switzer';
+            const weight = (item.font_weight as string) || 'normal';
+            const color = (item.text_color as string) || mainColor;
+
+            return (
+              <div key={i} ref={el => { phraseRefs.current[i] = el; }} className="absolute inset-0 w-full h-full flex items-center justify-center pointer-events-none opacity-0 invisible" data-phrase-index={i}>
+                <div className={`max-w-6xl mx-auto px-8 md:px-12 lg:px-16 ${WEIGHTS[weight] || 'font-normal'}`}>
+                  <RichText field={item.phrase} config={{ textColor: color, textAlign: ALIGNS[align] || 'text-center', animated: false, maxWidth: '100%', headingFont: FONTS[font] || 'font-switzer', bodyFont: FONTS[font] || 'font-switzer' }} />
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>
