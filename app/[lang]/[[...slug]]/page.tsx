@@ -67,6 +67,11 @@ export default async function Page({ params: paramsPromise }: PageProps) {
 
     const { docType, uid } = getDocumentType(slug, lang as SimpleLocale);
 
+    // Handle map page early - MapPage handles its own data fetching
+    if (docType === PrismicDocumentType.MAP) {
+        return <MapPage params={paramsPromise} />;
+    }
+
     let page;
     try {
         page = await fetchDocument(docType, uid, fullLocale);
@@ -123,11 +128,6 @@ export default async function Page({ params: paramsPromise }: PageProps) {
     }
 
 
-    // Handle map page
-    if (docType === PrismicDocumentType.MAP) {
-        return <MapPage />;
-    }
-
     // Handle other pages
     return (
         <main className="min-h-screen text-white">
@@ -150,6 +150,33 @@ export async function generateMetadata({ params: paramsPromise }: { params: Prom
 
     const fullLocale = getFullLocale(lang as SimpleLocale);
     const { docType, uid } = getDocumentType(slug, lang as SimpleLocale);
+
+    // Handle map page metadata - use map2 document
+    if (docType === PrismicDocumentType.MAP) {
+        const client = createClient();
+        try {
+            const page = await client.getSingle("map2", { lang: fullLocale });
+            const baseUrl = 'https://www.cuatrocienegas.com';
+            const currentUrl = `${baseUrl}/${lang}/map`;
+            return {
+                title: page.data.meta_title || 'Map - Cuatro Ciénegas',
+                description: page.data.meta_description || 'Explore Cuatro Ciénegas',
+                metadataBase: new URL(baseUrl),
+                alternates: {
+                    canonical: currentUrl,
+                    languages: {
+                        'en': `${baseUrl}/en/map`,
+                        'es': `${baseUrl}/es/map`,
+                    }
+                },
+            };
+        } catch {
+            return {
+                title: 'Map - Cuatro Ciénegas',
+                description: 'Explore Cuatro Ciénegas',
+            };
+        }
+    }
 
     try {
         const page = await fetchDocument(docType, uid, fullLocale);

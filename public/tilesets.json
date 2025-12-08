@@ -72,7 +72,7 @@
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_18sep2025_playitasfinalday/playitasfinalday_18sep2025_3dtiles_cesium_v1p1/tileset.json",
         "positionz": 582,
         "hide": false,
-        "clipY": 50,
+        "clipY": 0,
         "clip": {
             "id": "KP8uleaChqxuN5mKO3lZpEQ0j8LNauIT",
             "type": "Feature",
