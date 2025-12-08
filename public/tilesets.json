@@ -58,7 +58,7 @@
     {
         "id": "becerra",
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/becerra_24oct2025_metashape/becerra_24oct2025_3dtiles_cesium_v1p0_v4/tileset.json",
-        "positionz": 686,
+        "positionz": 687,
         "hide": false
     },
     {
@@ -125,8 +125,8 @@
     {
         "id": "kiko_both",
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_4sep2025_job2_kiko_both/3dtiles_cesium_unzipped/tileset.json",
-        "positionz": 540,
-        "hide": true,
+        "positionz": 534.5,
+        "hide": false,
         "clip": false
     },
     {
