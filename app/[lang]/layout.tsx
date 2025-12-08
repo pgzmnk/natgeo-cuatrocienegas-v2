@@ -132,7 +132,7 @@ export default async function LangLayout({ children, params }: LayoutProps) {
     // Check if current page is a map or three page
     const headersList = await headers();
     const pathname = headersList.get('x-pathname') || headersList.get('x-invoke-path') || '';
-    const isMapPage = pathname === '/en/map' || pathname === '/es/map' || pathname === '/en/map-3d' || pathname === '/es/map-3d';
+    const isMapPage = pathname === '/en/map' || pathname === '/es/map';
     const isThreePage = pathname === '/en/three' || pathname === '/es/three';
 
     return (

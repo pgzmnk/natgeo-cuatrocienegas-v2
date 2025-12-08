@@ -4,7 +4,7 @@ import { asImageSrc } from "@prismicio/client";
 import { createClient } from "@/prismicio";
 import { getFullLocale, SimpleLocale } from "@/i18n";
 import type { Map2DocumentData } from "@/prismicio-types";
-import { MapPageClient } from "@/components/map/MapPageClient";
+import { Map3DClient } from "@/components/map/Map3DClient";
 
 type PageParams = {
     lang: string;
@@ -28,7 +28,7 @@ export default async function MapPage({ params: paramsPromise }: PageProps) {
             },
         });
 
-        return <MapPageClient articles={articles} lang={lang as SimpleLocale} />;
+        return <Map3DClient articles={articles} lang={lang as SimpleLocale} />;
     } catch (error) {
         console.error("Failed to fetch articles:", error);
         return notFound();
