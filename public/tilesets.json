@@ -1,0 +1,138 @@
+[
+    {
+        "id": "poza-churince",
+        "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_28oct2025_pozachurince_dia4/3dtiles_cesium_v1p1/tileset.json",
+        "positionz": 679,
+        "clip": {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+                "coordinates": [
+                    [
+                        [
+                            -102.13881014405277,
+                            26.841334158671344
+                        ],
+                        [
+                            -102.13806160555276,
+                            26.840848991384007
+                        ],
+                        [
+                            -102.13722126516087,
+                            26.841617697032802
+                        ],
+                        [
+                            -102.13607021067516,
+                            26.84004247492986
+                        ],
+                        [
+                            -102.13458019535878,
+                            26.84289676125728
+                        ],
+                        [
+                            -102.13215803775923,
+                            26.83922335077571
+                        ],
+                        [
+                            -102.13069626917856,
+                            26.842033552011713
+                        ],
+                        [
+                            -102.13048470768777,
+                            26.847838340281527
+                        ],
+                        [
+                            -102.14027383297679,
+                            26.847838340281527
+                        ],
+                        [
+                            -102.13881014405277,
+                            26.841334158671344
+                        ]
+                    ]
+                ],
+                "type": "Polygon"
+            }
+        }
+    },
+    {
+        "id": "becerra",
+        "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/becerra_24oct2025_metashape/becerra_24oct2025_3dtiles_cesium_v1p0_v4/tileset.json",
+        "positionz": 686,
+        "hide": false
+    },
+    {
+        "id": "pozasazules",
+        "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_18sep2025_pozasazules/pozasazules_18sep2025_3dtiles_cesium_v1p1/tileset.json",
+        "positionz": 659,
+        "hide": false
+    },
+    {
+        "id": "lagunachurince_misnomer",
+        "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_18sep2025_playitasfinalday/playitasfinalday_18sep2025_3dtiles_cesium_v1p1/tileset.json",
+        "positionz": 582,
+        "hide": false,
+        "clipY": 50,
+        "clip": {
+            "id": "KP8uleaChqxuN5mKO3lZpEQ0j8LNauIT",
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+                "coordinates": [
+                    [
+                        [
+                            -102.15908591284077,
+                            26.852141292168014
+                        ],
+                        [
+                            -102.14887765502654,
+                            26.848754463949717
+                        ],
+                        [
+                            -102.13712769281629,
+                            26.83605464563024
+                        ],
+                        [
+                            -102.1303592424625,
+                            26.847655758008827
+                        ],
+                        [
+                            -102.14854496859002,
+                            26.857446643068954
+                        ],
+                        [
+                            -102.15908591284077,
+                            26.852141292168014
+                        ]
+                    ]
+                ],
+                "type": "Polygon"
+            }
+        }
+    },
+    {
+        "id": "playitas",
+        "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/playitas_4jun2025_3dtiles_3tz/tileset.json",
+        "positionz": 435,
+        "hide": false
+    },
+    {
+        "id": "kiko2_mezquites",
+        "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_23sep2025_kiko2_mezquites/kiko2_mezquites_23sep2025_3dtiles_cesium_v1p1/tileset.json",
+        "positionz": 475,
+        "hide": false
+    },
+    {
+        "id": "kiko_both",
+        "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_4sep2025_job2_kiko_both/3dtiles_cesium_unzipped/tileset.json",
+        "positionz": 540,
+        "hide": true,
+        "clip": false
+    },
+    {
+        "id": "lagunachurince_5dec2025",
+        "url:": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_5dec2025_lagunachurince_PL_CuatroCienegas_Dia7_Mavic3Pro_T3/lagunachurince_5dec2025_Dia7_T3_3dtiles_cesium_v1p0/tileset.json",
+        "positionz": 890,
+        "hide": false
+    }
+]

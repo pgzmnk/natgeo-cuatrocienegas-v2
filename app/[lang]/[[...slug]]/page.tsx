@@ -10,6 +10,7 @@ import type { ArticlePostDocumentData, HomePageDocumentData, PageDocumentData } 
 import ArticleHero from "@/components/ArticleHero";
 import DecorativeBorder from "@/components/DecorativeBorder";
 
+import MapPage from "@/app/[lang]/map/page";
 
 
 type PageParams = {
@@ -121,6 +122,11 @@ export default async function Page({ params: paramsPromise }: PageProps) {
         );
     }
 
+
+    // Handle map page
+    if (docType === PrismicDocumentType.MAP) {
+        return <MapPage />;
+    }
 
     // Handle other pages
     return (
