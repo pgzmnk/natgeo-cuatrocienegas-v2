@@ -36,16 +36,14 @@ const FONTS = { switzer: 'font-switzer', bamba: 'font-bamba-bold', averia: 'font
 const WEIGHTS = { normal: 'font-normal', bold: 'font-bold', light: 'font-light', medium: 'font-medium' } as const;
 const ALIGNS = { left: 'text-left', center: 'text-center', right: 'text-right' } as const;
 const MOBILE_WIDTH = 56;
+const FADE_DURATION = 0.4;
 
 const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const slidesRef = useRef<HTMLDivElement>(null);
   const lineRef = useRef<HTMLDivElement>(null);
-  const mobileRef = useRef<HTMLDivElement>(null);
   const mobileTrackRef = useRef<HTMLDivElement>(null);
-  const desktopRef = useRef<HTMLDivElement>(null);
-  const lineContainerRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
 
   const timeline = slice.primary.timeline as TimelineItem[] | undefined;
@@ -54,15 +52,12 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
   const updateIndicators = useCallback((idx: number) => {
     const i = Math.max(0, Math.min(count - 1, idx));
-
     if (lineRef.current) gsap.to(lineRef.current, { scaleX: i / Math.max(1, count - 1), duration: 0.3, ease: 'power2.out', overwrite: true });
     if (mobileTrackRef.current) gsap.to(mobileTrackRef.current, { x: -i * MOBILE_WIDTH, duration: 0.35, ease: 'power2.out', overwrite: true });
-
     document.querySelectorAll('[data-mobile-year]').forEach((el, j) => {
       const active = j === i, dist = Math.abs(i - j);
       gsap.to(el, { opacity: active ? 1 : dist === 1 ? 0.6 : dist === 2 ? 0.3 : 0, scale: active ? 1.15 : dist === 1 ? 0.9 : 0.75, duration: 0.3, ease: 'power2.out', overwrite: true });
     });
-
     document.querySelectorAll('[data-desktop-year]').forEach((el, j) => {
       const active = j === i, dist = Math.abs(i - j);
       gsap.to(el, { opacity: active ? 1 : dist <= 1 ? 0.7 : 0.4, scale: active ? 1 : 0.75, duration: 0.25, ease: 'power2.out', overwrite: true });
@@ -72,7 +67,6 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
   const goTo = useCallback((idx: number, animate = true, done?: () => void) => {
     if (!slidesRef.current) { done?.(); return; }
     const i = Math.max(0, Math.min(count - 1, idx));
-
     if (animate) {
       gsap.to(slidesRef.current, { x: -i * window.innerWidth, duration: 0.45, ease: 'power2.out', onComplete: done });
     } else {
@@ -82,40 +76,27 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
     updateIndicators(i);
   }, [count, updateIndicators]);
 
+  const fadeIn = useCallback(() => {
+    gsap.killTweensOf(overlayRef.current);
+    gsap.to(overlayRef.current, { opacity: 0, duration: FADE_DURATION, ease: 'power2.out' });
+  }, []);
+
+  const fadeOut = useCallback((direction: 'forward' | 'backward', done: () => void) => {
+    gsap.killTweensOf(overlayRef.current);
+    gsap.to(overlayRef.current, { opacity: 1, duration: FADE_DURATION, ease: 'power2.in', onComplete: done });
+  }, []);
+
   const { currentIndex, setCurrentIndex, setAnimating } = usePinnedScroll({
     containerRef,
     innerRef,
-    totalItems: count, // Just the real slides, no virtual exit
+    totalItems: count,
     onNavigate: (idx) => {
-      // Simple slide navigation
       setAnimating(true);
       goTo(idx, true, () => setAnimating(false));
       setCurrentIndex(idx);
     },
-    onEnter: () => {
-      // Entering from top - fade in from black
-      gsap.set(overlayRef.current, { opacity: 1 });
-      setCurrentIndex(0);
-      goTo(0, false);
-      setAnimating(true);
-      gsap.to(overlayRef.current, { opacity: 0, duration: 0.35, ease: 'power2.out', onComplete: () => setAnimating(false) });
-    },
-    onLeave: () => {
-      // Leaving at bottom - fade to black
-      gsap.to(overlayRef.current, { opacity: 1, duration: 0.3, ease: 'power2.in' });
-    },
-    onEnterBack: () => {
-      // Entering from bottom - fade in from black
-      gsap.set(overlayRef.current, { opacity: 1 });
-      setCurrentIndex(count - 1);
-      goTo(count - 1, false);
-      setAnimating(true);
-      gsap.to(overlayRef.current, { opacity: 0, duration: 0.35, ease: 'power2.out', onComplete: () => setAnimating(false) });
-    },
-    onLeaveBack: () => {
-      // Leaving at top - fade to black
-      gsap.to(overlayRef.current, { opacity: 1, duration: 0.3, ease: 'power2.in' });
-    },
+    onFadeIn: fadeIn,
+    onFadeOut: fadeOut,
     enabled: ready && count > 0,
     swipeDirection: 'both',
   });
@@ -129,15 +110,12 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
   useGSAP(() => {
     if (!ready || !count) return;
-
     gsap.set(overlayRef.current, { opacity: 1 });
     gsap.set(slidesRef.current, { x: 0 });
     gsap.set(lineRef.current, { scaleX: 0 });
     gsap.set(mobileTrackRef.current, { x: 0 });
-
     document.querySelectorAll('[data-mobile-year]').forEach((el, i) => gsap.set(el, { opacity: i === 0 ? 1 : i <= 2 ? 0.3 : 0, scale: i === 0 ? 1.15 : 0.75 }));
     document.querySelectorAll('[data-desktop-year]').forEach((el, i) => gsap.set(el, { opacity: i === 0 ? 1 : 0.4, scale: i === 0 ? 1 : 0.75 }));
-
     ScrollTrigger.refresh();
   }, { scope: containerRef, dependencies: [ready, count] });
 
@@ -149,7 +127,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
         {/* Black overlay for fade in/out effect */}
         <div ref={overlayRef} className="absolute inset-0 bg-black z-50 pointer-events-none" style={{ opacity: 1 }} />
 
-        <div ref={mobileRef} className="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-30 pointer-events-none select-none lg:hidden">
+        <div className="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-30 pointer-events-none select-none lg:hidden">
           <div className="relative overflow-hidden" style={{ width: MOBILE_WIDTH * 5 }}>
             <div ref={mobileTrackRef} className="flex" style={{ marginLeft: MOBILE_WIDTH * 2 }}>
               {timeline.map((item, i) => (
@@ -161,7 +139,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
           </div>
         </div>
 
-        <div ref={desktopRef} className="hidden lg:block fixed left-6 xl:left-10 2xl:left-12 top-24 xl:top-26 z-30 select-none">
+        <div className="hidden lg:block fixed left-6 xl:left-10 2xl:left-12 top-24 xl:top-26 z-30 select-none">
           <div className="flex flex-col gap-2 lg:gap-3">
             {timeline.map((item, i) => (
               <div key={i} data-desktop-year onClick={() => onYearClick(i)} className="relative origin-left cursor-pointer pointer-events-auto transition-opacity hover:opacity-70">
@@ -171,7 +149,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
           </div>
         </div>
 
-        <div ref={lineContainerRef} className="absolute top-1/2 left-0 w-full h-px transform -translate-y-1/2 z-0 hidden sm:block pointer-events-none">
+        <div className="absolute top-1/2 left-0 w-full h-px transform -translate-y-1/2 z-0 hidden sm:block pointer-events-none">
           <div className="absolute inset-0 bg-white/30" />
           <div ref={lineRef} className="relative h-full bg-white origin-left scale-x-0" />
         </div>

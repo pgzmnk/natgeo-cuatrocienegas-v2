@@ -36,7 +36,7 @@ interface TextSection {
 
 interface ImageData { id: number; url: string; filename: string; bucketImagePath: string; }
 
-const TIMING = { exit: 0.6, entry: 0.8, fadeOut: 0.8 };
+const TIMING = { exit: 0.6, entry: 0.8, fade: 0.4 };
 const POSITIONS = { left: "text-left max-w-2xl mr-auto", center: "text-center max-w-5xl mx-auto", right: "text-right max-w-2xl ml-auto" };
 const BACKGROUNDS = { transparent: "", color: "backdrop-blur-sm", glassmorphism: "bg-white/10 backdrop-blur-xl border border-white/20 shadow-2xl" };
 const ALIGNS = { left: 'text-left' as const, center: 'text-center' as const, right: 'text-right' as const };
@@ -52,9 +52,6 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   const splits = useRef<SplitTextInstance[]>([]);
   const lines = useRef<HTMLElement[][]>([]);
   const frame = useRef({ current: 0, last: 0 });
-  const completed = useRef(false);
-
-  const endFadeOut = slice.primary.end_fade_out as boolean || false;
   const bucketPath = slice.primary.s3_bucket_url as string || '';
   const showIndicator = slice.primary.show_scroll_indicator ?? true;
   const bgType = slice.primary.background_type as string || 'color';
@@ -90,7 +87,6 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
 
   const totalFrames = images.length;
   const snapping = sections.length > 0;
-  const totalSections = snapping ? (endFadeOut ? sections.length + 1 : sections.length) : 0;
   const ready = useHydrationReady(loaded);
 
   useEffect(() => {
@@ -164,7 +160,6 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   }, [totalFrames]);
 
   const navigate = useCallback((to: number, from: number, done?: () => void) => {
-    const isFadeOut = to === sections.length;
     const dir = to > from ? 1 : -1;
     const tl = gsap.timeline({ onComplete: done });
 
@@ -174,12 +169,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       tl.set(txtRefs.current[from], { visibility: 'hidden' }, TIMING.exit);
     }
 
-    if (isFadeOut) {
-      const last = sections[sections.length - 1];
-      if (last) tl.to(frame.current, { current: Math.floor((last.endPercentage / 100) * (totalFrames - 1)), duration: 0.6, ease: 'power2.out', onUpdate: () => updateFrame(frame.current.current) }, 0);
-      tl.to(innerRef.current, { opacity: 0, duration: TIMING.fadeOut, ease: 'power1.out' }, 0.3);
-      completed.current = true;
-    } else if (to >= 0 && to < txtRefs.current.length) {
+    if (to >= 0 && to < txtRefs.current.length) {
       const el = txtRefs.current[to], ln = lines.current[to];
       if (el && ln?.length) {
         tl.set(el, { visibility: 'visible', zIndex: 1 }, TIMING.exit);
@@ -205,43 +195,30 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     }
   }, [sections, totalFrames, updateFrame]);
 
+  const fadeIn = useCallback(() => {
+    gsap.killTweensOf(innerRef.current);
+    gsap.to(innerRef.current, { opacity: 1, duration: TIMING.fade, ease: 'power2.out' });
+    frame.current.current = 0;
+    updateFrame(0);
+    jumpTo(0);
+  }, [jumpTo, updateFrame]);
+
+  const fadeOut = useCallback((_direction: 'forward' | 'backward', done: () => void) => {
+    gsap.killTweensOf(innerRef.current);
+    gsap.to(innerRef.current, { opacity: 0, duration: TIMING.fade, ease: 'power2.in', onComplete: done });
+  }, []);
+
   const { currentIndex, setCurrentIndex, setAnimating } = usePinnedScroll({
     containerRef, innerRef,
-    totalItems: totalSections,
+    totalItems: sections.length,
     onNavigate: (idx) => {
       setAnimating(true);
       navigate(idx, currentIndex.current, () => setAnimating(false));
       setCurrentIndex(idx);
     },
-    onEnter: () => {
-      setAnimating(true);
-      completed.current = false;
-      gsap.set(innerRef.current, { opacity: 1 });
-      frame.current.current = 0;
-      updateFrame(0);
-      setCurrentIndex(0);
-      jumpTo(0);
-      setTimeout(() => setAnimating(false), 500);
-    },
-    onLeave: () => {},
-    onEnterBack: () => {
-      completed.current = false;
-      gsap.set(innerRef.current, { opacity: 1 });
-      const lastIdx = sections.length - 1;
-      const s = sections[lastIdx];
-      if (s) {
-        frame.current.current = Math.floor((s.endPercentage / 100) * (totalFrames - 1));
-        updateFrame(frame.current.current);
-      }
-      setCurrentIndex(lastIdx);
-      jumpTo(lastIdx);
-    },
-    onLeaveBack: () => {
-      frame.current.current = 0;
-      updateFrame(0);
-      gsap.set(innerRef.current, { opacity: 1 });
-    },
-    enabled: ready && snapping && totalSections > 0,
+    onFadeIn: fadeIn,
+    onFadeOut: fadeOut,
+    enabled: ready && snapping && sections.length > 0,
   });
 
   useGSAP(() => {
@@ -267,7 +244,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       gsap.set(allLines, { yPercent: 110 });
     });
 
-    const initFrame = completed.current ? frame.current.last : 0;
+    const initFrame = 0;
     imgRefs.current.forEach((el, i) => el && gsap.set(el, { opacity: i === initFrame ? 1 : 0 }));
     ScrollTrigger.refresh();
 

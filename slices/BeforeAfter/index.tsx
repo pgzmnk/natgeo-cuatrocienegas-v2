@@ -24,12 +24,15 @@ type BeforeAfterPrimaryWithCaptions = Content.BeforeAfterSliceDefaultPrimary & {
   after_subtitle?: RichTextField;
 };
 
+const FADE_DURATION = 0.4;
+
 const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
   const containerRef = useRef<HTMLElement>(null);
   const imageContainerRef = useRef<HTMLDivElement>(null);
   const afterImageRef = useRef<HTMLDivElement>(null);
   const beforeIndicatorRef = useRef<HTMLDivElement>(null);
   const afterIndicatorRef = useRef<HTMLDivElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
   const scrollTriggerRef = useRef<ScrollTrigger | null>(null);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
 
@@ -39,13 +42,14 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
   const sectionHeight = isMobile ? '100vh' : '300vh';
 
   useGSAP(() => {
-    if (!containerRef.current || !imageContainerRef.current || !afterImageRef.current || !beforeIndicatorRef.current || !afterIndicatorRef.current) return;
+    if (!containerRef.current || !imageContainerRef.current || !afterImageRef.current || !beforeIndicatorRef.current || !afterIndicatorRef.current || !overlayRef.current) return;
 
     const container = containerRef.current;
     const imageContainer = imageContainerRef.current;
     const afterImage = afterImageRef.current;
     const beforeIndicator = beforeIndicatorRef.current;
     const afterIndicator = afterIndicatorRef.current;
+    const overlay = overlayRef.current;
 
     if (timelineRef.current) {
       timelineRef.current.kill();
@@ -62,11 +66,11 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
 
     container.addEventListener('touchmove', handleTouchMove, { passive: false });
 
-    gsap.set(imageContainer, { opacity: 0 });
+    gsap.set(overlay, { opacity: 1 });
+    gsap.set(imageContainer, { opacity: 1 });
     gsap.set(afterImage, { clipPath: "inset(0 0 0 0)" });
     gsap.set(beforeIndicator, { opacity: 1 });
     gsap.set(afterIndicator, { opacity: 0 });
-    gsap.set(container, { opacity: 1 });
 
     timelineRef.current = gsap.timeline({
       scrollTrigger: {
@@ -80,32 +84,28 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
         anticipatePin: 1,
         invalidateOnRefresh: true,
         fastScrollEnd: true,
+        onEnter: () => gsap.to(overlay, { opacity: 0, duration: FADE_DURATION, ease: "power2.out" }),
+        onEnterBack: () => gsap.to(overlay, { opacity: 0, duration: FADE_DURATION, ease: "power2.out" }),
+        onLeave: () => gsap.to(overlay, { opacity: 1, duration: FADE_DURATION, ease: "power2.in" }),
+        onLeaveBack: () => gsap.to(overlay, { opacity: 1, duration: FADE_DURATION, ease: "power2.in" }),
       },
     });
 
     scrollTriggerRef.current = timelineRef.current.scrollTrigger as ScrollTrigger;
 
     timelineRef.current
-      .fromTo(imageContainer,
-        { opacity: 0 },
-        { opacity: 1, duration: 0.2, ease: "back.out(1.7)" }
-      )
       .fromTo(afterImage,
         { clipPath: "inset(0 0 0 0)" },
-        { clipPath: "inset(0 0 0 100%)", duration: 0.5, ease: "power2.inOut" },
-        0.2
+        { clipPath: "inset(0 0 0 100%)", duration: 0.6, ease: "power2.inOut" },
+        0.1
       )
       .to(beforeIndicator,
-        { opacity: 0, duration: 0.1, ease: "power2.out" },
-        0.5
+        { opacity: 0, duration: 0.15, ease: "power2.out" },
+        0.4
       )
       .to(afterIndicator,
-        { opacity: 1, duration: 0.1, ease: "power2.out" },
-        0.6
-      )
-      .to(container,
-        { opacity: 0, duration: 0.15, ease: "power2.in" },
-        0.85
+        { opacity: 1, duration: 0.15, ease: "power2.out" },
+        0.5
       );
 
     setTimeout(() => {
@@ -148,6 +148,7 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
       role="region"
       aria-label="Before and after comparison"
     >
+      <div ref={overlayRef} className="absolute inset-0 bg-black z-50 pointer-events-none" style={{ opacity: 1 }} />
       <div className="w-full flex items-center justify-center" style={{ height: '100dvh' }}>
         <div ref={imageContainerRef} className="relative w-full h-full overflow-hidden">
           <div className="absolute inset-0">
