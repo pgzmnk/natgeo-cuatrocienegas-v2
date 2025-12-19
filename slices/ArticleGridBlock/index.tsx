@@ -1,9 +1,8 @@
 "use client";
 
 import { FC, useRef } from "react";
-import { Content } from "@prismicio/client";
+import { Content, isFilled, asText } from "@prismicio/client";
 import { SliceComponentProps } from "@prismicio/react";
-import { isFilled } from "@prismicio/client";
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -11,43 +10,32 @@ import Image from "next/image";
 import RichText from "@/components/RichText";
 import type { FontFamily, TextAlignment } from '@/config/typography';
 import { useLocale } from "@/utils/clientLocaleUtils";
-import { asText } from '@prismicio/client';
 
 gsap.registerPlugin(ScrollTrigger);
+
 export type ArticleGridBlockProps = SliceComponentProps<Content.ArticleGridBlockSlice>;
 
-// Helper function to extract YouTube video ID from URL
 const getYouTubeVideoId = (url: string): string | null => {
   if (!url) return null;
-
-  // Handle various YouTube URL formats
   const patterns = [
     /(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\n?#]+)/,
     /youtube\.com\/embed\/([^&\n?#]+)/,
     /youtube\.com\/v\/([^&\n?#]+)/
   ];
-
   for (const pattern of patterns) {
     const match = url.match(pattern);
-    if (match && match[1]) {
-      return match[1];
-    }
+    if (match?.[1]) return match[1];
   }
-
   return null;
 };
 
 const MediaComponent: FC<{
   media: Content.ArticleGridBlockSlice['primary']['left_column_media_above_content'];
   position: 'above' | 'below';
-  columnSide: 'left' | 'right';
-}> = ({ media, position, columnSide }) => {
+}> = ({ media, position }) => {
   const mediaRef = useRef<HTMLDivElement>(null);
   const { locale } = useLocale();
-
-  // Convert locale to full language code for YouTube
   const youtubeLang = locale === 'es' ? 'es' : 'en';
-  const youtubeCCLang = locale === 'es' ? 'es' : 'en';
 
   const mediaText = media?.text ? (typeof media.text === 'string' ? media.text : asText(media.text)) : '';
   const youtubeVideoId = mediaText ? getYouTubeVideoId(mediaText) : null;
@@ -57,9 +45,7 @@ const MediaComponent: FC<{
   useGSAP(() => {
     if (!mediaRef.current) return;
 
-    gsap.set(mediaRef.current, {
-      clipPath: "polygon(15% 0%, 85% 0%, 85% 100%, 15% 100%)",
-    });
+    gsap.set(mediaRef.current, { clipPath: "polygon(15% 0%, 85% 0%, 85% 100%, 15% 100%)" });
 
     ScrollTrigger.create({
       trigger: mediaRef.current,
@@ -67,36 +53,18 @@ const MediaComponent: FC<{
       end: "center center",
       scrub: 1,
       invalidateOnRefresh: true,
-      animation: gsap.to(mediaRef.current, {
-        clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)",
-        ease: "power2.inOut",
-      }),
+      animation: gsap.to(mediaRef.current, { clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)", ease: "power2.inOut" }),
     });
   }, []);
 
   if (!isMediaFilled && !youtubeVideoId) return null;
 
-  const containerClassName = position === 'above' ? 'mb-8' : 'mt-8';
-
-  // Extend media to the outer edge only (left column -> left edge, right column -> right edge)
-  // This maintains the grid but gives more space to the media
-  const extendClassName = columnSide === 'left'
-    ? '-ml-4 sm:-ml-6 lg:-ml-8' // Extend left column media to left edge only
-    : '-mr-4 sm:-mr-6 lg:-mr-8'; // Extend right column media to right edge only
-
   return (
-    <div className={`${containerClassName} w-full ${extendClassName}`}>
-      <div
-        ref={mediaRef}
-        className="relative w-full overflow-hidden shadow-lg"
-        style={{
-          aspectRatio: '16/9',
-          willChange: 'clip-path'
-        }}
-      >
+    <div className={position === 'above' ? 'mb-6 md:mb-8' : 'mt-6 md:mt-8'}>
+      <div ref={mediaRef} className="relative w-full overflow-hidden rounded-sm" style={{ aspectRatio: '16/9', willChange: 'clip-path' }}>
         {youtubeVideoId ? (
           <iframe
-            src={`https://www.youtube.com/embed/${youtubeVideoId}?enablejsapi=1&autoplay=0&mute=0&loop=1&playlist=${youtubeVideoId}&controls=1&showinfo=0&rel=0&modestbranding=1&cc_load_policy=1&cc_lang_pref=${youtubeCCLang}&hl=${youtubeLang}`}
+            src={`https://www.youtube.com/embed/${youtubeVideoId}?enablejsapi=1&autoplay=0&mute=0&loop=1&playlist=${youtubeVideoId}&controls=1&showinfo=0&rel=0&modestbranding=1&cc_load_policy=1&cc_lang_pref=${youtubeLang}&hl=${youtubeLang}`}
             className="absolute inset-0 w-full h-full"
             style={{ pointerEvents: 'auto', zIndex: 1 }}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
@@ -105,37 +73,19 @@ const MediaComponent: FC<{
             loading="eager"
           />
         ) : isVideo ? (
-          <video
-            src={media.url}
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="auto"
-            className="absolute inset-0 w-full h-full object-cover"
-          >
+          <video src={media.url} autoPlay muted loop playsInline preload="auto" className="absolute inset-0 w-full h-full object-cover">
             <source src={media.url} type="video/mp4" />
           </video>
         ) : isMediaFilled ? (
-          <Image
-            src={media.url}
-            alt={mediaText || "Media content"}
-            fill
-            className="object-cover"
-            sizes="100vw"
-            priority={position === 'above'}
-          />
+          <Image src={media.url} alt={mediaText || "Media content"} fill className="object-cover" sizes="(max-width: 768px) 100vw, 50vw" priority={position === 'above'} />
         ) : null}
       </div>
-      {(mediaText && !youtubeVideoId) && (
-        <figcaption className="text-sm mt-3 text-center italic opacity-80">
-          {mediaText}
-        </figcaption>
+      {mediaText && !youtubeVideoId && (
+        <figcaption className="text-sm mt-3 text-left font-inter text-black/60 italic">{mediaText}</figcaption>
       )}
     </div>
   );
 };
-
 
 const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, context }) => {
   const mainColor = (context as { mainColor?: string })?.mainColor || '#1e1e1e';
@@ -154,12 +104,12 @@ const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, context }) => {
   const rightFontFamily = (slice.primary.right_column_font_family || 'switzer') as FontFamily;
 
   return (
-    <section data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="w-full px-4 sm:px-6 lg:px-8 py-12 md:py-16 lg:py-20">
-      <div className="max-w-[1400px] mx-auto">
-        <div className={hasBothColumns ? "grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 lg:gap-16" : "max-w-4xl mx-auto w-full"}>
+    <section data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="w-full px-4 sm:px-6 md:px-8 lg:px-12 py-12">
+      <div className="max-w-5xl mx-auto">
+        <div className={hasBothColumns ? "grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 lg:gap-12" : "w-full"}>
           {hasLeftContent && (
             <div className="w-full">
-              <MediaComponent media={slice.primary.left_column_media_above_content} position="above" columnSide="left" />
+              <MediaComponent media={slice.primary.left_column_media_above_content} position="above" />
               <RichText
                 field={slice.primary.left_column_content}
                 config={{
@@ -168,43 +118,31 @@ const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, context }) => {
                   textAlign: leftAlignment,
                   animated: true,
                   headingFont: leftFontFamily,
-                  bodyFont: leftFontFamily,
-                  responsive: true
+                  bodyFont: 'inter',
+                  responsive: true,
+                  maxWidth: '100%'
                 }}
               />
-              <MediaComponent
-                media={slice.primary.left_column_media_below_content}
-                position="below"
-                columnSide="left"
-              />
+              <MediaComponent media={slice.primary.left_column_media_below_content} position="below" />
             </div>
           )}
           {hasRightContent && (
             <div className="w-full">
-              <MediaComponent
-                media={slice.primary.right_column_media_above_content}
-                position="above"
-                columnSide="right"
+              <MediaComponent media={slice.primary.right_column_media_above_content} position="above" />
+              <RichText
+                field={slice.primary.right_column_content}
+                config={{
+                  textColor: rightColumnTextColor,
+                  direction: 'left',
+                  textAlign: rightAlignment,
+                  animated: true,
+                  headingFont: rightFontFamily,
+                  bodyFont: 'inter',
+                  responsive: true,
+                  maxWidth: '100%'
+                }}
               />
-              <div className="w-full">
-                <RichText
-                  field={slice.primary.right_column_content}
-                  config={{
-                    textColor: rightColumnTextColor,
-                    direction: 'left',
-                    textAlign: rightAlignment,
-                    animated: true,
-                    headingFont: rightFontFamily,
-                    bodyFont: rightFontFamily,
-                    responsive: true
-                  }}
-                />
-              </div>
-              <MediaComponent
-                media={slice.primary.right_column_media_below_content}
-                position="below"
-                columnSide="right"
-              />
+              <MediaComponent media={slice.primary.right_column_media_below_content} position="below" />
             </div>
           )}
         </div>
