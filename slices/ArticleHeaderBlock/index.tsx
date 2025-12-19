@@ -3,55 +3,67 @@
 import { FC } from "react";
 import { Content, asText, isFilled } from "@prismicio/client";
 import { SliceComponentProps } from "@prismicio/react";
-import { getResponsiveTextSize, type TextSize } from "@/utils/textSizes";
+import { TYPOGRAPHY_SIZES } from "@/config/typography";
 import { type TextAlignment } from "@/config/typography";
 import MemoizedAnimatedSubs from "@/animations/AnimatedSubs";
 
-/**
- * Props for `ArticleHeaderBlock`.
- */
-export type ArticleHeaderBlockProps =
-  SliceComponentProps<Content.ArticleHeaderBlockSlice>;
+export type ArticleHeaderBlockProps = SliceComponentProps<Content.ArticleHeaderBlockSlice>;
 
-/**
- * Component for "ArticleHeaderBlock" Slices.
- */
+const FONT_MAP: Record<string, string> = {
+  'font-inter': 'font-inter',
+  'font-switzer': 'font-switzer',
+  'font-bamba-bold': 'font-bamba-bold',
+  'font-averia-serif-libre': 'font-averia-serif-libre',
+  inter: 'font-inter',
+  switzer: 'font-switzer',
+  bamba: 'font-bamba-bold',
+  averia: 'font-averia-serif-libre',
+};
+
+const SIZE_MAP: Record<string, keyof typeof TYPOGRAPHY_SIZES> = {
+  'xs': 'small',
+  'sm': 'small',
+  'base': 'body',
+  'lg': 'body',
+  'xl': 'h6',
+  '2xl': 'h5',
+  '3xl': 'h4',
+  '4xl': 'h3',
+  '5xl': 'h2',
+  '6xl': 'h1',
+  '7xl': 'h1',
+};
+
 const ArticleHeaderBlock: FC<ArticleHeaderBlockProps> = ({ slice, context }) => {
   const { headers } = slice.primary;
   const mainColor = (context as { mainColor?: string })?.mainColor || '#000000';
 
-  if (!headers || headers.length === 0) {
-    return null;
-  }
+  if (!headers || headers.length === 0) return null;
 
   return (
-    <section data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="w-full py-8 md:py-12 lg:py-[15vh] h-fit">
-      <div className="mx-auto px-4 lg:px-12 xl:px-16 max-w-[1400px]">
+    <section data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="w-full py-12 px-4 sm:px-6 md:px-8 lg:px-12">
+      <div className="mx-auto max-w-5xl">
         {headers.map((headerItem, index) => {
-          // Handle both KeyTextField (string) and RichTextField
           const headerText = typeof headerItem.header === 'string'
             ? headerItem.header
-            : isFilled.richText(headerItem.header)
-              ? asText(headerItem.header)
-              : '';
+            : isFilled.richText(headerItem.header) ? asText(headerItem.header) : '';
 
           if (!headerText) return null;
 
-          const alignment = (headerItem.alignment?.toLowerCase() || 'center') as TextAlignment;
-          const direction = alignment as 'left' | 'right' | 'center';
+          const alignment = (headerItem.alignment?.toLowerCase() || 'left') as TextAlignment;
           const textColor = headerItem.text_color || mainColor;
-          const fontFamily = headerItem.font_family || 'font-inter';
-          const textSize = headerItem.text_size || '5xl';
-          const responsiveFontSize = getResponsiveTextSize(textSize as TextSize);
+          const fontFamily = FONT_MAP[headerItem.font_family || 'switzer'] || 'font-switzer';
+          const textSize = headerItem.text_size || '4xl';
+          const sizeKey = SIZE_MAP[textSize] || 'h2';
 
           return (
-            <div key={index} className="first:mb-[5vh] w-full">
+            <div key={index} className={index === 0 && headers.length > 1 ? "mb-6 md:mb-8" : ""}>
               <MemoizedAnimatedSubs
                 phrase={headerText}
                 as="h2"
-                className={`${fontFamily} tracking-tight font-semibold`}
-                style={{ color: textColor, fontSize: responsiveFontSize }}
-                direction={direction}
+                className={`${fontFamily} font-semibold leading-tight`}
+                style={{ color: textColor, fontSize: TYPOGRAPHY_SIZES[sizeKey] }}
+                direction={alignment as 'left' | 'right' | 'center'}
                 once={true}
               />
             </div>
