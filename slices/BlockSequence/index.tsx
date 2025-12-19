@@ -106,15 +106,17 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
     }
   }, [killTl]);
 
-  const fadeIn = useCallback(() => {
+  const fadeIn = useCallback((from: 'top' | 'bottom') => {
+    killTl();
     if (innerRef.current) gsap.killTweensOf(innerRef.current);
     if (bgRef.current) gsap.killTweensOf(bgRef.current);
     gsap.to(innerRef.current, { opacity: 1, duration: TIMING.fade, ease: 'power2.out' });
     if (bgRef.current) gsap.to(bgRef.current, { opacity: 1, duration: TIMING.fade, ease: 'power2.out' });
-    showPhrase(0, true);
-  }, [showPhrase]);
+    const startIdx = from === 'top' ? 0 : count - 1;
+    showPhrase(startIdx, true);
+  }, [showPhrase, count, killTl]);
 
-  const fadeOut = useCallback((_direction: 'forward' | 'backward', done: () => void) => {
+  const fadeOut = useCallback((_direction: 'forward' | 'backward', _currentIdx: number, done: () => void) => {
     killTl();
     if (innerRef.current) gsap.killTweensOf(innerRef.current);
     if (bgRef.current) gsap.killTweensOf(bgRef.current);
@@ -137,11 +139,9 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
     enabled: ready && count > 0,
   });
 
-  // Initialize GSAP context and SplitText - scoped to this instance
   useEffect(() => {
     if (!ready || !count || !containerRef.current) return;
 
-    // Create scoped GSAP context for this instance
     ctx.current = gsap.context(() => {
       splits.current = [];
       lines.current = [];

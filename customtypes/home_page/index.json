@@ -1,5 +1,9 @@
 {
   "id": "home_page",
+  "label": "Home Page",
+  "repeatable": false,
+  "status": true,
+  "format": "page",
   "json": {
     "Main": {
       "slices": {
@@ -36,9 +40,6 @@
             },
             "sequence": {
               "type": "SharedSlice"
-            },
-            "hero": {
-              "type": "SharedSlice"
             }
           }
         }
@@ -71,9 +72,5 @@
         "type": "Image"
       }
     }
-  },
-  "label": "Home Page",
-  "repeatable": false,
-  "status": true,
-  "format": "page"
+  }
 }
