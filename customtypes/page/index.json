@@ -1,5 +1,9 @@
 {
   "id": "page",
+  "label": "Page",
+  "repeatable": true,
+  "status": true,
+  "format": "page",
   "json": {
     "Main": {
       "uid": {
@@ -52,9 +56,6 @@
             "block_sequence": {
               "type": "SharedSlice"
             },
-            "floating_images": {
-              "type": "SharedSlice"
-            },
             "horizontal_scroll": {
               "type": "SharedSlice"
             }
@@ -89,9 +90,5 @@
         "type": "Image"
       }
     }
-  },
-  "label": "Page",
-  "repeatable": true,
-  "status": true,
-  "format": "page"
+  }
 }

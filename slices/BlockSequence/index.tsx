@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useMemo, useCallback } from 'react';
+import React, { useRef, useMemo, useCallback, useId, useEffect } from 'react';
 import { Content, isFilled } from '@prismicio/client';
 import { SliceComponentProps } from '@prismicio/react';
 import RichText from '@/components/RichText';
@@ -8,7 +8,6 @@ import MediaRenderer from '@/components/MediaRenderer';
 import { gsap } from 'gsap';
 import { SplitText } from 'gsap/SplitText';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { useGSAP } from '@gsap/react';
 import usePinnedScroll from '@/hooks/usePinnedScroll';
 import useHydrationReady from '@/hooks/useHydrationReady';
 
@@ -32,6 +31,7 @@ export type BlockSequenceProps = SliceComponentProps<Content.BlockSequenceSlice>
 
 const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
   const mainColor = (context as { mainColor?: string })?.mainColor || '#ffffff';
+  const instanceId = useId();
 
   const containerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
@@ -40,6 +40,7 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
   const splits = useRef<SplitInstance[]>([]);
   const lines = useRef<HTMLElement[][]>([]);
   const tl = useRef<gsap.core.Timeline | null>(null);
+  const ctx = useRef<gsap.Context | null>(null);
 
   const phrases = useMemo(() => (slice.primary.phrase as PhraseItem[] | undefined) || [], [slice.primary.phrase]);
   const count = phrases.length;
@@ -105,22 +106,24 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
     }
   }, [killTl]);
 
-  const showSection = useCallback((i: number, animate: boolean, done?: () => void) => {
-    if (animate) {
-      gsap.to(innerRef.current, { opacity: 1, duration: TIMING.fade, ease: 'power2.out' });
-      if (bgRef.current) gsap.to(bgRef.current, { opacity: 1, duration: TIMING.fade, ease: 'power2.out' });
-    } else {
-      gsap.set(innerRef.current, { opacity: 1 });
-      if (bgRef.current) gsap.set(bgRef.current, { opacity: 1 });
-    }
-    showPhrase(i, animate, done);
-  }, [showPhrase]);
+  const fadeIn = useCallback((from: 'top' | 'bottom') => {
+    killTl();
+    if (innerRef.current) gsap.killTweensOf(innerRef.current);
+    if (bgRef.current) gsap.killTweensOf(bgRef.current);
+    gsap.to(innerRef.current, { opacity: 1, duration: TIMING.fade, ease: 'power2.out' });
+    if (bgRef.current) gsap.to(bgRef.current, { opacity: 1, duration: TIMING.fade, ease: 'power2.out' });
+    const startIdx = from === 'top' ? 0 : count - 1;
+    showPhrase(startIdx, true);
+  }, [showPhrase, count, killTl]);
 
-  const hideSection = useCallback(() => {
-    hideAll();
-    gsap.to(innerRef.current, { opacity: 0, duration: TIMING.fade, ease: 'power2.in' });
-    if (bgRef.current) gsap.to(bgRef.current, { opacity: 0, duration: TIMING.fade, ease: 'power2.in' });
-  }, [hideAll]);
+  const fadeOut = useCallback((_direction: 'forward' | 'backward', _currentIdx: number, done: () => void) => {
+    killTl();
+    if (innerRef.current) gsap.killTweensOf(innerRef.current);
+    if (bgRef.current) gsap.killTweensOf(bgRef.current);
+    const timeline = gsap.timeline({ onComplete: done });
+    timeline.to(innerRef.current, { opacity: 0, duration: TIMING.fade, ease: 'power2.in' }, 0);
+    if (bgRef.current) timeline.to(bgRef.current, { opacity: 0, duration: TIMING.fade, ease: 'power2.in' }, 0);
+  }, [killTl]);
 
   const { currentIndex, setAnimating, setCurrentIndex } = usePinnedScroll({
     containerRef,
@@ -131,48 +134,47 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
       transition(currentIndex.current, idx, () => setAnimating(false));
       setCurrentIndex(idx);
     },
-    onEnter: () => {
-      setAnimating(true);
-      setCurrentIndex(0);
-      showSection(0, true, () => setAnimating(false));
-    },
-    onLeave: hideSection,
-    onEnterBack: () => {
-      setCurrentIndex(count - 1);
-      showSection(count - 1, false);
-    },
-    onLeaveBack: hideSection,
+    onFadeIn: fadeIn,
+    onFadeOut: fadeOut,
     enabled: ready && count > 0,
   });
 
-  useGSAP(() => {
-    if (!ready || !count) return;
+  useEffect(() => {
+    if (!ready || !count || !containerRef.current) return;
 
-    splits.current = [];
-    lines.current = [];
+    ctx.current = gsap.context(() => {
+      splits.current = [];
+      lines.current = [];
 
-    for (let i = 0; i < count; i++) {
-      const el = phraseRefs.current[i];
-      if (!el) { lines.current[i] = []; continue; }
+      for (let i = 0; i < count; i++) {
+        const el = phraseRefs.current[i];
+        if (!el) { lines.current[i] = []; continue; }
 
-      const allLines: HTMLElement[] = [];
-      el.querySelectorAll('h1, h2, h3, h4, h5, h6, p').forEach(txt => {
-        const split = new SplitText(txt, { type: 'lines', mask: 'lines', linesClass: 'line++' }) as unknown as SplitInstance;
-        splits.current.push(split);
-        allLines.push(...split.lines);
-      });
+        const allLines: HTMLElement[] = [];
+        el.querySelectorAll('h1, h2, h3, h4, h5, h6, p').forEach(txt => {
+          const split = new SplitText(txt, { type: 'lines', mask: 'lines', linesClass: `line-${instanceId.replace(/:/g, '')}-++` }) as unknown as SplitInstance;
+          splits.current.push(split);
+          allLines.push(...split.lines);
+        });
 
-      lines.current[i] = allLines;
-      gsap.set(allLines, { y: '100%' });
-      gsap.set(el, { opacity: 0, visibility: 'hidden' });
-    }
+        lines.current[i] = allLines;
+        gsap.set(allLines, { y: '100%' });
+        gsap.set(el, { opacity: 0, visibility: 'hidden' });
+      }
 
-    gsap.set(innerRef.current, { opacity: 0 });
-    if (bgRef.current) gsap.set(bgRef.current, { opacity: 0 });
-    ScrollTrigger.refresh();
+      gsap.set(innerRef.current, { opacity: 0 });
+      if (bgRef.current) gsap.set(bgRef.current, { opacity: 0 });
+    }, containerRef);
 
-    return () => { killTl(); splits.current.forEach(s => s.revert()); };
-  }, { scope: containerRef, dependencies: [ready, count, killTl] });
+    return () => {
+      killTl();
+      splits.current.forEach(s => s.revert());
+      splits.current = [];
+      lines.current = [];
+      ctx.current?.revert();
+      ctx.current = null;
+    };
+  }, [ready, count, killTl, instanceId]);
 
   if (!phrases.length) return null;
 

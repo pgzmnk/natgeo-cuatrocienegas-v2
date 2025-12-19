@@ -325,8 +325,7 @@ type HomePageDocumentDataSlicesSlice =
   | FloatingImagesSlice
   | HorizontalScrollSlice
   | BlockSequenceSlice
-  | SequenceSlice
-  | HeroSlice;
+  | SequenceSlice;
 
 /**
  * Content for Home Page documents
@@ -527,7 +526,6 @@ type PageDocumentDataSlicesSlice =
   | HeroSlice
   | SequenceSlice
   | BlockSequenceSlice
-  | FloatingImagesSlice
   | HorizontalScrollSlice;
 
 /**
@@ -1159,91 +1157,6 @@ export type ArticleHeaderBlockSlice = prismic.SharedSlice<
 >;
 
 /**
- * Primary content in *ArticleHero → Default → Primary*
- */
-export interface ArticleHeroSliceDefaultPrimary {
-  /**
-   * Main Image field in *ArticleHero → Default → Primary*
-   *
-   * - **Field Type**: Image
-   * - **Placeholder**: *None*
-   * - **API ID Path**: article_hero.default.primary.article_main_image
-   * - **Documentation**: https://prismic.io/docs/fields/image
-   */
-  article_main_image: prismic.ImageField<never>;
-
-  /**
-   * Main Title field in *ArticleHero → Default → Primary*
-   *
-   * - **Field Type**: Text
-   * - **Placeholder**: e.g. Cuatrocienegas: A Desert Oasis
-   * - **API ID Path**: article_hero.default.primary.main_title
-   * - **Documentation**: https://prismic.io/docs/fields/text
-   */
-  main_title: prismic.KeyTextField;
-
-  /**
-   * Photograph by field in *ArticleHero → Default → Primary*
-   *
-   * - **Field Type**: Text
-   * - **Placeholder**: e.g. John Smith
-   * - **API ID Path**: article_hero.default.primary.photograph_by
-   * - **Documentation**: https://prismic.io/docs/fields/text
-   */
-  photograph_by: prismic.KeyTextField;
-
-  /**
-   * Words by field in *ArticleHero → Default → Primary*
-   *
-   * - **Field Type**: Text
-   * - **Placeholder**: e.g. Jane Doe
-   * - **API ID Path**: article_hero.default.primary.words_by
-   * - **Documentation**: https://prismic.io/docs/fields/text
-   */
-  words_by: prismic.KeyTextField;
-
-  /**
-   * Bottom Subtitle field in *ArticleHero → Default → Primary*
-   *
-   * - **Field Type**: Text
-   * - **Placeholder**: e.g. A story of nature and conservation
-   * - **API ID Path**: article_hero.default.primary.bottom_subtitle
-   * - **Documentation**: https://prismic.io/docs/fields/text
-   */
-  bottom_subtitle: prismic.KeyTextField;
-}
-
-/**
- * Default variation for ArticleHero Slice
- *
- * - **API ID**: `default`
- * - **Description**: Default
- * - **Documentation**: https://prismic.io/docs/slices
- */
-export type ArticleHeroSliceDefault = prismic.SharedSliceVariation<
-  "default",
-  Simplify<ArticleHeroSliceDefaultPrimary>,
-  never
->;
-
-/**
- * Slice variation for *ArticleHero*
- */
-type ArticleHeroSliceVariation = ArticleHeroSliceDefault;
-
-/**
- * ArticleHero Shared Slice
- *
- * - **API ID**: `article_hero`
- * - **Description**: ArticleHero
- * - **Documentation**: https://prismic.io/docs/slices
- */
-export type ArticleHeroSlice = prismic.SharedSlice<
-  "article_hero",
-  ArticleHeroSliceVariation
->;
-
-/**
  * Primary content in *BeforeAfter → Default → Primary*
  */
 export interface BeforeAfterSliceDefaultPrimary {
@@ -1674,176 +1587,6 @@ export type BlockSequenceSlice = prismic.SharedSlice<
 >;
 
 /**
- * Item in *FloatingImages → Default → Primary → Images*
- */
-export interface FloatingImagesSliceDefaultPrimaryImagesItem {
-  /**
-   * Image field in *FloatingImages → Default → Primary → Images*
-   *
-   * - **Field Type**: Image
-   * - **Placeholder**: *None*
-   * - **API ID Path**: floating_images.default.primary.images[].image
-   * - **Documentation**: https://prismic.io/docs/fields/image
-   */
-  image: prismic.ImageField<never>;
-
-  /**
-   * Aspect Ratio field in *FloatingImages → Default → Primary → Images*
-   *
-   * - **Field Type**: Select
-   * - **Placeholder**: *None*
-   * - **API ID Path**: floating_images.default.primary.images[].aspect_ratio
-   * - **Documentation**: https://prismic.io/docs/fields/select
-   */
-  aspect_ratio: prismic.SelectField<
-    | "1:1"
-    | "4:3"
-    | "3:2"
-    | "16:9"
-    | "21:9"
-    | "3:4"
-    | "2:3"
-    | "9:16"
-    | "4:5"
-    | "5:4"
-  >;
-}
-
-/**
- * Primary content in *FloatingImages → Default → Primary*
- */
-export interface FloatingImagesSliceDefaultPrimary {
-  /**
-   * Pinned Text field in *FloatingImages → Default → Primary*
-   *
-   * - **Field Type**: Text
-   * - **Placeholder**: e.g. Exploring the biodiversity of Cuatrocienegas
-   * - **API ID Path**: floating_images.default.primary.pinned_text
-   * - **Documentation**: https://prismic.io/docs/fields/text
-   */
-  pinned_text: prismic.KeyTextField;
-
-  /**
-   * Images field in *FloatingImages → Default → Primary*
-   *
-   * - **Field Type**: Group
-   * - **Placeholder**: *None*
-   * - **API ID Path**: floating_images.default.primary.images[]
-   * - **Documentation**: https://prismic.io/docs/fields/repeatable-group
-   */
-  images: prismic.GroupField<
-    Simplify<FloatingImagesSliceDefaultPrimaryImagesItem>
-  >;
-}
-
-/**
- * Default variation for FloatingImages Slice
- *
- * - **API ID**: `default`
- * - **Description**: Default
- * - **Documentation**: https://prismic.io/docs/slices
- */
-export type FloatingImagesSliceDefault = prismic.SharedSliceVariation<
-  "default",
-  Simplify<FloatingImagesSliceDefaultPrimary>,
-  never
->;
-
-/**
- * Slice variation for *FloatingImages*
- */
-type FloatingImagesSliceVariation = FloatingImagesSliceDefault;
-
-/**
- * FloatingImages Shared Slice
- *
- * - **API ID**: `floating_images`
- * - **Description**: FloatingImages
- * - **Documentation**: https://prismic.io/docs/slices
- */
-export type FloatingImagesSlice = prismic.SharedSlice<
-  "floating_images",
-  FloatingImagesSliceVariation
->;
-
-/**
- * Primary content in *GalleryAirTable → Default → Primary*
- */
-export interface GalleryAirTableSliceDefaultPrimary {
-  /**
-   * Gallery Filter field in *GalleryAirTable → Default → Primary*
-   *
-   * - **Field Type**: Select
-   * - **Placeholder**: *None*
-   * - **Default Value**: 1_pozachurince
-   * - **API ID Path**: gallery_air_table.default.primary.gallery
-   * - **Documentation**: https://prismic.io/docs/fields/select
-   */
-  gallery: prismic.SelectField<
-    | "1_pozachurince"
-    | "2_lagunachurince"
-    | "3"
-    | "4_becerra"
-    | "5"
-    | "6"
-    | "7"
-    | "8"
-    | "9",
-    "filled"
-  >;
-
-  /**
-   * Title field in *GalleryAirTable → Default → Primary*
-   *
-   * - **Field Type**: Rich Text
-   * - **Placeholder**: Gallery title
-   * - **API ID Path**: gallery_air_table.default.primary.title
-   * - **Documentation**: https://prismic.io/docs/fields/rich-text
-   */
-  title: prismic.RichTextField;
-
-  /**
-   * Description field in *GalleryAirTable → Default → Primary*
-   *
-   * - **Field Type**: Rich Text
-   * - **Placeholder**: Gallery description
-   * - **API ID Path**: gallery_air_table.default.primary.description
-   * - **Documentation**: https://prismic.io/docs/fields/rich-text
-   */
-  description: prismic.RichTextField;
-}
-
-/**
- * Default variation for GalleryAirTable Slice
- *
- * - **API ID**: `default`
- * - **Description**: Default variation with configurable gallery filter
- * - **Documentation**: https://prismic.io/docs/slices
- */
-export type GalleryAirTableSliceDefault = prismic.SharedSliceVariation<
-  "default",
-  Simplify<GalleryAirTableSliceDefaultPrimary>,
-  never
->;
-
-/**
- * Slice variation for *GalleryAirTable*
- */
-type GalleryAirTableSliceVariation = GalleryAirTableSliceDefault;
-
-/**
- * GalleryAirTable Shared Slice
- *
- * - **API ID**: `gallery_air_table`
- * - **Description**: Gallery component that fetches photos from Airtable API
- * - **Documentation**: https://prismic.io/docs/slices
- */
-export type GalleryAirTableSlice = prismic.SharedSlice<
-  "gallery_air_table",
-  GalleryAirTableSliceVariation
->;
-
-/**
  * Item in *GalleryCarousel → Default → Primary → Images*
  */
 export interface GalleryCarouselSliceDefaultPrimaryImagesItem {
@@ -1934,91 +1677,6 @@ export type GalleryCarouselSlice = prismic.SharedSlice<
   "gallery_carousel",
   GalleryCarouselSliceVariation
 >;
-
-/**
- * Primary content in *Hero → Default → Primary*
- */
-export interface HeroSliceDefaultPrimary {
-  /**
-   * Light Subtitle field in *Hero → Default → Primary*
-   *
-   * - **Field Type**: Text
-   * - **Placeholder**: e.g. Discover the Hidden Wonders
-   * - **API ID Path**: hero.default.primary.light_subtitle
-   * - **Documentation**: https://prismic.io/docs/fields/text
-   */
-  light_subtitle: prismic.KeyTextField;
-
-  /**
-   * Main Title field in *Hero → Default → Primary*
-   *
-   * - **Field Type**: Text
-   * - **Placeholder**: e.g. Cuatrociénegas: A Desert Oasis
-   * - **API ID Path**: hero.default.primary.main_title
-   * - **Documentation**: https://prismic.io/docs/fields/text
-   */
-  main_title: prismic.KeyTextField;
-
-  /**
-   * Main Subtitle field in *Hero → Default → Primary*
-   *
-   * - **Field Type**: Text
-   * - **Placeholder**: e.g. Explore the world's most unique ecosystems
-   * - **API ID Path**: hero.default.primary.main_subtitle
-   * - **Documentation**: https://prismic.io/docs/fields/text
-   */
-  main_subtitle: prismic.KeyTextField;
-
-  /**
-   * Main Background Media field in *Hero → Default → Primary*
-   *
-   * - **Field Type**: Link to Media
-   * - **Placeholder**: Select a background image or video
-   * - **API ID Path**: hero.default.primary.main_background_media
-   * - **Documentation**: https://prismic.io/docs/fields/link-to-media
-   */
-  main_background_media: prismic.LinkToMediaField<
-    prismic.FieldState,
-    "Image" | "Video"
-  >;
-
-  /**
-   * YouTube Video URL field in *Hero → Default → Primary*
-   *
-   * - **Field Type**: Text
-   * - **Placeholder**: https://www.youtube.com/watch?v=... or https://youtu.be/...
-   * - **API ID Path**: hero.default.primary.youtube_video_url
-   * - **Documentation**: https://prismic.io/docs/fields/text
-   */
-  youtube_video_url: prismic.KeyTextField;
-}
-
-/**
- * Default variation for Hero Slice
- *
- * - **API ID**: `default`
- * - **Description**: Default
- * - **Documentation**: https://prismic.io/docs/slices
- */
-export type HeroSliceDefault = prismic.SharedSliceVariation<
-  "default",
-  Simplify<HeroSliceDefaultPrimary>,
-  never
->;
-
-/**
- * Slice variation for *Hero*
- */
-type HeroSliceVariation = HeroSliceDefault;
-
-/**
- * Hero Shared Slice
- *
- * - **API ID**: `hero`
- * - **Description**: Hero
- * - **Documentation**: https://prismic.io/docs/slices
- */
-export type HeroSlice = prismic.SharedSlice<"hero", HeroSliceVariation>;
 
 /**
  * Item in *HorizontalScroll → Default → Primary → Timeline*
@@ -2163,6 +1821,17 @@ export interface HorizontalScrollSliceDefaultPrimaryTimelineItem {
    * - **Documentation**: https://prismic.io/docs/fields/image
    */
   image: prismic.ImageField<never>;
+
+  /**
+   * Image Fit field in *HorizontalScroll → Default → Primary → Timeline*
+   *
+   * - **Field Type**: Select
+   * - **Placeholder**: Select fit
+   * - **Default Value**: cover
+   * - **API ID Path**: horizontal_scroll.default.primary.timeline[].image_fit
+   * - **Documentation**: https://prismic.io/docs/fields/select
+   */
+  image_fit: prismic.SelectField<"cover" | "contain", "filled">;
 }
 
 /**
@@ -2385,223 +2054,6 @@ type MediaScaleSliceVariation = MediaScaleSliceDefault | MediaScaleSliceEmbed;
 export type MediaScaleSlice = prismic.SharedSlice<
   "media_scale",
   MediaScaleSliceVariation
->;
-
-/**
- * Primary content in *ScaleVideo → Default → Primary*
- */
-export interface ScaleVideoSliceDefaultPrimary {
-  /**
-   * Media field in *ScaleVideo → Default → Primary*
-   *
-   * - **Field Type**: Link to Media
-   * - **Placeholder**: Select an image or video
-   * - **API ID Path**: scale_video.default.primary.media
-   * - **Documentation**: https://prismic.io/docs/fields/link-to-media
-   */
-  media: prismic.LinkToMediaField<prismic.FieldState, "Image" | "Video">;
-}
-
-/**
- * Default variation for ScaleVideo Slice
- *
- * - **API ID**: `default`
- * - **Description**: Default
- * - **Documentation**: https://prismic.io/docs/slices
- */
-export type ScaleVideoSliceDefault = prismic.SharedSliceVariation<
-  "default",
-  Simplify<ScaleVideoSliceDefaultPrimary>,
-  never
->;
-
-/**
- * Primary content in *ScaleVideo → Direct Link → Primary*
- */
-export interface ScaleVideoSliceDirectLinkPrimary {
-  /**
-   * Video Link field in *ScaleVideo → Direct Link → Primary*
-   *
-   * - **Field Type**: Link
-   * - **Placeholder**: e.g. https://example.com/video.mp4
-   * - **API ID Path**: scale_video.directLink.primary.video_link
-   * - **Documentation**: https://prismic.io/docs/fields/link
-   */
-  video_link: prismic.LinkField<
-    string,
-    string,
-    unknown,
-    prismic.FieldState,
-    never
-  >;
-}
-
-/**
- * Direct Link variation for ScaleVideo Slice
- *
- * - **API ID**: `directLink`
- * - **Description**: Default
- * - **Documentation**: https://prismic.io/docs/slices
- */
-export type ScaleVideoSliceDirectLink = prismic.SharedSliceVariation<
-  "directLink",
-  Simplify<ScaleVideoSliceDirectLinkPrimary>,
-  never
->;
-
-/**
- * Primary content in *ScaleVideo → Youtube Link → Primary*
- */
-export interface ScaleVideoSliceYoutubeLinkPrimary {
-  /**
-   * YouTube Video URL field in *ScaleVideo → Youtube Link → Primary*
-   *
-   * - **Field Type**: Link
-   * - **Placeholder**: e.g. https://www.youtube.com/watch?v=dQw4w9WgXcQ
-   * - **API ID Path**: scale_video.youtubeLink.primary.youtube_video_url
-   * - **Documentation**: https://prismic.io/docs/fields/link
-   */
-  youtube_video_url: prismic.LinkField<
-    string,
-    string,
-    unknown,
-    prismic.FieldState,
-    never
-  >;
-}
-
-/**
- * Youtube Link variation for ScaleVideo Slice
- *
- * - **API ID**: `youtubeLink`
- * - **Description**: Default
- * - **Documentation**: https://prismic.io/docs/slices
- */
-export type ScaleVideoSliceYoutubeLink = prismic.SharedSliceVariation<
-  "youtubeLink",
-  Simplify<ScaleVideoSliceYoutubeLinkPrimary>,
-  never
->;
-
-/**
- * Slice variation for *ScaleVideo*
- */
-type ScaleVideoSliceVariation =
-  | ScaleVideoSliceDefault
-  | ScaleVideoSliceDirectLink
-  | ScaleVideoSliceYoutubeLink;
-
-/**
- * ScaleVideo Shared Slice
- *
- * - **API ID**: `scale_video`
- * - **Description**: ScaleVideo
- * - **Documentation**: https://prismic.io/docs/slices
- */
-export type ScaleVideoSlice = prismic.SharedSlice<
-  "scale_video",
-  ScaleVideoSliceVariation
->;
-
-/**
- * Item in *ScrollyThree → Default → Primary → item*
- */
-export interface ScrollyThreeSliceDefaultPrimaryItemItem {
-  /**
-   * Start Percentage (0-100) field in *ScrollyThree → Default → Primary → item*
-   *
-   * - **Field Type**: Number
-   * - **Placeholder**: 0
-   * - **API ID Path**: scrolly_three.default.primary.item[].start_percentage
-   * - **Documentation**: https://prismic.io/docs/fields/number
-   */
-  start_percentage: prismic.NumberField;
-
-  /**
-   * End Percentage (0-100) field in *ScrollyThree → Default → Primary → item*
-   *
-   * - **Field Type**: Number
-   * - **Placeholder**: 100
-   * - **API ID Path**: scrolly_three.default.primary.item[].end_percentage
-   * - **Documentation**: https://prismic.io/docs/fields/number
-   */
-  end_percentage: prismic.NumberField;
-
-  /**
-   * content field in *ScrollyThree → Default → Primary → item*
-   *
-   * - **Field Type**: Rich Text
-   * - **Placeholder**: *None*
-   * - **API ID Path**: scrolly_three.default.primary.item[].content
-   * - **Documentation**: https://prismic.io/docs/fields/rich-text
-   */
-  content: prismic.RichTextField;
-}
-
-/**
- * Primary content in *ScrollyThree → Default → Primary*
- */
-export interface ScrollyThreeSliceDefaultPrimary {
-  /**
-   * tileset field in *ScrollyThree → Default → Primary*
-   *
-   * - **Field Type**: Text
-   * - **Placeholder**: *None*
-   * - **API ID Path**: scrolly_three.default.primary.tileset
-   * - **Documentation**: https://prismic.io/docs/fields/text
-   */
-  tileset: prismic.KeyTextField;
-
-  /**
-   * item field in *ScrollyThree → Default → Primary*
-   *
-   * - **Field Type**: Group
-   * - **Placeholder**: *None*
-   * - **API ID Path**: scrolly_three.default.primary.item[]
-   * - **Documentation**: https://prismic.io/docs/fields/repeatable-group
-   */
-  item: prismic.GroupField<Simplify<ScrollyThreeSliceDefaultPrimaryItemItem>>;
-
-  /**
-   * enableLetterbox field in *ScrollyThree → Default → Primary*
-   *
-   * - **Field Type**: Boolean
-   * - **Placeholder**: *None*
-   * - **Default Value**: false
-   * - **API ID Path**: scrolly_three.default.primary.enableletterbox
-   * - **Documentation**: https://prismic.io/docs/fields/boolean
-   */
-  enableletterbox: prismic.BooleanField;
-}
-
-/**
- * Default variation for ScrollyThree Slice
- *
- * - **API ID**: `default`
- * - **Description**: Default
- * - **Documentation**: https://prismic.io/docs/slices
- */
-export type ScrollyThreeSliceDefault = prismic.SharedSliceVariation<
-  "default",
-  Simplify<ScrollyThreeSliceDefaultPrimary>,
-  never
->;
-
-/**
- * Slice variation for *ScrollyThree*
- */
-type ScrollyThreeSliceVariation = ScrollyThreeSliceDefault;
-
-/**
- * ScrollyThree Shared Slice
- *
- * - **API ID**: `scrolly_three`
- * - **Description**: ScrollyThree
- * - **Documentation**: https://prismic.io/docs/slices
- */
-export type ScrollyThreeSlice = prismic.SharedSlice<
-  "scrolly_three",
-  ScrollyThreeSliceVariation
 >;
 
 /**
@@ -2838,36 +2290,6 @@ export type SequenceSlice = prismic.SharedSlice<
   SequenceSliceVariation
 >;
 
-/**
- * Default variation for ThreeJs3DTiles Slice
- *
- * - **API ID**: `default`
- * - **Description**: Default
- * - **Documentation**: https://prismic.io/docs/slices
- */
-export type ThreeJs3DTilesSliceDefault = prismic.SharedSliceVariation<
-  "default",
-  Record<string, never>,
-  never
->;
-
-/**
- * Slice variation for *ThreeJs3DTiles*
- */
-type ThreeJs3DTilesSliceVariation = ThreeJs3DTilesSliceDefault;
-
-/**
- * ThreeJs3DTiles Shared Slice
- *
- * - **API ID**: `three_js3_d_tiles`
- * - **Description**: ThreeJs3DTiles
- * - **Documentation**: https://prismic.io/docs/slices
- */
-export type ThreeJs3DTilesSlice = prismic.SharedSlice<
-  "three_js3_d_tiles",
-  ThreeJs3DTilesSliceVariation
->;
-
 declare module "@prismicio/client" {
   interface CreateClient {
     (
@@ -2920,10 +2342,6 @@ declare module "@prismicio/client" {
       ArticleHeaderBlockSliceDefaultPrimary,
       ArticleHeaderBlockSliceVariation,
       ArticleHeaderBlockSliceDefault,
-      ArticleHeroSlice,
-      ArticleHeroSliceDefaultPrimary,
-      ArticleHeroSliceVariation,
-      ArticleHeroSliceDefault,
       BeforeAfterSlice,
       BeforeAfterSliceDefaultPrimary,
       BeforeAfterSliceVariation,
@@ -2939,24 +2357,11 @@ declare module "@prismicio/client" {
       BlockSequenceSliceDefault,
       BlockSequenceSliceMediaBackground,
       BlockSequenceSliceEmbedBackground,
-      FloatingImagesSlice,
-      FloatingImagesSliceDefaultPrimaryImagesItem,
-      FloatingImagesSliceDefaultPrimary,
-      FloatingImagesSliceVariation,
-      FloatingImagesSliceDefault,
-      GalleryAirTableSlice,
-      GalleryAirTableSliceDefaultPrimary,
-      GalleryAirTableSliceVariation,
-      GalleryAirTableSliceDefault,
       GalleryCarouselSlice,
       GalleryCarouselSliceDefaultPrimaryImagesItem,
       GalleryCarouselSliceDefaultPrimary,
       GalleryCarouselSliceVariation,
       GalleryCarouselSliceDefault,
-      HeroSlice,
-      HeroSliceDefaultPrimary,
-      HeroSliceVariation,
-      HeroSliceDefault,
       HorizontalScrollSlice,
       HorizontalScrollSliceDefaultPrimaryTimelineItem,
       HorizontalScrollSliceDefaultPrimary,
@@ -2972,27 +2377,11 @@ declare module "@prismicio/client" {
       MediaScaleSliceVariation,
       MediaScaleSliceDefault,
       MediaScaleSliceEmbed,
-      ScaleVideoSlice,
-      ScaleVideoSliceDefaultPrimary,
-      ScaleVideoSliceDirectLinkPrimary,
-      ScaleVideoSliceYoutubeLinkPrimary,
-      ScaleVideoSliceVariation,
-      ScaleVideoSliceDefault,
-      ScaleVideoSliceDirectLink,
-      ScaleVideoSliceYoutubeLink,
-      ScrollyThreeSlice,
-      ScrollyThreeSliceDefaultPrimaryItemItem,
-      ScrollyThreeSliceDefaultPrimary,
-      ScrollyThreeSliceVariation,
-      ScrollyThreeSliceDefault,
       SequenceSlice,
       SequenceSliceDefaultPrimaryTextItemsItem,
       SequenceSliceDefaultPrimary,
       SequenceSliceVariation,
       SequenceSliceDefault,
-      ThreeJs3DTilesSlice,
-      ThreeJs3DTilesSliceVariation,
-      ThreeJs3DTilesSliceDefault,
     };
   }
 }

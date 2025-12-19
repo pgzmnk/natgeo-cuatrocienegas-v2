@@ -151,6 +151,18 @@
                   "constraint": {},
                   "thumbnails": []
                 }
+              },
+              "image_fit": {
+                "type": "Select",
+                "config": {
+                  "label": "Image Fit",
+                  "placeholder": "Select fit",
+                  "options": [
+                    "cover",
+                    "contain"
+                  ],
+                  "default_value": "cover"
+                }
               }
             }
           }

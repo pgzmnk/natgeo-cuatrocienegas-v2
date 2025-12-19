@@ -36,7 +36,10 @@ interface TextSection {
 
 interface ImageData { id: number; url: string; filename: string; bucketImagePath: string; }
 
-const TIMING = { exit: 0.6, entry: 0.8, fadeOut: 0.8 };
+// EASING CONFIG: Change these values to modify animation curves
+// Options: 'none' (linear), 'power1', 'power2', 'power3', 'power4', 'expo', 'circ'
+const EASE = { in: 'power2.in', out: 'power2.out', inOut: 'power2.inOut' };
+const TIMING = { exit: 0.6, entry: 0.8, fade: 0.4 };
 const POSITIONS = { left: "text-left max-w-2xl mr-auto", center: "text-center max-w-5xl mx-auto", right: "text-right max-w-2xl ml-auto" };
 const BACKGROUNDS = { transparent: "", color: "backdrop-blur-sm", glassmorphism: "bg-white/10 backdrop-blur-xl border border-white/20 shadow-2xl" };
 const ALIGNS = { left: 'text-left' as const, center: 'text-center' as const, right: 'text-right' as const };
@@ -52,9 +55,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   const splits = useRef<SplitTextInstance[]>([]);
   const lines = useRef<HTMLElement[][]>([]);
   const frame = useRef({ current: 0, last: 0 });
-  const completed = useRef(false);
-
-  const endFadeOut = slice.primary.end_fade_out as boolean || false;
+  const activeTl = useRef<gsap.core.Timeline | null>(null);
   const bucketPath = slice.primary.s3_bucket_url as string || '';
   const showIndicator = slice.primary.show_scroll_indicator ?? true;
   const bgType = slice.primary.background_type as string || 'color';
@@ -90,7 +91,6 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
 
   const totalFrames = images.length;
   const snapping = sections.length > 0;
-  const totalSections = snapping ? (endFadeOut ? sections.length + 1 : sections.length) : 0;
   const ready = useHydrationReady(loaded);
 
   useEffect(() => {
@@ -157,91 +157,144 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // Kill any active timeline and cleanup
+  const killActiveTl = useCallback(() => {
+    if (activeTl.current) {
+      activeTl.current.kill();
+      activeTl.current = null;
+    }
+  }, []);
+
   const updateFrame = useCallback((f: number) => {
     const clamped = Math.round(Math.max(0, Math.min(totalFrames - 1, f)));
     frame.current.last = clamped;
     imgRefs.current.forEach((el, i) => el && gsap.set(el, { opacity: i === clamped ? 1 : 0 }));
   }, [totalFrames]);
 
-  const navigate = useCallback((to: number, from: number, done?: () => void) => {
-    const isFadeOut = to === sections.length;
-    const dir = to > from ? 1 : -1;
-    const tl = gsap.timeline({ onComplete: done });
-
-    if (from >= 0 && from < txtRefs.current.length && lines.current[from]?.length) {
-      tl.to(lines.current[from], { yPercent: dir > 0 ? -110 : 110, duration: TIMING.exit, ease: 'power2.in', stagger: 0.04 }, 0);
-      tl.to(txtRefs.current[from], { opacity: 0, duration: 0.4 }, 0);
-      tl.set(txtRefs.current[from], { visibility: 'hidden' }, TIMING.exit);
-    }
-
-    if (isFadeOut) {
-      const last = sections[sections.length - 1];
-      if (last) tl.to(frame.current, { current: Math.floor((last.endPercentage / 100) * (totalFrames - 1)), duration: 0.6, ease: 'power2.out', onUpdate: () => updateFrame(frame.current.current) }, 0);
-      tl.to(innerRef.current, { opacity: 0, duration: TIMING.fadeOut, ease: 'power1.out' }, 0.3);
-      completed.current = true;
-    } else if (to >= 0 && to < txtRefs.current.length) {
-      const el = txtRefs.current[to], ln = lines.current[to];
-      if (el && ln?.length) {
-        tl.set(el, { visibility: 'visible', zIndex: 1 }, TIMING.exit);
-        tl.to(el, { opacity: 1, duration: 0.3 }, TIMING.exit);
-        tl.fromTo(ln, { yPercent: 110 }, { yPercent: 0, duration: TIMING.entry, stagger: 0.08, ease: 'power2.out' }, TIMING.exit);
-      }
-      const s = sections[to];
-      if (s) tl.to(frame.current, { current: Math.floor(((s.startPercentage + s.endPercentage) / 200) * (totalFrames - 1)), duration: 1, ease: 'power2.inOut', onUpdate: () => updateFrame(frame.current.current) }, 0);
-    }
-  }, [sections, totalFrames, updateFrame]);
-
+  // Immediately set a section visible without animation
   const jumpTo = useCallback((idx: number) => {
+    killActiveTl();
+    // Kill any tweens on text elements
     txtRefs.current.forEach((el, i) => {
       if (!el) return;
+      gsap.killTweensOf(el);
+      if (lines.current[i]?.length) gsap.killTweensOf(lines.current[i]);
       const active = i === idx;
       gsap.set(el, { opacity: active ? 1 : 0, visibility: active ? 'visible' : 'hidden', zIndex: active ? 1 : 0 });
       if (lines.current[i]?.length) gsap.set(lines.current[i], { yPercent: active ? 0 : 110 });
     });
     const s = sections[idx];
     if (s) {
+      gsap.killTweensOf(frame.current);
       frame.current.current = Math.floor(((s.startPercentage + s.endPercentage) / 200) * (totalFrames - 1));
       updateFrame(frame.current.current);
     }
-  }, [sections, totalFrames, updateFrame]);
+  }, [sections, totalFrames, updateFrame, killActiveTl]);
+
+  const navigate = useCallback((to: number, from: number, done?: () => void) => {
+    // Cleanup any existing animation
+    killActiveTl();
+
+    // Kill tweens on elements we're about to animate
+    if (from >= 0 && from < txtRefs.current.length) {
+      const fromEl = txtRefs.current[from];
+      if (fromEl) gsap.killTweensOf(fromEl);
+      if (lines.current[from]?.length) gsap.killTweensOf(lines.current[from]);
+    }
+    if (to >= 0 && to < txtRefs.current.length) {
+      const toEl = txtRefs.current[to];
+      if (toEl) gsap.killTweensOf(toEl);
+      if (lines.current[to]?.length) gsap.killTweensOf(lines.current[to]);
+    }
+    gsap.killTweensOf(frame.current);
+
+    const dir = to > from ? 1 : -1;
+    activeTl.current = gsap.timeline({ onComplete: done });
+
+    if (from >= 0 && from < txtRefs.current.length && lines.current[from]?.length) {
+      activeTl.current.to(lines.current[from], { yPercent: dir > 0 ? -110 : 110, duration: TIMING.exit, ease: EASE.in, stagger: 0.04 }, 0);
+      activeTl.current.to(txtRefs.current[from], { opacity: 0, duration: 0.4 }, 0);
+      activeTl.current.set(txtRefs.current[from], { visibility: 'hidden', zIndex: 0 }, TIMING.exit);
+    }
+
+    if (to >= 0 && to < txtRefs.current.length) {
+      const el = txtRefs.current[to], ln = lines.current[to];
+      if (el && ln?.length) {
+        activeTl.current.set(el, { visibility: 'visible', zIndex: 1 }, TIMING.exit);
+        activeTl.current.to(el, { opacity: 1, duration: 0.3 }, TIMING.exit);
+        activeTl.current.fromTo(ln, { yPercent: dir > 0 ? 110 : -110 }, { yPercent: 0, duration: TIMING.entry, stagger: 0.08, ease: EASE.out }, TIMING.exit);
+      }
+      const s = sections[to];
+      if (s) {
+        const targetFrame = Math.floor(((s.startPercentage + s.endPercentage) / 200) * (totalFrames - 1));
+        activeTl.current.to(frame.current, { current: targetFrame, duration: 1, ease: EASE.inOut, onUpdate: () => updateFrame(frame.current.current) }, 0);
+      }
+    }
+  }, [sections, totalFrames, updateFrame, killActiveTl]);
+
+  const fadeIn = useCallback((from: 'top' | 'bottom') => {
+    killActiveTl();
+    gsap.killTweensOf(innerRef.current);
+
+    const idx = from === 'top' ? 0 : sections.length - 1;
+    const s = sections[idx];
+
+    // Reset all sections to hidden
+    txtRefs.current.forEach((el, i) => {
+      if (!el) return;
+      gsap.killTweensOf(el);
+      if (lines.current[i]?.length) gsap.killTweensOf(lines.current[i]);
+      gsap.set(el, { opacity: 0, visibility: 'hidden', zIndex: 0 });
+      if (lines.current[i]?.length) gsap.set(lines.current[i], { yPercent: from === 'top' ? 110 : -110 });
+    });
+
+    // Set frame
+    if (s) {
+      gsap.killTweensOf(frame.current);
+      frame.current.current = Math.floor(((s.startPercentage + s.endPercentage) / 200) * (totalFrames - 1));
+      updateFrame(frame.current.current);
+    }
+
+    // Animate in
+    const el = txtRefs.current[idx];
+    const ln = lines.current[idx];
+    activeTl.current = gsap.timeline();
+    activeTl.current.to(innerRef.current, { opacity: 1, duration: TIMING.fade, ease: EASE.out }, 0);
+    if (el && ln?.length) {
+      activeTl.current.set(el, { visibility: 'visible', zIndex: 1 }, 0);
+      activeTl.current.to(el, { opacity: 1, duration: TIMING.fade }, 0);
+      activeTl.current.to(ln, { yPercent: 0, duration: TIMING.entry, stagger: 0.06, ease: EASE.out }, 0.1);
+    }
+  }, [sections, totalFrames, updateFrame, killActiveTl]);
+
+  const fadeOut = useCallback((direction: 'forward' | 'backward', currentIdx: number, done: () => void) => {
+    killActiveTl();
+    gsap.killTweensOf(innerRef.current);
+
+    // Use the actual current index, not an assumption based on direction
+    const el = txtRefs.current[currentIdx];
+    const ln = lines.current[currentIdx];
+    const yOut = direction === 'forward' ? -110 : 110;
+
+    activeTl.current = gsap.timeline({ onComplete: done });
+    if (el && ln?.length) {
+      activeTl.current.to(ln, { yPercent: yOut, duration: TIMING.exit, stagger: 0.04, ease: EASE.in }, 0);
+      activeTl.current.to(el, { opacity: 0, duration: TIMING.fade }, 0);
+    }
+    activeTl.current.to(innerRef.current, { opacity: 0, duration: TIMING.fade, ease: EASE.in }, TIMING.exit * 0.5);
+  }, [killActiveTl]);
 
   const { currentIndex, setCurrentIndex, setAnimating } = usePinnedScroll({
     containerRef, innerRef,
-    totalItems: totalSections,
+    totalItems: sections.length,
     onNavigate: (idx) => {
       setAnimating(true);
       navigate(idx, currentIndex.current, () => setAnimating(false));
       setCurrentIndex(idx);
     },
-    onEnter: () => {
-      setAnimating(true);
-      completed.current = false;
-      gsap.set(innerRef.current, { opacity: 1 });
-      frame.current.current = 0;
-      updateFrame(0);
-      setCurrentIndex(0);
-      jumpTo(0);
-      setTimeout(() => setAnimating(false), 500);
-    },
-    onLeave: () => {},
-    onEnterBack: () => {
-      completed.current = false;
-      gsap.set(innerRef.current, { opacity: 1 });
-      const lastIdx = sections.length - 1;
-      const s = sections[lastIdx];
-      if (s) {
-        frame.current.current = Math.floor((s.endPercentage / 100) * (totalFrames - 1));
-        updateFrame(frame.current.current);
-      }
-      setCurrentIndex(lastIdx);
-      jumpTo(lastIdx);
-    },
-    onLeaveBack: () => {
-      frame.current.current = 0;
-      updateFrame(0);
-      gsap.set(innerRef.current, { opacity: 1 });
-    },
-    enabled: ready && snapping && totalSections > 0,
+    onFadeIn: fadeIn,
+    onFadeOut: fadeOut,
+    enabled: ready && snapping && sections.length > 0,
   });
 
   useGSAP(() => {
@@ -267,7 +320,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       gsap.set(allLines, { yPercent: 110 });
     });
 
-    const initFrame = completed.current ? frame.current.last : 0;
+    const initFrame = 0;
     imgRefs.current.forEach((el, i) => el && gsap.set(el, { opacity: i === initFrame ? 1 : 0 }));
     ScrollTrigger.refresh();
 
