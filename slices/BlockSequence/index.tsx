@@ -108,21 +108,13 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
 
   const fadeIn = useCallback((from: 'top' | 'bottom') => {
     killTl();
-    if (innerRef.current) gsap.killTweensOf(innerRef.current);
-    if (bgRef.current) gsap.killTweensOf(bgRef.current);
-    gsap.to(innerRef.current, { opacity: 1, duration: TIMING.fade, ease: 'power2.out' });
-    if (bgRef.current) gsap.to(bgRef.current, { opacity: 1, duration: TIMING.fade, ease: 'power2.out' });
     const startIdx = from === 'top' ? 0 : count - 1;
     showPhrase(startIdx, true);
   }, [showPhrase, count, killTl]);
 
   const fadeOut = useCallback((_direction: 'forward' | 'backward', _currentIdx: number, done: () => void) => {
     killTl();
-    if (innerRef.current) gsap.killTweensOf(innerRef.current);
-    if (bgRef.current) gsap.killTweensOf(bgRef.current);
-    const timeline = gsap.timeline({ onComplete: done });
-    timeline.to(innerRef.current, { opacity: 0, duration: TIMING.fade, ease: 'power2.in' }, 0);
-    if (bgRef.current) timeline.to(bgRef.current, { opacity: 0, duration: TIMING.fade, ease: 'power2.in' }, 0);
+    done();
   }, [killTl]);
 
   const { currentIndex, setAnimating, setCurrentIndex } = usePinnedScroll({
@@ -162,8 +154,8 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
         gsap.set(el, { opacity: 0, visibility: 'hidden' });
       }
 
-      gsap.set(innerRef.current, { opacity: 0 });
-      if (bgRef.current) gsap.set(bgRef.current, { opacity: 0 });
+      gsap.set(innerRef.current, { opacity: 1 });
+      if (bgRef.current) gsap.set(bgRef.current, { opacity: 1 });
     }, containerRef);
 
     return () => {
@@ -180,9 +172,9 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
 
   return (
     <section ref={containerRef} className="relative w-full bg-black" style={{ height: '200vh', isolation: 'isolate' }} data-slice-type={slice.slice_type} data-slice-variation={slice.variation}>
-      <div ref={innerRef} className="relative w-full overflow-hidden opacity-0" style={{ backgroundColor: bgColor || 'transparent', height: '100dvh' }}>
+      <div ref={innerRef} className="relative w-full overflow-hidden" style={{ backgroundColor: bgColor || 'transparent', height: '100dvh' }}>
         {hasMedia && (
-          <div ref={bgRef} className="absolute inset-0 w-full h-full opacity-0 z-0">
+          <div ref={bgRef} className="absolute inset-0 w-full h-full z-0">
             {isMedia && isFilled.linkToMedia(media) ? (
               <>
                 <MediaRenderer mediaSource={media} mediaVariant="media" className="w-full h-full object-cover" containerClassName="absolute inset-0 w-full h-full" />

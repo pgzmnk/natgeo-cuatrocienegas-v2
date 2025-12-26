@@ -66,7 +66,7 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
 
     container.addEventListener('touchmove', handleTouchMove, { passive: false });
 
-    gsap.set(overlay, { opacity: 1 });
+    gsap.set(overlay, { opacity: 0 });
     gsap.set(imageContainer, { opacity: 1 });
     gsap.set(afterImage, { clipPath: "inset(0 0 0 0)" });
     gsap.set(beforeIndicator, { opacity: 1 });
@@ -84,10 +84,6 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
         anticipatePin: 1,
         invalidateOnRefresh: true,
         fastScrollEnd: true,
-        onEnter: () => gsap.to(overlay, { opacity: 0, duration: FADE_DURATION, ease: "power2.out" }),
-        onEnterBack: () => gsap.to(overlay, { opacity: 0, duration: FADE_DURATION, ease: "power2.out" }),
-        onLeave: () => gsap.to(overlay, { opacity: 1, duration: FADE_DURATION, ease: "power2.in" }),
-        onLeaveBack: () => gsap.to(overlay, { opacity: 1, duration: FADE_DURATION, ease: "power2.in" }),
       },
     });
 

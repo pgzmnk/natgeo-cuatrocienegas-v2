@@ -260,13 +260,12 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
   const fadeIn = useCallback((from: 'top' | 'bottom') => {
     killAllTweens();
-    gsap.to(overlayRef.current, { opacity: 0, duration: FADE_DURATION, ease: 'power2.out' });
     goTo(from === 'top' ? 0 : count - 1, false, undefined, isMobile);
   }, [count, goTo, isMobile, killAllTweens]);
 
   const fadeOut = useCallback((_: 'forward' | 'backward', __: number, done: () => void) => {
     killAllTweens();
-    gsap.to(overlayRef.current, { opacity: 1, duration: FADE_DURATION, ease: 'power2.in', onComplete: done });
+    done();
   }, [killAllTweens]);
 
   const { currentIndex, setCurrentIndex, setAnimating } = usePinnedScroll({
@@ -293,7 +292,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
   useGSAP(() => {
     if (!ready || !count) return;
-    gsap.set(overlayRef.current, { opacity: 1 });
+    gsap.set(overlayRef.current, { opacity: 0 });
     updateCards(0, false, isMobile);
     ScrollTrigger.refresh();
   }, { scope: containerRef, dependencies: [ready, count, isMobile] });

@@ -234,7 +234,6 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
 
   const fadeIn = useCallback((from: 'top' | 'bottom') => {
     killActiveTl();
-    gsap.killTweensOf(innerRef.current);
 
     const idx = from === 'top' ? 0 : sections.length - 1;
     const s = sections[idx];
@@ -255,11 +254,10 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       updateFrame(frame.current.current);
     }
 
-    // Animate in
+    // Animate in text only
     const el = txtRefs.current[idx];
     const ln = lines.current[idx];
     activeTl.current = gsap.timeline();
-    activeTl.current.to(innerRef.current, { opacity: 1, duration: TIMING.fade, ease: EASE.out }, 0);
     if (el && ln?.length) {
       activeTl.current.set(el, { visibility: 'visible', zIndex: 1 }, 0);
       activeTl.current.to(el, { opacity: 1, duration: TIMING.fade }, 0);
@@ -269,9 +267,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
 
   const fadeOut = useCallback((direction: 'forward' | 'backward', currentIdx: number, done: () => void) => {
     killActiveTl();
-    gsap.killTweensOf(innerRef.current);
 
-    // Use the actual current index, not an assumption based on direction
     const el = txtRefs.current[currentIdx];
     const ln = lines.current[currentIdx];
     const yOut = direction === 'forward' ? -110 : 110;
@@ -281,7 +277,6 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       activeTl.current.to(ln, { yPercent: yOut, duration: TIMING.exit, stagger: 0.04, ease: EASE.in }, 0);
       activeTl.current.to(el, { opacity: 0, duration: TIMING.fade }, 0);
     }
-    activeTl.current.to(innerRef.current, { opacity: 0, duration: TIMING.fade, ease: EASE.in }, TIMING.exit * 0.5);
   }, [killActiveTl]);
 
   const { currentIndex, setCurrentIndex, setAnimating } = usePinnedScroll({

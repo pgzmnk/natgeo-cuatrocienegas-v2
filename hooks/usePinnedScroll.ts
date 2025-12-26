@@ -21,7 +21,7 @@ interface Options {
 const WHEEL_THRESHOLD = 60;
 const WHEEL_DECAY = 150;
 const NAV_COOLDOWN = 350;
-const ENTER_COOLDOWN = 1500;
+const ENTER_COOLDOWN = 300;
 
 export const usePinnedScroll = ({
   containerRef, innerRef, totalItems, onNavigate,
@@ -92,7 +92,13 @@ export const usePinnedScroll = ({
       exiting.current = true;
       exitDir.current = dir;
       exited.current = true;
-      cbs.current.onFadeOut?.(dir, idx.current, () => { exiting.current = false; });
+      cbs.current.onFadeOut?.(dir, idx.current, () => {
+        exiting.current = false;
+        if (st.current) {
+          const target = dir === 'forward' ? st.current.end : st.current.start;
+          st.current.scroll(target);
+        }
+      });
     };
 
     const reenter = () => {
