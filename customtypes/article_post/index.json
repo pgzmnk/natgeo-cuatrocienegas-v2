@@ -1,5 +1,9 @@
 {
   "id": "article_post",
+  "label": "Article Post",
+  "repeatable": true,
+  "status": true,
+  "format": "page",
   "json": {
     "Main": {
       "uid": {
@@ -122,13 +126,10 @@
         "fieldset": "Slice Zone",
         "config": {
           "choices": {
-            "scrolly_three": {
+            "two_columns": {
               "type": "SharedSlice"
             },
             "iframe": {
-              "type": "SharedSlice"
-            },
-            "three_js3_d_tiles": {
               "type": "SharedSlice"
             },
             "gallery_carousel": {
@@ -143,16 +144,7 @@
             "article_header_block": {
               "type": "SharedSlice"
             },
-            "article_hero": {
-              "type": "SharedSlice"
-            },
             "sequence": {
-              "type": "SharedSlice"
-            },
-            "hero": {
-              "type": "SharedSlice"
-            },
-            "scale_video": {
               "type": "SharedSlice"
             },
             "horizontal_scroll": {
@@ -162,9 +154,6 @@
               "type": "SharedSlice"
             },
             "before_after": {
-              "type": "SharedSlice"
-            },
-            "gallery_air_table": {
               "type": "SharedSlice"
             }
           }
@@ -198,9 +187,5 @@
         "type": "Image"
       }
     }
-  },
-  "label": "Article Post",
-  "repeatable": true,
-  "status": true,
-  "format": "page"
+  }
 }

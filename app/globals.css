@@ -18,6 +18,7 @@
   --font-title: "Bamba Bold", sans-serif;
   --font-body: "Averia Serif Libre", serif;
   --font-inter: "Inter", sans-serif;
+  --font-poppins: var(--font-poppins), "Poppins", sans-serif;
 }
 
 @import "tailwindcss";

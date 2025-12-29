@@ -1,0 +1,71 @@
+{
+  "id": "two_columns",
+  "type": "SharedSlice",
+  "name": "TwoColumns",
+  "description": "Two-column staggered layout with rich content",
+  "variations": [
+    {
+      "id": "default",
+      "name": "Default",
+      "docURL": "...",
+      "version": "initial",
+      "description": "Staggered two-column layout",
+      "imageUrl": "",
+      "primary": {
+        "left_content": {
+          "type": "StructuredText",
+          "config": {
+            "label": "Left Content",
+            "placeholder": "Enter content for left column",
+            "allowTargetBlank": true,
+            "multi": "paragraph,heading2,heading3,heading4,strong,em,hyperlink,image,list-item,o-list-item",
+            "labels": [
+              "quote",
+              "highlight",
+              "poppins",
+              "switzer",
+              "inter",
+              "bamba",
+              "averia"
+            ]
+          }
+        },
+        "right_content": {
+          "type": "StructuredText",
+          "config": {
+            "label": "Right Content",
+            "placeholder": "Enter content for right column",
+            "allowTargetBlank": true,
+            "multi": "paragraph,heading2,heading3,heading4,strong,em,hyperlink,image,list-item,o-list-item",
+            "labels": [
+              "quote",
+              "highlight",
+              "poppins",
+              "switzer",
+              "inter",
+              "bamba",
+              "averia"
+            ]
+          }
+        },
+        "text_color": {
+          "type": "Color",
+          "config": {
+            "label": "Text Color",
+            "placeholder": "e.g. #333333"
+          }
+        },
+        "reverse_order": {
+          "type": "Boolean",
+          "config": {
+            "label": "Reverse Order",
+            "placeholder_false": "Left Higher",
+            "placeholder_true": "Right Higher",
+            "default_value": false
+          }
+        }
+      },
+      "items": {}
+    }
+  ]
+}

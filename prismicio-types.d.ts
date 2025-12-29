@@ -70,21 +70,16 @@ type ContentRelationshipFieldWithData<
 }[Exclude<TCustomType[number], string>["id"]];
 
 type ArticlePostDocumentDataSlicesSlice =
-  | ScrollyThreeSlice
+  | TwoColumnsSlice
   | IframeSlice
-  | ThreeJs3DTilesSlice
   | GalleryCarouselSlice
   | ArticleGridBlockSlice
   | MediaScaleSlice
   | ArticleHeaderBlockSlice
-  | ArticleHeroSlice
   | SequenceSlice
-  | HeroSlice
-  | ScaleVideoSlice
   | HorizontalScrollSlice
   | BlockSequenceSlice
-  | BeforeAfterSlice
-  | GalleryAirTableSlice;
+  | BeforeAfterSlice;
 
 /**
  * Content for Article Post documents
@@ -827,19 +822,6 @@ export type AllDocumentTypes =
  */
 export interface ArticleGridBlockSliceDefaultPrimary {
   /**
-   * Left Column Media Above Content field in *ArticleGridBlock → Default → Primary*
-   *
-   * - **Field Type**: Link to Media
-   * - **Placeholder**: *None*
-   * - **API ID Path**: article_grid_block.default.primary.left_column_media_above_content
-   * - **Documentation**: https://prismic.io/docs/fields/link-to-media
-   */
-  left_column_media_above_content: prismic.LinkToMediaField<
-    prismic.FieldState,
-    "Image" | "Video"
-  >;
-
-  /**
    * Left Column Content field in *ArticleGridBlock → Default → Primary*
    *
    * - **Field Type**: Rich Text
@@ -848,16 +830,6 @@ export interface ArticleGridBlockSliceDefaultPrimary {
    * - **Documentation**: https://prismic.io/docs/fields/rich-text
    */
   left_column_content: prismic.RichTextField;
-
-  /**
-   * Left Column Text Color field in *ArticleGridBlock → Default → Primary*
-   *
-   * - **Field Type**: Color
-   * - **Placeholder**: e.g. #333333
-   * - **API ID Path**: article_grid_block.default.primary.left_column_text_color
-   * - **Documentation**: https://prismic.io/docs/fields/color
-   */
-  left_column_text_color: prismic.ColorField;
 
   /**
    * Left Column Text Alignment field in *ArticleGridBlock → Default → Primary*
@@ -888,46 +860,6 @@ export interface ArticleGridBlockSliceDefaultPrimary {
   >;
 
   /**
-   * Left Column Font Weight field in *ArticleGridBlock → Default → Primary*
-   *
-   * - **Field Type**: Select
-   * - **Placeholder**: Select weight
-   * - **Default Value**: normal
-   * - **API ID Path**: article_grid_block.default.primary.left_column_font_weight
-   * - **Documentation**: https://prismic.io/docs/fields/select
-   */
-  left_column_font_weight: prismic.SelectField<
-    "normal" | "bold" | "light" | "medium",
-    "filled"
-  >;
-
-  /**
-   * Left Column Media Below Content field in *ArticleGridBlock → Default → Primary*
-   *
-   * - **Field Type**: Link to Media
-   * - **Placeholder**: *None*
-   * - **API ID Path**: article_grid_block.default.primary.left_column_media_below_content
-   * - **Documentation**: https://prismic.io/docs/fields/link-to-media
-   */
-  left_column_media_below_content: prismic.LinkToMediaField<
-    prismic.FieldState,
-    "Image" | "Video"
-  >;
-
-  /**
-   * Right Column Media Above Content field in *ArticleGridBlock → Default → Primary*
-   *
-   * - **Field Type**: Link to Media
-   * - **Placeholder**: *None*
-   * - **API ID Path**: article_grid_block.default.primary.right_column_media_above_content
-   * - **Documentation**: https://prismic.io/docs/fields/link-to-media
-   */
-  right_column_media_above_content: prismic.LinkToMediaField<
-    prismic.FieldState,
-    "Image" | "Video"
-  >;
-
-  /**
    * Right Column Content field in *ArticleGridBlock → Default → Primary*
    *
    * - **Field Type**: Rich Text
@@ -936,16 +868,6 @@ export interface ArticleGridBlockSliceDefaultPrimary {
    * - **Documentation**: https://prismic.io/docs/fields/rich-text
    */
   right_column_content: prismic.RichTextField;
-
-  /**
-   * Right Column Text Color field in *ArticleGridBlock → Default → Primary*
-   *
-   * - **Field Type**: Color
-   * - **Placeholder**: e.g. #333333
-   * - **API ID Path**: article_grid_block.default.primary.right_column_text_color
-   * - **Documentation**: https://prismic.io/docs/fields/color
-   */
-  right_column_text_color: prismic.ColorField;
 
   /**
    * Right Column Text Alignment field in *ArticleGridBlock → Default → Primary*
@@ -976,31 +898,14 @@ export interface ArticleGridBlockSliceDefaultPrimary {
   >;
 
   /**
-   * Right Column Font Weight field in *ArticleGridBlock → Default → Primary*
+   * Text Color field in *ArticleGridBlock → Default → Primary*
    *
-   * - **Field Type**: Select
-   * - **Placeholder**: Select weight
-   * - **Default Value**: normal
-   * - **API ID Path**: article_grid_block.default.primary.right_column_font_weight
-   * - **Documentation**: https://prismic.io/docs/fields/select
+   * - **Field Type**: Color
+   * - **Placeholder**: e.g. #333333
+   * - **API ID Path**: article_grid_block.default.primary.text_color
+   * - **Documentation**: https://prismic.io/docs/fields/color
    */
-  right_column_font_weight: prismic.SelectField<
-    "normal" | "bold" | "light" | "medium",
-    "filled"
-  >;
-
-  /**
-   * Right Column Media Below Content field in *ArticleGridBlock → Default → Primary*
-   *
-   * - **Field Type**: Link to Media
-   * - **Placeholder**: *None*
-   * - **API ID Path**: article_grid_block.default.primary.right_column_media_below_content
-   * - **Documentation**: https://prismic.io/docs/fields/link-to-media
-   */
-  right_column_media_below_content: prismic.LinkToMediaField<
-    prismic.FieldState,
-    "Image" | "Video"
-  >;
+  text_color: prismic.ColorField;
 }
 
 /**
@@ -2290,6 +2195,82 @@ export type SequenceSlice = prismic.SharedSlice<
   SequenceSliceVariation
 >;
 
+/**
+ * Primary content in *TwoColumns → Default → Primary*
+ */
+export interface TwoColumnsSliceDefaultPrimary {
+  /**
+   * Left Content field in *TwoColumns → Default → Primary*
+   *
+   * - **Field Type**: Rich Text
+   * - **Placeholder**: Enter content for left column
+   * - **API ID Path**: two_columns.default.primary.left_content
+   * - **Documentation**: https://prismic.io/docs/fields/rich-text
+   */
+  left_content: prismic.RichTextField;
+
+  /**
+   * Right Content field in *TwoColumns → Default → Primary*
+   *
+   * - **Field Type**: Rich Text
+   * - **Placeholder**: Enter content for right column
+   * - **API ID Path**: two_columns.default.primary.right_content
+   * - **Documentation**: https://prismic.io/docs/fields/rich-text
+   */
+  right_content: prismic.RichTextField;
+
+  /**
+   * Text Color field in *TwoColumns → Default → Primary*
+   *
+   * - **Field Type**: Color
+   * - **Placeholder**: e.g. #333333
+   * - **API ID Path**: two_columns.default.primary.text_color
+   * - **Documentation**: https://prismic.io/docs/fields/color
+   */
+  text_color: prismic.ColorField;
+
+  /**
+   * Reverse Order field in *TwoColumns → Default → Primary*
+   *
+   * - **Field Type**: Boolean
+   * - **Placeholder**: *None*
+   * - **Default Value**: false
+   * - **API ID Path**: two_columns.default.primary.reverse_order
+   * - **Documentation**: https://prismic.io/docs/fields/boolean
+   */
+  reverse_order: prismic.BooleanField;
+}
+
+/**
+ * Default variation for TwoColumns Slice
+ *
+ * - **API ID**: `default`
+ * - **Description**: Staggered two-column layout
+ * - **Documentation**: https://prismic.io/docs/slices
+ */
+export type TwoColumnsSliceDefault = prismic.SharedSliceVariation<
+  "default",
+  Simplify<TwoColumnsSliceDefaultPrimary>,
+  never
+>;
+
+/**
+ * Slice variation for *TwoColumns*
+ */
+type TwoColumnsSliceVariation = TwoColumnsSliceDefault;
+
+/**
+ * TwoColumns Shared Slice
+ *
+ * - **API ID**: `two_columns`
+ * - **Description**: Two-column staggered layout with rich content
+ * - **Documentation**: https://prismic.io/docs/slices
+ */
+export type TwoColumnsSlice = prismic.SharedSlice<
+  "two_columns",
+  TwoColumnsSliceVariation
+>;
+
 declare module "@prismicio/client" {
   interface CreateClient {
     (
@@ -2382,6 +2363,10 @@ declare module "@prismicio/client" {
       SequenceSliceDefaultPrimary,
       SequenceSliceVariation,
       SequenceSliceDefault,
+      TwoColumnsSlice,
+      TwoColumnsSliceDefaultPrimary,
+      TwoColumnsSliceVariation,
+      TwoColumnsSliceDefault,
     };
   }
 }

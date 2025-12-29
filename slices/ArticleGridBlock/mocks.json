@@ -25,71 +25,10 @@
 					}
 				]
 			},
-			"left_column_text_color": {
+			"text_color": {
 				"__TYPE__": "FieldContent",
-				"value": "#883252",
+				"value": "#333333",
 				"type": "Color"
-			},
-			"right_column_text_color": {
-				"__TYPE__": "FieldContent",
-				"value": "#0ccccb",
-				"type": "Color"
-			},
-			"left_column_media_above_content": {
-				"key": "bc1ceb82-35eb-4ddf-bcb0-fb7bcd0f5b8e",
-				"__TYPE__": "LinkContent",
-				"value": {
-					"__TYPE__": "FileLink",
-					"id": "mock_Media_link",
-					"kind": "file",
-					"name": "mock_name",
-					"url": "https://source.unsplash.com/daily",
-					"size": "0",
-					"text": "mad",
-					"variant": "Image"
-				}
-			},
-			"left_column_media_below_content": {
-				"key": "35c18ed8-e6bf-491f-9f49-3a3e8b347227",
-				"__TYPE__": "LinkContent",
-				"value": {
-					"__TYPE__": "FileLink",
-					"id": "mock_Media_link",
-					"kind": "file",
-					"name": "mock_name",
-					"url": "https://source.unsplash.com/daily",
-					"size": "0",
-					"text": "has",
-					"variant": "Video"
-				}
-			},
-			"right_column_media_above_content": {
-				"key": "6e133f99-c76a-4c9b-95e9-3eb981b75414",
-				"__TYPE__": "LinkContent",
-				"value": {
-					"__TYPE__": "FileLink",
-					"id": "mock_Media_link",
-					"kind": "file",
-					"name": "mock_name",
-					"url": "https://source.unsplash.com/daily",
-					"size": "0",
-					"text": "see",
-					"variant": "Image"
-				}
-			},
-			"right_column_media_below_content": {
-				"key": "5e8d9717-14d8-4de5-b287-78db45362167",
-				"__TYPE__": "LinkContent",
-				"value": {
-					"__TYPE__": "FileLink",
-					"id": "mock_Media_link",
-					"kind": "file",
-					"name": "mock_name",
-					"url": "https://source.unsplash.com/daily",
-					"size": "0",
-					"text": "duck",
-					"variant": "Video"
-				}
 			}
 		},
 		"items": []

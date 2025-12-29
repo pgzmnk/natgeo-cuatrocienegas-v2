@@ -10,4 +10,5 @@ export const components = {
     media_scale: dynamic(() => import('./MediaScale')),
     article_header_block: dynamic(() => import('./ArticleHeaderBlock')),
     article_grid_block: dynamic(() => import('./ArticleGridBlock')),
+    two_columns: dynamic(() => import('./TwoColumns')),
 };

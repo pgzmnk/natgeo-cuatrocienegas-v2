@@ -273,6 +273,12 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
         return <span className={`block ${alignClass}`}>{children}</span>;
       }
 
+      // Handle font-only labels (e.g., "poppins", "switzer", "inter")
+      if (label && FONT_FAMILIES[label as FontFamily]) {
+        const fontClass = FONT_FAMILIES[label as FontFamily];
+        return <span className={fontClass} style={{ color: textColor }}>{children}</span>;
+      }
+
       if (label?.includes('-')) {
         const [alignment, fontFamily, weight] = label.split('-');
         const alignClass = TEXT_ALIGNMENTS[alignment as TextAlignment] || '';

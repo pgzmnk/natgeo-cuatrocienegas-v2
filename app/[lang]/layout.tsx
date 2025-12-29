@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Averia_Serif_Libre } from "next/font/google";
+import { Averia_Serif_Libre, Poppins } from "next/font/google";
 import localFont from "next/font/local";
 import { headers } from "next/headers";
 import "@/app/globals.css";
@@ -23,6 +23,12 @@ const averiaSerifLibre = Averia_Serif_Libre({
     variable: "--font-averia-serif-libre",
     subsets: ["latin"],
     weight: ["300", "400", "700"],
+});
+
+const poppins = Poppins({
+    variable: "--font-poppins",
+    subsets: ["latin"],
+    weight: ["300", "400", "500", "600", "700"],
 });
 
 const bambaBold = localFont({
@@ -141,7 +147,7 @@ export default async function LangLayout({ children, params }: LayoutProps) {
                 <head>
                     <script async defer src="https://static.cdn.prismic.io/prismic.js?new=true&repo=natgeo-cuatrocienegas"></script>
                 </head>
-                <body className={`${averiaSerifLibre.variable} ${bambaBold.variable} ${boska.variable} ${switzer.variable}`}>
+                <body className={`${averiaSerifLibre.variable} ${bambaBold.variable} ${boska.variable} ${switzer.variable} ${poppins.variable}`}>
                     {settings && !isThreePage && <Navbar settings={settings} />}
                     {children}
                     {!isMapPage && <Footer locale={lang as SimpleLocale} />}

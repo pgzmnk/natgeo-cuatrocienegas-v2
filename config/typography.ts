@@ -2,7 +2,8 @@ export const FONT_FAMILIES = {
   switzer: 'font-switzer',
   bamba: 'font-bamba-bold',
   averia: 'font-averia-serif-libre',
-  inter: 'font-inter'
+  inter: 'font-inter',
+  poppins: 'font-poppins'
 } as const;
 
 export const FONT_WEIGHTS = {
