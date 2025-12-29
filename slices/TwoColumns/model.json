@@ -66,6 +66,42 @@
         }
       },
       "items": {}
+    },
+    {
+      "id": "oneColumn",
+      "name": "One Column",
+      "docURL": "...",
+      "version": "initial",
+      "description": "Single column layout",
+      "imageUrl": "",
+      "primary": {
+        "content": {
+          "type": "StructuredText",
+          "config": {
+            "label": "Content",
+            "placeholder": "Enter content",
+            "allowTargetBlank": true,
+            "multi": "paragraph,heading2,heading3,heading4,strong,em,hyperlink,image,list-item,o-list-item",
+            "labels": [
+              "quote",
+              "highlight",
+              "poppins",
+              "switzer",
+              "inter",
+              "bamba",
+              "averia"
+            ]
+          }
+        },
+        "text_color": {
+          "type": "Color",
+          "config": {
+            "label": "Text Color",
+            "placeholder": "e.g. #333333"
+          }
+        }
+      },
+      "items": {}
     }
   ]
 }

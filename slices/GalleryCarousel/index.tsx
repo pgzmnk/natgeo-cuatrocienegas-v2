@@ -1,19 +1,60 @@
 'use client';
 
 import { FC, useState, useRef, useEffect, useCallback, useMemo } from "react";
-import { Content } from "@prismicio/client";
+import { Content, ImageField } from "@prismicio/client";
 import { SliceComponentProps } from "@prismicio/react";
 import { PrismicNextImage } from "@prismicio/next";
 import Marquee from "react-fast-marquee";
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from "framer-motion";
 import { useScrollLock } from "@/hooks/useScrollLock";
-import type { GalleryCarouselSliceDefaultPrimaryImagesItem } from "../../prismicio-types";
 
 export type GalleryCarouselProps = SliceComponentProps<Content.GalleryCarouselSlice>;
 
+interface ImageItem {
+  image: ImageField;
+}
+
+interface ParsedCopyright {
+  takenBy: string | null;
+  location: string | null;
+  date: string | null;
+}
+
+// Parse copyright string like "Taken By: Name\nLocation: Place\nDate: 25th March, 1976"
+const parseCopyright = (copyright: string | null | undefined): ParsedCopyright => {
+  if (!copyright) {
+    return { takenBy: null, location: null, date: null };
+  }
+
+  const lines = copyright.split('\n');
+  let takenBy: string | null = null;
+  let location: string | null = null;
+  let date: string | null = null;
+
+  for (const line of lines) {
+    const trimmedLine = line.trim();
+    if (trimmedLine.toLowerCase().startsWith('taken by:')) {
+      takenBy = trimmedLine.substring('taken by:'.length).trim();
+    } else if (trimmedLine.toLowerCase().startsWith('location:')) {
+      location = trimmedLine.substring('location:'.length).trim();
+    } else if (trimmedLine.toLowerCase().startsWith('date:')) {
+      date = trimmedLine.substring('date:'.length).trim();
+    }
+  }
+
+  return { takenBy, location, date };
+};
+
+// Extract year from date string like "25th March, 1976"
+const extractYear = (dateString: string | null): string | null => {
+  if (!dateString) return null;
+  const yearMatch = dateString.match(/\b(19|20)\d{2}\b/);
+  return yearMatch ? yearMatch[0] : null;
+};
+
 interface ModalProps {
-  images: GalleryCarouselSliceDefaultPrimaryImagesItem[];
+  images: ImageItem[];
   currentIndex: number;
   onClose: () => void;
   onNavigate: (index: number) => void;
@@ -26,6 +67,8 @@ const ImageModal: FC<ModalProps> = ({ images, currentIndex, onClose, onNavigate,
   const isPortalReady = typeof document !== 'undefined';
 
   const currentImage = images[currentIndex];
+  const copyright = parseCopyright(currentImage.image?.copyright);
+  const year = extractYear(copyright.date);
 
   // Use the scroll lock hook
   useScrollLock(isOpen);
@@ -62,11 +105,6 @@ const ImageModal: FC<ModalProps> = ({ images, currentIndex, onClose, onNavigate,
     }, 200);
   }, [isAnimating, currentIndex, images.length, onNavigate]);
 
-  const formatYear = (dateString: string | null) => {
-    if (!dateString) return null;
-    return new Date(dateString).getFullYear().toString();
-  };
-
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -102,6 +140,8 @@ const ImageModal: FC<ModalProps> = ({ images, currentIndex, onClose, onNavigate,
 
   const finalX = 50;
   const finalY = (viewportHeight - finalHeight) / 2;
+
+  const hasCopyright = copyright.takenBy || copyright.location || copyright.date;
 
   const modalContent = (
     <AnimatePresence>
@@ -156,28 +196,37 @@ const ImageModal: FC<ModalProps> = ({ images, currentIndex, onClose, onNavigate,
                 Gallery Carousel
               </div>
               <div className="text-white/60 text-xs font-light">
-                {formatYear(currentImage.year) || new Date().getFullYear()}
+                {year || new Date().getFullYear()}
               </div>
             </div>
 
             <div className="absolute right-0 top-0 h-full w-80 bg-black/50 backdrop-blur-sm p-8 flex flex-col justify-center border-l border-white/10 z-[100]">
               <div className="text-white space-y-6">
-                {currentImage.taken_by && (
+                {hasCopyright ? (
+                  <>
+                    {copyright.takenBy && (
+                      <div>
+                        <p className="text-xs text-white/40 uppercase tracking-widest mb-2">Photographer</p>
+                        <p className="text-sm font-light">{copyright.takenBy}</p>
+                      </div>
+                    )}
+                    {copyright.location && (
+                      <div>
+                        <p className="text-xs text-white/40 uppercase tracking-widest mb-2">Location</p>
+                        <p className="text-sm font-light">{copyright.location}</p>
+                      </div>
+                    )}
+                    {copyright.date && (
+                      <div>
+                        <p className="text-xs text-white/40 uppercase tracking-widest mb-2">Date</p>
+                        <p className="text-sm font-light">{copyright.date}</p>
+                      </div>
+                    )}
+                  </>
+                ) : (
                   <div>
-                    <p className="text-xs text-white/40 uppercase tracking-widest mb-2">Photographer</p>
-                    <p className="text-sm font-light">{currentImage.taken_by}</p>
-                  </div>
-                )}
-                {currentImage.location && (
-                  <div>
-                    <p className="text-xs text-white/40 uppercase tracking-widest mb-2">Location</p>
-                    <p className="text-sm font-light">{currentImage.location}</p>
-                  </div>
-                )}
-                {currentImage.year && (
-                  <div>
-                    <p className="text-xs text-white/40 uppercase tracking-widest mb-2">Year</p>
-                    <p className="text-sm font-light">{formatYear(currentImage.year)}</p>
+                    <p className="text-xs text-white/40 uppercase tracking-widest mb-2">Copyright</p>
+                    <p className="text-sm font-light text-white/60">No copyright information</p>
                   </div>
                 )}
 
@@ -251,7 +300,7 @@ const GalleryCarousel: FC<GalleryCarouselProps> = ({ slice }) => {
     return null;
   }
 
-  const typedImages = slice.primary.images as GalleryCarouselSliceDefaultPrimaryImagesItem[];
+  const typedImages = slice.primary.images as ImageItem[];
 
   return (
     <>

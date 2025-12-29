@@ -47,7 +47,8 @@
               "switzer",
               "bamba",
               "averia",
-              "inter"
+              "inter",
+              "poppins"
             ],
             "default_value": "switzer"
           }
@@ -87,7 +88,67 @@
               "switzer",
               "bamba",
               "averia",
-              "inter"
+              "inter",
+              "poppins"
+            ],
+            "default_value": "switzer"
+          }
+        },
+        "text_color": {
+          "type": "Color",
+          "config": {
+            "label": "Text Color",
+            "placeholder": "e.g. #333333"
+          }
+        }
+      },
+      "items": {}
+    },
+    {
+      "id": "oneColumn",
+      "name": "One Column",
+      "docURL": "...",
+      "version": "initial",
+      "description": "Single column layout",
+      "imageUrl": "",
+      "primary": {
+        "content": {
+          "type": "StructuredText",
+          "config": {
+            "label": "Content",
+            "placeholder": "e.g. Enter your article text here",
+            "allowTargetBlank": true,
+            "multi": "paragraph,preformatted,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink,list-item,o-list-item,rtl",
+            "labels": [
+              "quote",
+              "highlight"
+            ]
+          }
+        },
+        "text_alignment": {
+          "type": "Select",
+          "config": {
+            "label": "Text Alignment",
+            "placeholder": "Select alignment",
+            "options": [
+              "left",
+              "center",
+              "right"
+            ],
+            "default_value": "left"
+          }
+        },
+        "font_family": {
+          "type": "Select",
+          "config": {
+            "label": "Font Family",
+            "placeholder": "Select font",
+            "options": [
+              "switzer",
+              "bamba",
+              "averia",
+              "inter",
+              "poppins"
             ],
             "default_value": "switzer"
           }

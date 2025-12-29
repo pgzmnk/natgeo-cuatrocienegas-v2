@@ -11,4 +11,6 @@ export const components = {
     article_header_block: dynamic(() => import('./ArticleHeaderBlock')),
     article_grid_block: dynamic(() => import('./ArticleGridBlock')),
     two_columns: dynamic(() => import('./TwoColumns')),
+    gallery_carousel: dynamic(() => import('./GalleryCarousel')),
+    iframe: dynamic(() => import('./Iframe')),
 };

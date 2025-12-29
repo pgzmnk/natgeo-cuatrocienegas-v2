@@ -32,5 +32,44 @@
 			}
 		},
 		"items": []
+	},
+	{
+		"__TYPE__": "SharedSliceContent",
+		"variation": "oneColumn",
+		"primary": {
+			"content": {
+				"__TYPE__": "StructuredTextContent",
+				"value": [
+					{
+						"type": "heading2",
+						"content": {
+							"text": "Single Column Article"
+						}
+					},
+					{
+						"type": "paragraph",
+						"content": {
+							"text": "This is a single column layout for article content. It provides a clean, focused reading experience with full-width text content."
+						}
+					}
+				]
+			},
+			"text_alignment": {
+				"__TYPE__": "FieldContent",
+				"value": "left",
+				"type": "Select"
+			},
+			"font_family": {
+				"__TYPE__": "FieldContent",
+				"value": "switzer",
+				"type": "Select"
+			},
+			"text_color": {
+				"__TYPE__": "FieldContent",
+				"value": "#333333",
+				"type": "Color"
+			}
+		},
+		"items": []
 	}
 ]

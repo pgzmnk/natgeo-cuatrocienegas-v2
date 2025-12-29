@@ -35,11 +35,35 @@
 				"value": true
 			}
 		},
-		"items": [
-			{
-				"__TYPE__": "GroupItemContent",
-				"value": []
+		"items": []
+	},
+	{
+		"__TYPE__": "SharedSliceContent",
+		"variation": "oneColumn",
+		"primary": {
+			"content": {
+				"__TYPE__": "StructuredTextContent",
+				"value": [
+					{
+						"type": "heading3",
+						"content": {
+							"text": "Single Column Content"
+						}
+					},
+					{
+						"type": "paragraph",
+						"content": {
+							"text": "This is a single column layout without the staggered effect. Perfect for full-width content presentations."
+						}
+					}
+				]
+			},
+			"text_color": {
+				"__TYPE__": "FieldContent",
+				"value": "#1e1e1e",
+				"type": "Color"
 			}
-		]
+		},
+		"items": []
 	}
 ]

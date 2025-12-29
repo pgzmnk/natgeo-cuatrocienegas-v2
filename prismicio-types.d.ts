@@ -855,7 +855,7 @@ export interface ArticleGridBlockSliceDefaultPrimary {
    * - **Documentation**: https://prismic.io/docs/fields/select
    */
   left_column_font_family: prismic.SelectField<
-    "switzer" | "bamba" | "averia" | "inter",
+    "switzer" | "bamba" | "averia" | "inter" | "poppins",
     "filled"
   >;
 
@@ -893,7 +893,7 @@ export interface ArticleGridBlockSliceDefaultPrimary {
    * - **Documentation**: https://prismic.io/docs/fields/select
    */
   right_column_font_family: prismic.SelectField<
-    "switzer" | "bamba" | "averia" | "inter",
+    "switzer" | "bamba" | "averia" | "inter" | "poppins",
     "filled"
   >;
 
@@ -922,9 +922,74 @@ export type ArticleGridBlockSliceDefault = prismic.SharedSliceVariation<
 >;
 
 /**
+ * Primary content in *ArticleGridBlock → One Column → Primary*
+ */
+export interface ArticleGridBlockSliceOneColumnPrimary {
+  /**
+   * Content field in *ArticleGridBlock → One Column → Primary*
+   *
+   * - **Field Type**: Rich Text
+   * - **Placeholder**: e.g. Enter your article text here
+   * - **API ID Path**: article_grid_block.oneColumn.primary.content
+   * - **Documentation**: https://prismic.io/docs/fields/rich-text
+   */
+  content: prismic.RichTextField;
+
+  /**
+   * Text Alignment field in *ArticleGridBlock → One Column → Primary*
+   *
+   * - **Field Type**: Select
+   * - **Placeholder**: Select alignment
+   * - **Default Value**: left
+   * - **API ID Path**: article_grid_block.oneColumn.primary.text_alignment
+   * - **Documentation**: https://prismic.io/docs/fields/select
+   */
+  text_alignment: prismic.SelectField<"left" | "center" | "right", "filled">;
+
+  /**
+   * Font Family field in *ArticleGridBlock → One Column → Primary*
+   *
+   * - **Field Type**: Select
+   * - **Placeholder**: Select font
+   * - **Default Value**: switzer
+   * - **API ID Path**: article_grid_block.oneColumn.primary.font_family
+   * - **Documentation**: https://prismic.io/docs/fields/select
+   */
+  font_family: prismic.SelectField<
+    "switzer" | "bamba" | "averia" | "inter" | "poppins",
+    "filled"
+  >;
+
+  /**
+   * Text Color field in *ArticleGridBlock → One Column → Primary*
+   *
+   * - **Field Type**: Color
+   * - **Placeholder**: e.g. #333333
+   * - **API ID Path**: article_grid_block.oneColumn.primary.text_color
+   * - **Documentation**: https://prismic.io/docs/fields/color
+   */
+  text_color: prismic.ColorField;
+}
+
+/**
+ * One Column variation for ArticleGridBlock Slice
+ *
+ * - **API ID**: `oneColumn`
+ * - **Description**: Single column layout
+ * - **Documentation**: https://prismic.io/docs/slices
+ */
+export type ArticleGridBlockSliceOneColumn = prismic.SharedSliceVariation<
+  "oneColumn",
+  Simplify<ArticleGridBlockSliceOneColumnPrimary>,
+  never
+>;
+
+/**
  * Slice variation for *ArticleGridBlock*
  */
-type ArticleGridBlockSliceVariation = ArticleGridBlockSliceDefault;
+type ArticleGridBlockSliceVariation =
+  | ArticleGridBlockSliceDefault
+  | ArticleGridBlockSliceOneColumn;
 
 /**
  * ArticleGridBlock Shared Slice
@@ -1504,36 +1569,6 @@ export interface GalleryCarouselSliceDefaultPrimaryImagesItem {
    * - **Documentation**: https://prismic.io/docs/fields/image
    */
   image: prismic.ImageField<never>;
-
-  /**
-   * Taken By field in *GalleryCarousel → Default → Primary → Images*
-   *
-   * - **Field Type**: Text
-   * - **Placeholder**: e.g. Maria Rodriguez
-   * - **API ID Path**: gallery_carousel.default.primary.images[].taken_by
-   * - **Documentation**: https://prismic.io/docs/fields/text
-   */
-  taken_by: prismic.KeyTextField;
-
-  /**
-   * Location field in *GalleryCarousel → Default → Primary → Images*
-   *
-   * - **Field Type**: Text
-   * - **Placeholder**: e.g. Cuatrocienegas, Coahuila
-   * - **API ID Path**: gallery_carousel.default.primary.images[].location
-   * - **Documentation**: https://prismic.io/docs/fields/text
-   */
-  location: prismic.KeyTextField;
-
-  /**
-   * Year field in *GalleryCarousel → Default → Primary → Images*
-   *
-   * - **Field Type**: Date
-   * - **Placeholder**: e.g. 2024
-   * - **API ID Path**: gallery_carousel.default.primary.images[].year
-   * - **Documentation**: https://prismic.io/docs/fields/date
-   */
-  year: prismic.DateField;
 }
 
 /**
@@ -2255,9 +2290,49 @@ export type TwoColumnsSliceDefault = prismic.SharedSliceVariation<
 >;
 
 /**
+ * Primary content in *TwoColumns → One Column → Primary*
+ */
+export interface TwoColumnsSliceOneColumnPrimary {
+  /**
+   * Content field in *TwoColumns → One Column → Primary*
+   *
+   * - **Field Type**: Rich Text
+   * - **Placeholder**: Enter content
+   * - **API ID Path**: two_columns.oneColumn.primary.content
+   * - **Documentation**: https://prismic.io/docs/fields/rich-text
+   */
+  content: prismic.RichTextField;
+
+  /**
+   * Text Color field in *TwoColumns → One Column → Primary*
+   *
+   * - **Field Type**: Color
+   * - **Placeholder**: e.g. #333333
+   * - **API ID Path**: two_columns.oneColumn.primary.text_color
+   * - **Documentation**: https://prismic.io/docs/fields/color
+   */
+  text_color: prismic.ColorField;
+}
+
+/**
+ * One Column variation for TwoColumns Slice
+ *
+ * - **API ID**: `oneColumn`
+ * - **Description**: Single column layout
+ * - **Documentation**: https://prismic.io/docs/slices
+ */
+export type TwoColumnsSliceOneColumn = prismic.SharedSliceVariation<
+  "oneColumn",
+  Simplify<TwoColumnsSliceOneColumnPrimary>,
+  never
+>;
+
+/**
  * Slice variation for *TwoColumns*
  */
-type TwoColumnsSliceVariation = TwoColumnsSliceDefault;
+type TwoColumnsSliceVariation =
+  | TwoColumnsSliceDefault
+  | TwoColumnsSliceOneColumn;
 
 /**
  * TwoColumns Shared Slice
@@ -2316,8 +2391,10 @@ declare module "@prismicio/client" {
       AllDocumentTypes,
       ArticleGridBlockSlice,
       ArticleGridBlockSliceDefaultPrimary,
+      ArticleGridBlockSliceOneColumnPrimary,
       ArticleGridBlockSliceVariation,
       ArticleGridBlockSliceDefault,
+      ArticleGridBlockSliceOneColumn,
       ArticleHeaderBlockSlice,
       ArticleHeaderBlockSliceDefaultPrimaryHeadersItem,
       ArticleHeaderBlockSliceDefaultPrimary,
@@ -2365,8 +2442,10 @@ declare module "@prismicio/client" {
       SequenceSliceDefault,
       TwoColumnsSlice,
       TwoColumnsSliceDefaultPrimary,
+      TwoColumnsSliceOneColumnPrimary,
       TwoColumnsSliceVariation,
       TwoColumnsSliceDefault,
+      TwoColumnsSliceOneColumn,
     };
   }
 }
