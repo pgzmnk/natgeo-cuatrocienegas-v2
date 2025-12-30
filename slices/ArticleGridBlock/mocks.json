@@ -68,6 +68,11 @@
 				"__TYPE__": "FieldContent",
 				"value": "#333333",
 				"type": "Color"
+			},
+			"image_display": {
+				"__TYPE__": "FieldContent",
+				"value": "cover",
+				"type": "Select"
 			}
 		},
 		"items": []

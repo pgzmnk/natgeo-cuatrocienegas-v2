@@ -75,20 +75,17 @@ const TwoColumns: FC<TwoColumnsProps> = ({ slice, context }) => {
         once={true}
       />
     ),
-    image: ({ node }: { node: { url: string; alt?: string; dimensions?: { width: number; height: number } } }) => {
-      console.log("Prismic Image Node:", JSON.stringify(node, null, 2));
-      return (
-        <div className={`relative w-full overflow-hidden ${isOneColumn ? "aspect-[16/9]" : "aspect-[4/5]"}`}>
-          <Image
-            src={node.url}
-            alt={node.alt || ""}
-            fill
-            className="object-cover"
-            sizes={isOneColumn ? "(max-width: 1024px) 100vw, 80vw" : "(max-width: 1024px) 100vw, 45vw"}
-          />
-        </div>
-      );
-    },
+    image: ({ node }: { node: { url: string; alt?: string | null; dimensions?: { width: number; height: number } } }) => (
+      <div className={`relative w-full overflow-hidden ${isOneColumn ? "aspect-[16/9]" : "aspect-[4/5]"}`}>
+        <Image
+          src={node.url}
+          alt={node.alt || ""}
+          fill
+          className="object-cover"
+          sizes={isOneColumn ? "(max-width: 1024px) 100vw, 80vw" : "(max-width: 1024px) 100vw, 45vw"}
+        />
+      </div>
+    ),
   };
 
   // One Column variation
@@ -105,7 +102,7 @@ const TwoColumns: FC<TwoColumnsProps> = ({ slice, context }) => {
           {hasContent && (
             <div className="w-full">
               <RichText
-                field={(slice.primary as { content: Content.TwoColumnsSlice["primary"]["left_content"] }).content}
+                field={(slice.primary as { content: Content.TwoColumnsSliceOneColumnPrimary["content"] }).content}
                 config={{
                   textColor: textColor,
                   direction: "left",

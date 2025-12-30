@@ -18,10 +18,15 @@
             "label": "Left Column Content",
             "placeholder": "e.g. Enter your article text here",
             "allowTargetBlank": true,
-            "multi": "paragraph,preformatted,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink,list-item,o-list-item,rtl",
+            "multi": "paragraph,preformatted,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink,image,list-item,o-list-item,rtl",
             "labels": [
               "quote",
-              "highlight"
+              "highlight",
+              "poppins",
+              "switzer",
+              "inter",
+              "bamba",
+              "averia"
             ]
           }
         },
@@ -38,31 +43,21 @@
             "default_value": "left"
           }
         },
-        "left_column_font_family": {
-          "type": "Select",
-          "config": {
-            "label": "Left Column Font Family",
-            "placeholder": "Select font",
-            "options": [
-              "switzer",
-              "bamba",
-              "averia",
-              "inter",
-              "poppins"
-            ],
-            "default_value": "switzer"
-          }
-        },
         "right_column_content": {
           "type": "StructuredText",
           "config": {
             "label": "Right Column Content",
             "placeholder": "e.g. Enter your article text here",
             "allowTargetBlank": true,
-            "multi": "paragraph,preformatted,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink,list-item,o-list-item,rtl",
+            "multi": "paragraph,preformatted,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink,image,list-item,o-list-item,rtl",
             "labels": [
               "quote",
-              "highlight"
+              "highlight",
+              "poppins",
+              "switzer",
+              "inter",
+              "bamba",
+              "averia"
             ]
           }
         },
@@ -77,21 +72,6 @@
               "right"
             ],
             "default_value": "left"
-          }
-        },
-        "right_column_font_family": {
-          "type": "Select",
-          "config": {
-            "label": "Right Column Font Family",
-            "placeholder": "Select font",
-            "options": [
-              "switzer",
-              "bamba",
-              "averia",
-              "inter",
-              "poppins"
-            ],
-            "default_value": "switzer"
           }
         },
         "text_color": {
@@ -109,7 +89,7 @@
       "name": "One Column",
       "docURL": "...",
       "version": "initial",
-      "description": "Single column layout",
+      "description": "Content with image layout",
       "imageUrl": "",
       "primary": {
         "content": {
@@ -121,7 +101,12 @@
             "multi": "paragraph,preformatted,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink,list-item,o-list-item,rtl",
             "labels": [
               "quote",
-              "highlight"
+              "highlight",
+              "poppins",
+              "switzer",
+              "inter",
+              "bamba",
+              "averia"
             ]
           }
         },
@@ -138,19 +123,33 @@
             "default_value": "left"
           }
         },
-        "font_family": {
+        "image": {
+          "type": "Image",
+          "config": {
+            "label": "Image",
+            "constraint": {},
+            "thumbnails": []
+          }
+        },
+        "image_display": {
           "type": "Select",
           "config": {
-            "label": "Font Family",
-            "placeholder": "Select font",
+            "label": "Image Display",
+            "placeholder": "Select image display mode",
             "options": [
-              "switzer",
-              "bamba",
-              "averia",
-              "inter",
-              "poppins"
+              "cover",
+              "contain"
             ],
-            "default_value": "switzer"
+            "default_value": "cover"
+          }
+        },
+        "image_on_right": {
+          "type": "Boolean",
+          "config": {
+            "label": "Image Position",
+            "placeholder_false": "Image on Left",
+            "placeholder_true": "Image on Right",
+            "default_value": true
           }
         },
         "text_color": {

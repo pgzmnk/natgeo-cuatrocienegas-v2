@@ -846,20 +846,6 @@ export interface ArticleGridBlockSliceDefaultPrimary {
   >;
 
   /**
-   * Left Column Font Family field in *ArticleGridBlock → Default → Primary*
-   *
-   * - **Field Type**: Select
-   * - **Placeholder**: Select font
-   * - **Default Value**: switzer
-   * - **API ID Path**: article_grid_block.default.primary.left_column_font_family
-   * - **Documentation**: https://prismic.io/docs/fields/select
-   */
-  left_column_font_family: prismic.SelectField<
-    "switzer" | "bamba" | "averia" | "inter" | "poppins",
-    "filled"
-  >;
-
-  /**
    * Right Column Content field in *ArticleGridBlock → Default → Primary*
    *
    * - **Field Type**: Rich Text
@@ -880,20 +866,6 @@ export interface ArticleGridBlockSliceDefaultPrimary {
    */
   right_column_text_alignment: prismic.SelectField<
     "left" | "center" | "right",
-    "filled"
-  >;
-
-  /**
-   * Right Column Font Family field in *ArticleGridBlock → Default → Primary*
-   *
-   * - **Field Type**: Select
-   * - **Placeholder**: Select font
-   * - **Default Value**: switzer
-   * - **API ID Path**: article_grid_block.default.primary.right_column_font_family
-   * - **Documentation**: https://prismic.io/docs/fields/select
-   */
-  right_column_font_family: prismic.SelectField<
-    "switzer" | "bamba" | "averia" | "inter" | "poppins",
     "filled"
   >;
 
@@ -947,18 +919,36 @@ export interface ArticleGridBlockSliceOneColumnPrimary {
   text_alignment: prismic.SelectField<"left" | "center" | "right", "filled">;
 
   /**
-   * Font Family field in *ArticleGridBlock → One Column → Primary*
+   * Image field in *ArticleGridBlock → One Column → Primary*
+   *
+   * - **Field Type**: Image
+   * - **Placeholder**: *None*
+   * - **API ID Path**: article_grid_block.oneColumn.primary.image
+   * - **Documentation**: https://prismic.io/docs/fields/image
+   */
+  image: prismic.ImageField<never>;
+
+  /**
+   * Image Display field in *ArticleGridBlock → One Column → Primary*
    *
    * - **Field Type**: Select
-   * - **Placeholder**: Select font
-   * - **Default Value**: switzer
-   * - **API ID Path**: article_grid_block.oneColumn.primary.font_family
+   * - **Placeholder**: Select image display mode
+   * - **Default Value**: cover
+   * - **API ID Path**: article_grid_block.oneColumn.primary.image_display
    * - **Documentation**: https://prismic.io/docs/fields/select
    */
-  font_family: prismic.SelectField<
-    "switzer" | "bamba" | "averia" | "inter" | "poppins",
-    "filled"
-  >;
+  image_display: prismic.SelectField<"cover" | "contain", "filled">;
+
+  /**
+   * Image Position field in *ArticleGridBlock → One Column → Primary*
+   *
+   * - **Field Type**: Boolean
+   * - **Placeholder**: *None*
+   * - **Default Value**: true
+   * - **API ID Path**: article_grid_block.oneColumn.primary.image_on_right
+   * - **Documentation**: https://prismic.io/docs/fields/boolean
+   */
+  image_on_right: prismic.BooleanField;
 
   /**
    * Text Color field in *ArticleGridBlock → One Column → Primary*
@@ -975,7 +965,7 @@ export interface ArticleGridBlockSliceOneColumnPrimary {
  * One Column variation for ArticleGridBlock Slice
  *
  * - **API ID**: `oneColumn`
- * - **Description**: Single column layout
+ * - **Description**: Content with image layout
  * - **Documentation**: https://prismic.io/docs/slices
  */
 export type ArticleGridBlockSliceOneColumn = prismic.SharedSliceVariation<

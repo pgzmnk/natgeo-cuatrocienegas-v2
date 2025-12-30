@@ -36,6 +36,16 @@ export const extractTextFromChildren = (children: ReactNode): string => {
   return '';
 };
 
+// Check if children contains inline React elements (bold, italic, links, etc.)
+const hasInlineElements = (children: ReactNode): boolean => {
+  if (Array.isArray(children)) {
+    return children.some(child =>
+      child && typeof child === 'object' && 'type' in child
+    );
+  }
+  return children !== null && typeof children === 'object' && 'type' in (children as object);
+};
+
 export interface RichTextConfig {
   textColor?: string;
   direction?: 'left' | 'right';
@@ -112,11 +122,16 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
     sizeKey: keyof typeof TYPOGRAPHY_SIZES
   ) => {
     const Component = ({ children }: { children: ReactNode }) => {
-      const className = `${headingFontClass} font-medium ${textAlignClass} leading-tight`;
-      const style = { fontSize: TYPOGRAPHY_SIZES[sizeKey], lineHeight: '1.1', color: textColor, maxWidth };
+      // For center alignment: center block and remove inner max-width (container already has max-width)
+      const isCentered = textAlign === 'center';
+      const centerClass = isCentered ? 'mx-auto' : '';
+      const effectiveMaxWidth = isCentered ? undefined : maxWidth;
+      const className = `${headingFontClass} font-medium ${textAlignClass} ${centerClass} leading-tight`;
+      const style = { fontSize: TYPOGRAPHY_SIZES[sizeKey], lineHeight: '1.1', color: textColor, maxWidth: effectiveMaxWidth };
+      const Tag = tag;
 
-      if (!animated) {
-        const Tag = tag;
+      // If not animated or has inline elements (bold, italic, etc.), render directly to preserve formatting
+      if (!animated || hasInlineElements(children)) {
         return <Tag className={className} style={style}>{children}</Tag>;
       }
 
@@ -137,10 +152,15 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
     heading6: createHeading('h6', 'h6'),
 
     paragraph: ({ children }) => {
-      const className = `${bodyFontClass} mb-3 sm:mb-5 ${textAlignClass} leading-relaxed`;
-      const style = { fontSize: TYPOGRAPHY_SIZES.body, lineHeight: '1.6', color: textColor };
+      // For center alignment: center block and remove inner max-width (container already has max-width)
+      const isCentered = textAlign === 'center';
+      const centerClass = isCentered ? 'mx-auto' : '';
+      const effectiveMaxWidth = isCentered ? undefined : maxWidth;
+      const className = `${bodyFontClass} mb-3 sm:mb-5 ${textAlignClass} ${centerClass} leading-relaxed`;
+      const style = { fontSize: TYPOGRAPHY_SIZES.body, lineHeight: '1.6', color: textColor, maxWidth: effectiveMaxWidth };
 
-      if (!animated) {
+      // If not animated or has inline elements (bold, italic, etc.), render directly to preserve formatting
+      if (!animated || hasInlineElements(children)) {
         return <p className={className} style={style}>{children}</p>;
       }
 
@@ -160,7 +180,8 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
       const className = `${bodyFontClass} mb-2 leading-relaxed`;
       const style = { fontSize: TYPOGRAPHY_SIZES.body, color: textColor };
 
-      if (!animated) {
+      // If not animated or has inline elements, render directly to preserve formatting
+      if (!animated || hasInlineElements(children)) {
         return <li className={className} style={style}>{children}</li>;
       }
 
@@ -180,7 +201,8 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
       const className = `${bodyFontClass} mb-2 leading-relaxed`;
       const style = { fontSize: TYPOGRAPHY_SIZES.body, color: textColor };
 
-      if (!animated) {
+      // If not animated or has inline elements, render directly to preserve formatting
+      if (!animated || hasInlineElements(children)) {
         return <li className={className} style={style}>{children}</li>;
       }
 
@@ -254,8 +276,11 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
       const label = node.data.label;
 
       if (label === "quote") {
+        const isCentered = textAlign === 'center';
+        const centerClass = isCentered ? 'mx-auto' : '';
+        const maxWidthClass = isCentered ? '' : 'max-w-3xl';
         return (
-          <blockquote className={`my-6 sm:my-8 max-w-3xl ${headingFontClass} font-bold leading-tight ${textAlignClass}`} style={{ fontSize: 'clamp(1.5rem, 3vw + 0.5rem, 3rem)', color: textColor }}>
+          <blockquote className={`my-6 sm:my-8 ${maxWidthClass} ${centerClass} ${headingFontClass} font-bold leading-tight ${textAlignClass}`} style={{ fontSize: 'clamp(1.5rem, 3vw + 0.5rem, 3rem)', color: textColor }}>
             <span className="font-extrabold" style={{ fontSize: 'clamp(2rem, 4vw + 0.5rem, 3.5rem)' }}>&quot;</span>
             {children}
             <span className="font-extrabold" style={{ fontSize: 'clamp(2rem, 4vw + 0.5rem, 3.5rem)' }}>&quot;</span>
