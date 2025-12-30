@@ -21,29 +21,128 @@ interface TilesetConfig {
     url: string;
     positionz: number;
     clipY?: number; // % of height to keep (50 = bottom half, 100 = no clip)
+    clipYawDeg?: number; // rotation (degrees) of clipping volume around world Z
     hide?: boolean;
     clip?: GeoJSON.Feature<GeoJSON.Polygon> | false | null;
 }
 
+// Normalized clipping box (0 = min bound, 1 = max bound)
+type ClippingBox = {
+    xMin: number; xMax: number;
+    yMin: number; yMax: number;
+    zMin: number; zMax: number;
+};
+
+const FULL_BOX: ClippingBox = { xMin: 0, xMax: 1, yMin: 0, yMax: 1, zMin: 0, zMax: 1 };
+
+// Compute world-space bounding box for all meshes in a group
+function computeWorldBounds(root: THREE.Object3D): THREE.Box3 | null {
+    const bounds = new THREE.Box3();
+    let hasMeshes = false;
+
+    root.traverse((obj) => {
+        if (obj instanceof THREE.Mesh && obj.geometry) {
+            // Ensure geometry has bounding box
+            if (!obj.geometry.boundingBox) {
+                obj.geometry.computeBoundingBox();
+            }
+            if (obj.geometry.boundingBox) {
+                const worldBox = obj.geometry.boundingBox.clone();
+                worldBox.applyMatrix4(obj.matrixWorld);
+                bounds.union(worldBox);
+                hasMeshes = true;
+            }
+        }
+    });
+
+    return hasMeshes && !bounds.isEmpty() ? bounds : null;
+}
+
+// Create Three.js clipping planes from normalized ClippingBox
+// Note: Three.js removes geometry on the NEGATIVE side of each plane
+function createClippingPlanesFromBox(box: ClippingBox, bounds: THREE.Box3, yawDeg: number = 0): THREE.Plane[] {
+    // Oriented (yaw-rotated) box clipping.
+    // We define an orthonormal frame (u,v,w) where w is world +Z and (u,v) are world XY rotated by yaw.
+    // We then compute min/max projections of the tileset bounds onto each axis and place planes at
+    // interpolated positions based on the normalized box.
+    const yawRad = (Number.isFinite(yawDeg) ? yawDeg : 0) * (Math.PI / 180);
+    const cos = Math.cos(yawRad);
+    const sin = Math.sin(yawRad);
+
+    const u = new THREE.Vector3(cos, sin, 0); // rotated +X
+    const v = new THREE.Vector3(-sin, cos, 0); // rotated +Y
+    const w = new THREE.Vector3(0, 0, 1);
+
+    const min = bounds.min;
+    const max = bounds.max;
+
+    const corners: THREE.Vector3[] = [
+        new THREE.Vector3(min.x, min.y, min.z),
+        new THREE.Vector3(min.x, min.y, max.z),
+        new THREE.Vector3(min.x, max.y, min.z),
+        new THREE.Vector3(min.x, max.y, max.z),
+        new THREE.Vector3(max.x, min.y, min.z),
+        new THREE.Vector3(max.x, min.y, max.z),
+        new THREE.Vector3(max.x, max.y, min.z),
+        new THREE.Vector3(max.x, max.y, max.z),
+    ];
+
+    let minU = Infinity;
+    let maxU = -Infinity;
+    let minV = Infinity;
+    let maxV = -Infinity;
+    let minW = Infinity;
+    let maxW = -Infinity;
+
+    for (const p of corners) {
+        const du = u.dot(p);
+        const dv = v.dot(p);
+        const dw = w.dot(p);
+
+        if (du < minU) minU = du;
+        if (du > maxU) maxU = du;
+        if (dv < minV) minV = dv;
+        if (dv > maxV) maxV = dv;
+        if (dw < minW) minW = dw;
+        if (dw > maxW) maxW = dw;
+    }
+
+    const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+    const uMinW = lerp(minU, maxU, box.xMin);
+    const uMaxW = lerp(minU, maxU, box.xMax);
+    const vMinW = lerp(minV, maxV, box.yMin);
+    const vMaxW = lerp(minV, maxV, box.yMax);
+    const wMinW = lerp(minW, maxW, box.zMin);
+    const wMaxW = lerp(minW, maxW, box.zMax);
+
+    const planes: THREE.Plane[] = [];
+
+    // For a plane n·p + c = 0, three.js removes geometry on the NEGATIVE side.
+    // Min side: remove (axisDot < minDot) => plane normal +axis, constant = -minDot
+    // Max side: remove (axisDot > maxDot) => plane normal -axis, constant = +maxDot
+    if (box.xMin > 0) planes.push(new THREE.Plane(u.clone(), -uMinW));
+    if (box.xMax < 1) planes.push(new THREE.Plane(u.clone().multiplyScalar(-1), uMaxW));
+    if (box.yMin > 0) planes.push(new THREE.Plane(v.clone(), -vMinW));
+    if (box.yMax < 1) planes.push(new THREE.Plane(v.clone().multiplyScalar(-1), vMaxW));
+    if (box.zMin > 0) planes.push(new THREE.Plane(w.clone(), -wMinW));
+    if (box.zMax < 1) planes.push(new THREE.Plane(w.clone().multiplyScalar(-1), wMaxW));
+
+    return planes;
+}
+
 // Apply clipping planes to all materials in a group
-function applyClippingToGroup(group: THREE.Object3D, planes: THREE.Plane[]) {
+function applyAxisAlignedClipping(group: THREE.Object3D, planes: THREE.Plane[], enable: boolean = true) {
     group.traverse((child) => {
         if (child instanceof THREE.Mesh && child.material) {
-            const mats = Array.isArray(child.material) ? child.material : [child.material];
-            mats.forEach((m) => {
-                m.clippingPlanes = planes;
-                m.needsUpdate = true;
+            const materials = Array.isArray(child.material) ? child.material : [child.material];
+            materials.forEach((material) => {
+                material.clippingPlanes = enable ? planes : [];
+                material.clipIntersection = false;
+                material.needsUpdate = true;
             });
         }
     });
-}
-
-// Create a horizontal clipping plane at clipY% of the bounding box height
-// clipY=50 keeps bottom 50%, clips top 50%
-function createClipPlane(group: THREE.Object3D, clipY: number): THREE.Plane {
-    const box = new THREE.Box3().setFromObject(group);
-    const y = box.min.y + (box.max.y - box.min.y) * (clipY / 100);
-    return new THREE.Plane(new THREE.Vector3(0, 1, 0), -y);
 }
 
 // Define bounds for Cuatro Ciénegas area
@@ -61,7 +160,16 @@ const DEFAULT_VIEW = {
 };
 
 // Function to add 3D tiles layers from tilesets.json
-async function add3DTilesLayers(mapInstance: mapboxgl.Map, isDebugMode: boolean) {
+async function add3DTilesLayers(
+    mapInstance: mapboxgl.Map, 
+    isDebugMode: boolean,
+    clippingDataRef: React.MutableRefObject<{
+        tilesets: Array<{ id: string; group: THREE.Object3D; bounds: THREE.Box3 | null }>;
+        renderer: THREE.WebGLRenderer | null;
+    }>,
+    clippingStateRef: React.MutableRefObject<{ enabled: boolean; boxesById: Record<string, ClippingBox>; yawDegById: Record<string, number> }>,
+    onReady: () => void
+) {
     try {
         const response = await fetch('/tilesets.json');
         const tilesets: TilesetConfig[] = await response.json();
@@ -74,12 +182,18 @@ async function add3DTilesLayers(mapInstance: mapboxgl.Map, isDebugMode: boolean)
 
         mapInstance.addLayer(scene);
 
+        // Track all tileset groups for per-tileset axis-aligned clipping
+        const tilesetsLocal: Array<{ id: string; group: THREE.Object3D; bounds: THREE.Box3 | null }> = [];
+        const tilesetObjects: Array<{ id: string; tileset: Tileset }> = [];
+
         // Enable local clipping on the WebGL renderer after the layer is added
         // This is required for THREE.js clipping planes to work
         mapInstance.once('render', () => {
             const webGLRenderer = scene.getWebGLRenderer();
             if (webGLRenderer) {
                 webGLRenderer.localClippingEnabled = true;
+                clippingDataRef.current.renderer = webGLRenderer;
+                console.log('[Clipping] Renderer ready');
             }
         });
 
@@ -115,8 +229,6 @@ async function add3DTilesLayers(mapInstance: mapboxgl.Map, isDebugMode: boolean)
                 });
             }
 
-            let clipPlane: THREE.Plane | null = null;
-
             const tileset = scene.addTileset({
                 id: config.id,
                 url: config.url,
@@ -124,27 +236,70 @@ async function add3DTilesLayers(mapInstance: mapboxgl.Map, isDebugMode: boolean)
                     if (loadedTileset.group) {
                         loadedTileset.group.position.z += config.positionz;
 
-                        // Vertical Y-axis clipping: clipY=50 keeps bottom half, clips top half
-                        if (config.clipY !== undefined && config.clipY < 100) {
-                            clipPlane = createClipPlane(loadedTileset.group, config.clipY);
-                            applyClippingToGroup(loadedTileset.group, [clipPlane]);
-
-                            // Apply to newly loaded tiles
-                            loadedTileset.tiles?.addEventListener('load-model', (e: { scene: THREE.Object3D }) => {
-                                if (clipPlane) applyClippingToGroup(e.scene, [clipPlane]);
-                            });
+                        const existing = tilesetsLocal.find((t) => t.id === config.id);
+                        if (!existing) {
+                            tilesetsLocal.push({ id: config.id, group: loadedTileset.group, bounds: null });
                         }
+                        console.log(`[Clipping] Tileset loaded: ${config.id}`);
+
+                        // Apply clipping to newly loaded models for this tileset (streaming)
+                        loadedTileset.tiles?.addEventListener('load-model', (e: { scene: THREE.Object3D }) => {
+                            const tilesetEntry = tilesetsLocal.find((t) => t.id === config.id);
+                            if (!tilesetEntry) return;
+
+                            // Recompute bounds as tiles stream in
+                            tilesetEntry.bounds = computeWorldBounds(tilesetEntry.group);
+
+                            if (clippingStateRef.current.enabled && tilesetEntry.bounds) {
+                                const box = clippingStateRef.current.boxesById[config.id] ?? FULL_BOX;
+                                const yaw = clippingStateRef.current.yawDegById[config.id] ?? 0;
+                                const planes = createClippingPlanesFromBox(box, tilesetEntry.bounds, yaw);
+                                applyAxisAlignedClipping(e.scene, planes, true);
+                            }
+                        });
                     }
                 },
             });
 
             tileset.setDisplayParams(displayParams);
 
+            // Store tileset object for clipping
+            tilesetObjects.push({ id: config.id, tileset });
+
             // Only enable debug mode if ?debug=true query param is present
             if (isDebugMode) {
                 tileset.setDebugParams(debugParams);
             }
         }
+
+        // Compute bounds per tileset and store data after tilesets are loaded
+        setTimeout(() => {
+            tilesetsLocal.forEach((t) => {
+                t.bounds = computeWorldBounds(t.group);
+            });
+
+            const readyCount = tilesetsLocal.filter((t) => t.bounds).length;
+            console.log('[Clipping] Per-tileset bounds ready:', {
+                tilesetCount: tilesetsLocal.length,
+                boundsReadyCount: readyCount,
+            });
+
+            // Store data for dynamic clipping (per tileset)
+            clippingDataRef.current.tilesets = tilesetsLocal;
+
+            // If clipping was enabled before bounds were ready, apply once now
+            if (clippingStateRef.current.enabled) {
+                tilesetsLocal.forEach((t) => {
+                    if (!t.bounds) return;
+                    const box = clippingStateRef.current.boxesById[t.id] ?? FULL_BOX;
+                    const yaw = clippingStateRef.current.yawDegById[t.id] ?? 0;
+                    const planes = createClippingPlanesFromBox(box, t.bounds, yaw);
+                    applyAxisAlignedClipping(t.group, planes, true);
+                });
+            }
+
+                onReady();
+        }, 3000);
     } catch (error) {
         console.error('Failed to load 3D tilesets:', error);
     }
@@ -221,6 +376,87 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
     const [mapReady, setMapReady] = useState(false);
     const [selectedArticle, setSelectedArticle] = useState<ArticlePostDocument | null>(null);
     const [selectedLocation, setSelectedLocation] = useState<LocationData | null>(null);
+    
+    // Clipping control state
+    const [clippingEnabled, setClippingEnabled] = useState(false);
+    const [tilesetsUi, setTilesetsUi] = useState<Array<{ id: string }>>([]);
+    const [selectedTilesetId, setSelectedTilesetId] = useState<string>("");
+    const [clipBoxesById, setClipBoxesById] = useState<Record<string, ClippingBox>>({});
+    const [clipYawDegById, setClipYawDegById] = useState<Record<string, number>>({});
+    const [saveState, setSaveState] = useState<{ status: "idle" | "saving" | "saved" | "error"; message?: string }>({
+        status: "idle",
+    });
+    const clippingDataRef = useRef<{
+        tilesets: Array<{ id: string; group: THREE.Object3D; bounds: THREE.Box3 | null }>;
+        renderer: THREE.WebGLRenderer | null;
+    }>({
+        tilesets: [],
+        renderer: null,
+    });
+
+    const clippingStateRef = useRef<{ enabled: boolean; boxesById: Record<string, ClippingBox>; yawDegById: Record<string, number> }>({
+        enabled: false,
+        boxesById: {},
+        yawDegById: {},
+    });
+
+    // Load tilesets.json for selector + initial per-tileset clipBox configs (debug only)
+    useEffect(() => {
+        if (!isDebugMode) return;
+
+        let cancelled = false;
+        (async () => {
+            try {
+                const res = await fetch("/tilesets.json", { cache: "no-store" });
+                const json = (await res.json()) as unknown;
+                if (cancelled) return;
+
+                const rawArray: unknown[] = Array.isArray(json) ? json : [];
+                const visible = rawArray.filter((t): t is Record<string, unknown> => {
+                    if (!t || typeof t !== "object" || Array.isArray(t)) return false;
+                    const rec = t as Record<string, unknown>;
+                    return rec.hide !== true;
+                });
+
+                const uiList = visible.map((t) => ({ id: String(t.id ?? "") })).filter((t) => t.id);
+
+                const initialBoxes: Record<string, ClippingBox> = {};
+                const initialYaw: Record<string, number> = {};
+                visible.forEach((t) => {
+                    const id = String(t.id ?? "");
+                    if (!id) return;
+
+                    const fromFile = t.clipBox as Partial<ClippingBox> | undefined;
+                    if (fromFile && typeof fromFile === "object") {
+                        initialBoxes[id] = {
+                            xMin: Number(fromFile.xMin ?? FULL_BOX.xMin),
+                            xMax: Number(fromFile.xMax ?? FULL_BOX.xMax),
+                            yMin: Number(fromFile.yMin ?? FULL_BOX.yMin),
+                            yMax: Number(fromFile.yMax ?? FULL_BOX.yMax),
+                            zMin: Number(fromFile.zMin ?? FULL_BOX.zMin),
+                            zMax: Number(fromFile.zMax ?? FULL_BOX.zMax),
+                        };
+                    } else {
+                        initialBoxes[id] = FULL_BOX;
+                    }
+
+                    const yawDeg = Number(t.clipYawDeg ?? 0);
+                    initialYaw[id] = Number.isFinite(yawDeg) ? yawDeg : 0;
+                });
+
+                setTilesetsUi(uiList);
+                setClipBoxesById(initialBoxes);
+                setClipYawDegById(initialYaw);
+                setSelectedTilesetId((prev) => prev || uiList[0]?.id || "");
+            } catch (e) {
+                console.error("[Clipping] Failed to load /tilesets.json for UI", e);
+            }
+        })();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [isDebugMode]);
 
     // Transform articles to location data for the map
     const locations = useMemo(() => {
@@ -268,6 +504,125 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
         setSelectedArticle(null);
         setSelectedLocation(null);
     }, []);
+
+    const activeClipBox = selectedTilesetId ? (clipBoxesById[selectedTilesetId] ?? FULL_BOX) : FULL_BOX;
+    const activeYawDeg = selectedTilesetId ? (clipYawDegById[selectedTilesetId] ?? 0) : 0;
+
+    const setActiveBox = useCallback((box: ClippingBox) => {
+        if (!selectedTilesetId) return;
+        setClipBoxesById((prev) => ({
+            ...prev,
+            [selectedTilesetId]: box,
+        }));
+        setSaveState({ status: "idle" });
+    }, [selectedTilesetId]);
+
+    const updateActiveBox = useCallback((partial: Partial<ClippingBox>) => {
+        if (!selectedTilesetId) return;
+        setClipBoxesById((prev) => ({
+            ...prev,
+            [selectedTilesetId]: {
+                ...(prev[selectedTilesetId] ?? FULL_BOX),
+                ...partial,
+            },
+        }));
+        setSaveState({ status: "idle" });
+    }, [selectedTilesetId]);
+
+    const updateActiveYawDeg = useCallback((yawDeg: number) => {
+        if (!selectedTilesetId) return;
+        const clean = Number.isFinite(yawDeg) ? yawDeg : 0;
+        setClipYawDegById((prev) => ({
+            ...prev,
+            [selectedTilesetId]: clean,
+        }));
+        setSaveState({ status: "idle" });
+    }, [selectedTilesetId]);
+
+    const handleSaveSelectedTileset = useCallback(async () => {
+        if (!selectedTilesetId) return;
+
+        const clipBox = clipBoxesById[selectedTilesetId] ?? FULL_BOX;
+        const clipYawDeg = clipYawDegById[selectedTilesetId] ?? 0;
+        setSaveState({ status: "saving" });
+        try {
+            const res = await fetch("/api/tilesets", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ id: selectedTilesetId, clipBox, clipYawDeg }),
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok || !data?.ok) {
+                throw new Error(data?.error || `HTTP ${res.status}`);
+            }
+            setSaveState({ status: "saved", message: "Saved to public/tilesets.json" });
+            if (data.clipBox) {
+                setClipBoxesById((prev) => ({ ...prev, [selectedTilesetId]: data.clipBox as ClippingBox }));
+            }
+            if (typeof data.clipYawDeg === "number") {
+                setClipYawDegById((prev) => ({ ...prev, [selectedTilesetId]: data.clipYawDeg as number }));
+            }
+        } catch (e: unknown) {
+            const message = e instanceof Error ? e.message : String(e);
+            setSaveState({ status: "error", message });
+        }
+    }, [clipBoxesById, clipYawDegById, selectedTilesetId]);
+
+    // Apply clipping dynamically when per-tileset config or clippingEnabled changes
+    useEffect(() => {
+        if (!isDebugMode) return;
+
+        // Keep refs in sync for async tile load callbacks
+        clippingStateRef.current = { enabled: clippingEnabled, boxesById: clipBoxesById, yawDegById: clipYawDegById };
+
+        const { tilesets, renderer } = clippingDataRef.current;
+        if (!tilesets.length) return;
+
+        if (clippingEnabled) {
+            console.log('[Clipping] Enabling per-tileset clipping (boxesById)');
+
+            // Enable clipping on renderer (do NOT set renderer.clippingPlanes: we want per-material planes)
+            if (renderer) {
+                renderer.localClippingEnabled = true;
+            }
+
+            let appliedCount = 0;
+            tilesets.forEach((t) => {
+                // Keep bounds fresh (streaming tiles can change it)
+                t.bounds = t.bounds ?? computeWorldBounds(t.group);
+                if (!t.bounds) return;
+
+                const rawBox = clipBoxesById[t.id] ?? FULL_BOX;
+                const yaw = clipYawDegById[t.id] ?? 0;
+                // Guard against inverted ranges (avoid clipping everything unintentionally)
+                const normalizedBox: ClippingBox = {
+                    xMin: Math.min(rawBox.xMin, rawBox.xMax),
+                    xMax: Math.max(rawBox.xMin, rawBox.xMax),
+                    yMin: Math.min(rawBox.yMin, rawBox.yMax),
+                    yMax: Math.max(rawBox.yMin, rawBox.yMax),
+                    zMin: Math.min(rawBox.zMin, rawBox.zMax),
+                    zMax: Math.max(rawBox.zMin, rawBox.zMax),
+                };
+
+                const planes = createClippingPlanesFromBox(normalizedBox, t.bounds, yaw);
+                applyAxisAlignedClipping(t.group, planes, true);
+                appliedCount++;
+            });
+            console.log(`[Clipping] Applied per-tileset clipping to ${appliedCount}/${tilesets.length} tilesets`);
+        } else {
+            console.log('[Clipping] Disabling clipping');
+            
+            // Disable on renderer
+            if (renderer) {
+                renderer.localClippingEnabled = false;
+            }
+
+            // Remove from all tilesets
+            tilesets.forEach((t) => {
+                applyAxisAlignedClipping(t.group, [], false);
+            });
+        }
+    }, [clippingEnabled, clipBoxesById, clipYawDegById, isDebugMode]);
 
     // Fix mobile viewport height and lock page scroll on mount
     useEffect(() => {
@@ -382,7 +737,9 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
                 }
 
                 // Add 3D tiles layers from tilesets.json
-                add3DTilesLayers(map.current!, isDebugMode);
+                add3DTilesLayers(map.current!, isDebugMode, clippingDataRef, clippingStateRef, () => {
+                    console.log('[Clipping] System ready');
+                });
             } catch (error) {
                 console.error('Failed to add layers:', error);
             }
@@ -485,6 +842,210 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
                     onClearSelection={handleClearSelection}
                     lang={lang}
                 />
+
+                {/* Clipping Control Panel */}
+                {isDebugMode && (
+                    <div className="absolute top-4 right-4 bg-black/90 text-white p-4 rounded-lg border border-white/20 z-50 w-80 max-h-[calc(100vh-2rem)] overflow-y-auto">
+                        <h3 className="text-lg font-bold mb-4">Axis-Aligned Clipping</h3>
+                        
+                        <div className="mb-4">
+                            <label className="flex items-center gap-2 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    checked={clippingEnabled}
+                                    onChange={(e) => setClippingEnabled(e.target.checked)}
+                                    className="w-4 h-4"
+                                />
+                                <span>Enable Clipping</span>
+                            </label>
+                        </div>
+
+                        <div className="mb-4">
+                            <label className="block text-sm font-semibold mb-2">Tileset</label>
+                            <select
+                                value={selectedTilesetId}
+                                onChange={(e) => setSelectedTilesetId(e.target.value)}
+                                className="w-full bg-black/60 border border-white/20 rounded px-2 py-2 text-sm"
+                            >
+                                <option value="" disabled>
+                                    {tilesetsUi.length ? "Select a tileset" : "No tilesets found"}
+                                </option>
+                                {tilesetsUi.map((t) => (
+                                    <option key={t.id} value={t.id}>
+                                        {t.id}
+                                    </option>
+                                ))}
+                            </select>
+
+                            <div className="mt-2 flex items-center gap-2">
+                                <button
+                                    onClick={handleSaveSelectedTileset}
+                                    disabled={!selectedTilesetId || saveState.status === "saving"}
+                                    className="px-3 py-2 bg-white/10 hover:bg-white/20 disabled:opacity-50 disabled:hover:bg-white/10 rounded text-xs"
+                                >
+                                    {saveState.status === "saving" ? "Saving…" : "Save"}
+                                </button>
+                                <div className="text-xs opacity-80">
+                                    {saveState.status === "saved" ? (saveState.message ?? "Saved") : null}
+                                    {saveState.status === "error" ? (saveState.message ?? "Save failed") : null}
+                                </div>
+                            </div>
+                        </div>
+
+                        {clippingEnabled && selectedTilesetId && (
+                            <div className="space-y-4">
+                                {/* Rotation */}
+                                <div>
+                                    <label className="block text-sm font-semibold mb-2">Clip Rotation (Yaw)</label>
+                                    <div className="space-y-2">
+                                        <div className="flex items-center justify-between">
+                                            <label className="text-xs">Yaw: {activeYawDeg.toFixed(0)}°</label>
+                                            <button
+                                                onClick={() => updateActiveYawDeg(0)}
+                                                className="px-2 py-1 bg-white/10 hover:bg-white/20 rounded text-[10px]"
+                                            >
+                                                Reset
+                                            </button>
+                                        </div>
+                                        <input
+                                            type="range"
+                                            min="-180"
+                                            max="180"
+                                            step="1"
+                                            value={activeYawDeg}
+                                            onChange={(e) => updateActiveYawDeg(parseFloat(e.target.value))}
+                                            className="w-full"
+                                        />
+                                    </div>
+                                </div>
+
+                                {/* X Axis */}
+                                <div>
+                                    <label className="block text-sm font-semibold mb-2">X Axis</label>
+                                    <div className="space-y-2">
+                                        <div>
+                                            <label className="text-xs">Min: {activeClipBox.xMin.toFixed(2)}</label>
+                                            <input
+                                                type="range"
+                                                min="0"
+                                                max="1"
+                                                step="0.01"
+                                                value={activeClipBox.xMin}
+                                                onChange={(e) => updateActiveBox({ xMin: parseFloat(e.target.value) })}
+                                                className="w-full"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="text-xs">Max: {activeClipBox.xMax.toFixed(2)}</label>
+                                            <input
+                                                type="range"
+                                                min="0"
+                                                max="1"
+                                                step="0.01"
+                                                value={activeClipBox.xMax}
+                                                onChange={(e) => updateActiveBox({ xMax: parseFloat(e.target.value) })}
+                                                className="w-full"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Y Axis */}
+                                <div>
+                                    <label className="block text-sm font-semibold mb-2">Y Axis</label>
+                                    <div className="space-y-2">
+                                        <div>
+                                            <label className="text-xs">Min: {activeClipBox.yMin.toFixed(2)}</label>
+                                            <input
+                                                type="range"
+                                                min="0"
+                                                max="1"
+                                                step="0.01"
+                                                value={activeClipBox.yMin}
+                                                onChange={(e) => updateActiveBox({ yMin: parseFloat(e.target.value) })}
+                                                className="w-full"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="text-xs">Max: {activeClipBox.yMax.toFixed(2)}</label>
+                                            <input
+                                                type="range"
+                                                min="0"
+                                                max="1"
+                                                step="0.01"
+                                                value={activeClipBox.yMax}
+                                                onChange={(e) => updateActiveBox({ yMax: parseFloat(e.target.value) })}
+                                                className="w-full"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Z Axis */}
+                                <div>
+                                    <label className="block text-sm font-semibold mb-2">Z Axis</label>
+                                    <div className="space-y-2">
+                                        <div>
+                                            <label className="text-xs">Min: {activeClipBox.zMin.toFixed(2)}</label>
+                                            <input
+                                                type="range"
+                                                min="0"
+                                                max="1"
+                                                step="0.01"
+                                                value={activeClipBox.zMin}
+                                                onChange={(e) => updateActiveBox({ zMin: parseFloat(e.target.value) })}
+                                                className="w-full"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="text-xs">Max: {activeClipBox.zMax.toFixed(2)}</label>
+                                            <input
+                                                type="range"
+                                                min="0"
+                                                max="1"
+                                                step="0.01"
+                                                value={activeClipBox.zMax}
+                                                onChange={(e) => updateActiveBox({ zMax: parseFloat(e.target.value) })}
+                                                className="w-full"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Presets */}
+                                <div className="pt-4 border-t border-white/20">
+                                    <label className="block text-sm font-semibold mb-2">Presets</label>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <button
+                                            onClick={() => setActiveBox(FULL_BOX)}
+                                            className="px-3 py-2 bg-white/10 hover:bg-white/20 rounded text-xs"
+                                        >
+                                            Full
+                                        </button>
+                                        <button
+                                            onClick={() => setActiveBox({ xMin: 0.5, xMax: 1, yMin: 0.5, yMax: 1, zMin: 0, zMax: 1 })}
+                                            className="px-3 py-2 bg-white/10 hover:bg-white/20 rounded text-xs"
+                                        >
+                                            Upper Right
+                                        </button>
+                                        <button
+                                            onClick={() => setActiveBox({ xMin: 0, xMax: 0.5, yMin: 0, yMax: 0.5, zMin: 0, zMax: 1 })}
+                                            className="px-3 py-2 bg-white/10 hover:bg-white/20 rounded text-xs"
+                                        >
+                                            Lower Left
+                                        </button>
+                                        <button
+                                            onClick={() => setActiveBox({ xMin: 0.25, xMax: 0.75, yMin: 0.25, yMax: 0.75, zMin: 0, zMax: 1 })}
+                                            className="px-3 py-2 bg-white/10 hover:bg-white/20 rounded text-xs"
+                                        >
+                                            Center 50%
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                )}
             </div>
         </div>
     );
