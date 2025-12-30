@@ -10,14 +10,19 @@ import MemoizedAnimatedSubs from "@/animations/AnimatedSubs";
 export type ArticleHeaderBlockProps = SliceComponentProps<Content.ArticleHeaderBlockSlice>;
 
 const FONT_MAP: Record<string, string> = {
-  'font-inter': 'font-inter',
-  'font-switzer': 'font-switzer',
-  'font-bamba-bold': 'font-bamba-bold',
-  'font-averia-serif-libre': 'font-averia-serif-libre',
-  inter: 'font-inter',
   switzer: 'font-switzer',
+  inter: 'font-inter',
+  poppins: 'font-poppins',
   bamba: 'font-bamba-bold',
   averia: 'font-averia-serif-libre',
+  boska: 'font-boska',
+  // Legacy mappings for backwards compatibility
+  'font-switzer': 'font-switzer',
+  'font-inter': 'font-inter',
+  'font-poppins': 'font-poppins',
+  'font-bamba-bold': 'font-bamba-bold',
+  'font-averia-serif-libre': 'font-averia-serif-libre',
+  'font-boska': 'font-boska',
 };
 
 const SIZE_MAP: Record<string, keyof typeof TYPOGRAPHY_SIZES> = {

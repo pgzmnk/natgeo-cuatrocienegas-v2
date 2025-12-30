@@ -18,15 +18,16 @@
             "label": "Left Content",
             "placeholder": "Enter content for left column",
             "allowTargetBlank": true,
-            "multi": "paragraph,heading2,heading3,heading4,strong,em,hyperlink,image,list-item,o-list-item",
+            "multi": "paragraph,preformatted,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink,image,list-item,o-list-item,rtl",
             "labels": [
               "quote",
               "highlight",
-              "poppins",
               "switzer",
               "inter",
+              "poppins",
               "bamba",
-              "averia"
+              "averia",
+              "boska"
             ]
           }
         },
@@ -36,15 +37,16 @@
             "label": "Right Content",
             "placeholder": "Enter content for right column",
             "allowTargetBlank": true,
-            "multi": "paragraph,heading2,heading3,heading4,strong,em,hyperlink,image,list-item,o-list-item",
+            "multi": "paragraph,preformatted,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink,image,list-item,o-list-item,rtl",
             "labels": [
               "quote",
               "highlight",
-              "poppins",
               "switzer",
               "inter",
+              "poppins",
               "bamba",
-              "averia"
+              "averia",
+              "boska"
             ]
           }
         },
@@ -81,15 +83,16 @@
             "label": "Content",
             "placeholder": "Enter content",
             "allowTargetBlank": true,
-            "multi": "paragraph,heading2,heading3,heading4,strong,em,hyperlink,image,list-item,o-list-item",
+            "multi": "paragraph,preformatted,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink,image,list-item,o-list-item,rtl",
             "labels": [
               "quote",
               "highlight",
-              "poppins",
               "switzer",
               "inter",
+              "poppins",
               "bamba",
-              "averia"
+              "averia",
+              "boska"
             ]
           }
         },

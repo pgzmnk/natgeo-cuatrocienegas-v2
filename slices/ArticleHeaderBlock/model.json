@@ -31,11 +31,14 @@
                   "label": "Font Family",
                   "placeholder": "Select font family",
                   "options": [
-                    "font-bamba-bold",
-                    "font-averia-serif-libre",
-                    "font-boska",
-                    "font-switzer"
-                  ]
+                    "switzer",
+                    "inter",
+                    "poppins",
+                    "bamba",
+                    "averia",
+                    "boska"
+                  ],
+                  "default_value": "switzer"
                 }
               },
               "text_size": {

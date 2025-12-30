@@ -276,14 +276,11 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
       const label = node.data.label;
 
       if (label === "quote") {
-        const isCentered = textAlign === 'center';
-        const centerClass = isCentered ? 'mx-auto' : '';
-        const maxWidthClass = isCentered ? '' : 'max-w-3xl';
         return (
-          <blockquote className={`my-6 sm:my-8 ${maxWidthClass} ${centerClass} ${headingFontClass} font-bold leading-tight ${textAlignClass}`} style={{ fontSize: 'clamp(1.5rem, 3vw + 0.5rem, 3rem)', color: textColor }}>
-            <span className="font-extrabold" style={{ fontSize: 'clamp(2rem, 4vw + 0.5rem, 3.5rem)' }}>&quot;</span>
+          <blockquote className="inline" style={{ color: textColor }}>
+            <span className="font-bold">&ldquo;</span>
             {children}
-            <span className="font-extrabold" style={{ fontSize: 'clamp(2rem, 4vw + 0.5rem, 3.5rem)' }}>&quot;</span>
+            <span className="font-bold">&rdquo;</span>
           </blockquote>
         );
       }

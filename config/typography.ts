@@ -3,7 +3,8 @@ export const FONT_FAMILIES = {
   bamba: 'font-bamba-bold',
   averia: 'font-averia-serif-libre',
   inter: 'font-inter',
-  poppins: 'font-poppins'
+  poppins: 'font-poppins',
+  boska: 'font-boska'
 } as const;
 
 export const FONT_WEIGHTS = {
@@ -22,14 +23,14 @@ export const TEXT_ALIGNMENTS = {
 } as const;
 
 export const TYPOGRAPHY_SIZES = {
-  h1: 'clamp(2.5rem, 5vw + 1rem, 5.625rem)',
-  h2: 'clamp(2rem, 4vw + 0.8rem, 4.5rem)',
-  h3: 'clamp(1.75rem, 3.5vw + 0.6rem, 3.5rem)',
-  h4: 'clamp(1.5rem, 3vw + 0.4rem, 2.5rem)',
-  h5: 'clamp(1.25rem, 2.5vw + 0.3rem, 2rem)',
-  h6: 'clamp(1.125rem, 2vw + 0.25rem, 1.5rem)',
-  body: 'clamp(1rem, 1.5vw + 0.25rem, 1.125rem)',
-  small: 'clamp(0.875rem, 1vw + 0.25rem, 1rem)'
+  h1: 'clamp(2rem, 4vw + 0.5rem, 3.5rem)',
+  h2: 'clamp(1.75rem, 3vw + 0.5rem, 2.75rem)',
+  h3: 'clamp(1.5rem, 2.5vw + 0.4rem, 2.25rem)',
+  h4: 'clamp(1.25rem, 2vw + 0.3rem, 1.75rem)',
+  h5: 'clamp(1.125rem, 1.5vw + 0.25rem, 1.375rem)',
+  h6: 'clamp(1rem, 1.25vw + 0.2rem, 1.125rem)',
+  body: 'clamp(0.9375rem, 1vw + 0.2rem, 1.0625rem)',
+  small: 'clamp(0.8125rem, 0.8vw + 0.15rem, 0.9375rem)'
 } as const;
 
 export const TYPOGRAPHY_PRESETS = {
