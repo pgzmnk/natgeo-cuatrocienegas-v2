@@ -1,322 +1,197 @@
 'use client';
 
-import { FC, useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { FC, useState, useRef, useEffect } from "react";
 import { Content, ImageField } from "@prismicio/client";
 import { SliceComponentProps } from "@prismicio/react";
 import { PrismicNextImage } from "@prismicio/next";
 import Marquee from "react-fast-marquee";
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from "framer-motion";
+import gsap from "gsap";
 import { useScrollLock } from "@/hooks/useScrollLock";
 
 export type GalleryCarouselProps = SliceComponentProps<Content.GalleryCarouselSlice>;
 
-interface ImageItem {
-  image: ImageField;
+type ImageItem = { image: ImageField };
+type Copyright = { takenBy: string | null; location: string | null; date: string | null };
+
+const BTN_STYLE = { background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.6)', padding: 8, display: 'flex', alignItems: 'center', gap: 8 } as const;
+const LABEL_STYLE = { fontSize: 10, color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 4 } as const;
+
+function parseCopyright(str?: string | null): Copyright {
+  const result: Copyright = { takenBy: null, location: null, date: null };
+  if (!str) return result;
+  for (const line of str.split('\n')) {
+    const l = line.trim(), k = l.toLowerCase();
+    if (k.startsWith('taken by:')) result.takenBy = l.substring(9).trim();
+    else if (k.startsWith('location:')) result.location = l.substring(9).trim();
+    else if (k.startsWith('date:')) result.date = l.substring(5).trim();
+  }
+  return result;
 }
 
-interface ParsedCopyright {
-  takenBy: string | null;
-  location: string | null;
-  date: string | null;
-}
+const Chevron: FC<{ dir: 'l' | 'r'; size?: number }> = ({ dir, size = 20 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <path d={dir === 'l' ? "M15 18l-6-6 6-6" : "M9 18l6-6-6-6"} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
 
-// Parse copyright string like "Taken By: Name\nLocation: Place\nDate: 25th March, 1976"
-const parseCopyright = (copyright: string | null | undefined): ParsedCopyright => {
-  if (!copyright) {
-    return { takenBy: null, location: null, date: null };
-  }
-
-  const lines = copyright.split('\n');
-  let takenBy: string | null = null;
-  let location: string | null = null;
-  let date: string | null = null;
-
-  for (const line of lines) {
-    const trimmedLine = line.trim();
-    if (trimmedLine.toLowerCase().startsWith('taken by:')) {
-      takenBy = trimmedLine.substring('taken by:'.length).trim();
-    } else if (trimmedLine.toLowerCase().startsWith('location:')) {
-      location = trimmedLine.substring('location:'.length).trim();
-    } else if (trimmedLine.toLowerCase().startsWith('date:')) {
-      date = trimmedLine.substring('date:'.length).trim();
-    }
-  }
-
-  return { takenBy, location, date };
-};
-
-// Extract year from date string like "25th March, 1976"
-const extractYear = (dateString: string | null): string | null => {
-  if (!dateString) return null;
-  const yearMatch = dateString.match(/\b(19|20)\d{2}\b/);
-  return yearMatch ? yearMatch[0] : null;
-};
-
-interface ModalProps {
-  images: ImageItem[];
-  currentIndex: number;
-  onClose: () => void;
-  onNavigate: (index: number) => void;
-  clickedElement: HTMLElement | null;
-  isOpen: boolean;
-}
-
-const ImageModal: FC<ModalProps> = ({ images, currentIndex, onClose, onNavigate, clickedElement, isOpen }) => {
-  const [isAnimating, setIsAnimating] = useState(false);
-  const isPortalReady = typeof document !== 'undefined';
-
-  const currentImage = images[currentIndex];
-  const copyright = parseCopyright(currentImage.image?.copyright);
-  const year = extractYear(copyright.date);
-
-  // Use the scroll lock hook
-  useScrollLock(isOpen);
-
-  // Compute image position from clicked element
-  const imagePosition = useMemo(() => {
-    if (!isOpen || !clickedElement) return null;
-    const rect = clickedElement.getBoundingClientRect();
-    return {
-      x: rect.left,
-      y: rect.top,
-      width: rect.width,
-      height: rect.height
-    };
-  }, [clickedElement, isOpen]);
-
-  const handlePrevious = useCallback(() => {
-    if (isAnimating) return;
-    setIsAnimating(true);
-    const newIndex = currentIndex > 0 ? currentIndex - 1 : images.length - 1;
-    setTimeout(() => {
-      onNavigate(newIndex);
-      setIsAnimating(false);
-    }, 200);
-  }, [isAnimating, currentIndex, images.length, onNavigate]);
-
-  const handleNext = useCallback(() => {
-    if (isAnimating) return;
-    setIsAnimating(true);
-    const newIndex = currentIndex < images.length - 1 ? currentIndex + 1 : 0;
-    setTimeout(() => {
-      onNavigate(newIndex);
-      setIsAnimating(false);
-    }, 200);
-  }, [isAnimating, currentIndex, images.length, onNavigate]);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowLeft') handlePrevious();
-      if (e.key === 'ArrowRight') handleNext();
-    };
-
-    if (isOpen) {
-      window.addEventListener('keydown', handleKeyDown);
-    }
-
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentIndex, isOpen, onClose, handleNext, handlePrevious]);
-
-  if (!isPortalReady || !imagePosition) return null;
-
-  const viewportHeight = window.innerHeight;
-  const viewportWidth = window.innerWidth;
-  const maxHeight = viewportHeight * 0.85;
-
-  const naturalAspectRatio = currentImage.image?.dimensions
-    ? currentImage.image.dimensions.width / currentImage.image.dimensions.height
-    : imagePosition.width / imagePosition.height;
-
-  let finalHeight = maxHeight;
-  let finalWidth = finalHeight * naturalAspectRatio;
-
-  const maxWidth = viewportWidth * 0.65;
-  if (finalWidth > maxWidth) {
-    finalWidth = maxWidth;
-    finalHeight = finalWidth / naturalAspectRatio;
-  }
-
-  const finalX = 50;
-  const finalY = (viewportHeight - finalHeight) / 2;
-
-  const hasCopyright = copyright.takenBy || copyright.location || copyright.date;
-
-  const modalContent = (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div className="fixed inset-0 z-[9999]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-          <motion.div
-            className="absolute inset-0 bg-black cursor-pointer" initial={{ opacity: 0 }} animate={{ opacity: 0.95 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} onClick={onClose} />
-
-          <motion.div
-            className="absolute overflow-hidden"
-            initial={{
-              x: imagePosition.x,
-              y: imagePosition.y,
-              width: imagePosition.width,
-              height: imagePosition.height,
-            }}
-            animate={{
-              x: finalX,
-              y: finalY,
-              width: finalWidth,
-              height: finalHeight,
-            }}
-            exit={{
-              x: imagePosition.x,
-              y: imagePosition.y,
-              width: imagePosition.width,
-              height: imagePosition.height,
-            }}
-            transition={{
-              type: "spring",
-              damping: 30,
-              stiffness: 200,
-            }}
-            style={{ zIndex: 10001 }}
-          >
-            <AnimatePresence mode="wait">
-              <motion.div key={currentIndex} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="w-full h-full">
-                <PrismicNextImage field={currentImage.image} className="w-full h-full object-contain" priority fallbackAlt="" />
-              </motion.div>
-            </AnimatePresence>
-          </motion.div>
-
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ delay: 0.2 }}>
-            <button onClick={onClose} className="absolute top-6 right-6 z-[10002] text-white/60 hover:text-white transition-colors" aria-label="Close">
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
-                <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              </svg>
-            </button>
-
-            <div className="absolute top-0 left-0 right-0 z-[100] flex justify-between items-center p-6 pointer-events-none">
-              <div className="text-white/60 text-xs font-light">
-                Gallery Carousel
-              </div>
-              <div className="text-white/60 text-xs font-light">
-                {year || new Date().getFullYear()}
-              </div>
-            </div>
-
-            <div className="absolute right-0 top-0 h-full w-80 bg-black/50 backdrop-blur-sm p-8 flex flex-col justify-center border-l border-white/10 z-[100]">
-              <div className="text-white space-y-6">
-                {hasCopyright ? (
-                  <>
-                    {copyright.takenBy && (
-                      <div>
-                        <p className="text-xs text-white/40 uppercase tracking-widest mb-2">Photographer</p>
-                        <p className="text-sm font-light">{copyright.takenBy}</p>
-                      </div>
-                    )}
-                    {copyright.location && (
-                      <div>
-                        <p className="text-xs text-white/40 uppercase tracking-widest mb-2">Location</p>
-                        <p className="text-sm font-light">{copyright.location}</p>
-                      </div>
-                    )}
-                    {copyright.date && (
-                      <div>
-                        <p className="text-xs text-white/40 uppercase tracking-widest mb-2">Date</p>
-                        <p className="text-sm font-light">{copyright.date}</p>
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <div>
-                    <p className="text-xs text-white/40 uppercase tracking-widest mb-2">Copyright</p>
-                    <p className="text-sm font-light text-white/60">No copyright information</p>
-                  </div>
-                )}
-
-                <div className="mt-12 pt-6 border-t border-white/10">
-                  <p className="text-xs text-white/30">
-                    {currentIndex + 1} of {images.length}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="absolute bottom-0 left-0 right-0 z-[100] flex justify-center items-center gap-8 p-6">
-              <button onClick={handlePrevious} disabled={isAnimating} className="flex items-center gap-2 text-white/60 hover:text-white transition-colors cursor-pointer disabled:opacity-50">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                  <path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                <span className="text-xs">Previous</span>
-              </button>
-
-              <div className="w-px h-4 bg-white/20" />
-
-              <button onClick={handleNext} disabled={isAnimating} className="flex items-center gap-2 text-white/60 hover:text-white transition-colors cursor-pointer disabled:opacity-50">
-                <span className="text-xs">Next</span>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                  <path d="M9 18l6-6-6-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
-
-  return createPortal(modalContent, document.body);
-};
+const MetaField: FC<{ label: string; value: string | null; mb?: number; fs?: number }> = ({ label, value, mb = 24, fs = 14 }) => value ? (
+  <div style={{ marginBottom: mb }}>
+    <p style={LABEL_STYLE}>{label}</p>
+    <p style={{ fontSize: fs, fontWeight: 300 }}>{value}</p>
+  </div>
+) : null;
 
 const GalleryCarousel: FC<GalleryCarouselProps> = ({ slice }) => {
+  const images = (slice.primary?.images || []) as ImageItem[];
+  const total = images.length;
+
   const [isPaused, setIsPaused] = useState(false);
-  const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
-  const [clickedElement, setClickedElement] = useState<HTMLElement | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const imageRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const [modal, setModal] = useState<{ index: number; rect: DOMRect } | null>(null);
+  const [showUI, setShowUI] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const [isShort, setIsShort] = useState(false);
+  const [expanded, setExpanded] = useState(false);
 
-  const handlePauseToggle = () => {
-    setIsPaused(!isPaused);
+  const clickedRef = useRef<HTMLElement | null>(null);
+  const imgRef = useRef<HTMLDivElement>(null);
+  const bgRef = useRef<HTMLDivElement>(null);
+  const uiRef = useRef<HTMLDivElement>(null);
+  const busy = useRef(false);
+
+  const isOpen = modal !== null;
+  const idx = modal?.index ?? 0;
+  const current = images[idx];
+  const copyright = current?.image?.copyright;
+  const meta = parseCopyright(copyright);
+  const hasMeta = !!(meta.takenBy || meta.location || meta.date);
+
+  useScrollLock(isOpen);
+
+  useEffect(() => {
+    const check = () => {
+      const w = window.innerWidth, h = window.innerHeight;
+      setIsMobile(w < 768);
+      setIsShort(h < 500 || (w > h && h < 600 && w < 1024));
+    };
+    check();
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, []);
+
+  const calcTarget = (rect: DOMRect) => {
+    const vh = window.innerHeight, vw = window.innerWidth;
+    const mobile = vw < 768;
+    const short = vh < 500 || (vw > vh && vh < 600 && vw < 1024);
+    const sidebar = mobile ? 0 : 320;
+    const pad = mobile ? 16 : 0;
+    const panel = mobile ? (short ? 56 : Math.min(vh * 0.3, 200)) : 0;
+    const maxH = mobile ? (short ? vh * 0.7 : vh * 0.55) : vh * 0.85;
+    const maxW = mobile ? vw - pad * 2 : vw * 0.55;
+    const ratio = rect.width / rect.height;
+
+    let h = maxH, w = h * ratio;
+    if (w > maxW) { w = maxW; h = w / ratio; }
+
+    const available = mobile ? vh - panel : vh;
+    return {
+      top: mobile ? Math.max(8, (available - h) / 2) : (vh - h) / 2,
+      left: mobile ? (vw - w) / 2 : (vw - w - sidebar) / 2,
+      width: w,
+      height: h
+    };
   };
 
-  const handleImageClick = (index: number, element: HTMLDivElement) => {
-    setClickedElement(element);
-    setSelectedImageIndex(index);
-    setIsModalOpen(true);
+  const open = (index: number, el: HTMLElement) => {
+    if (busy.current || isOpen) return;
+    clickedRef.current = el;
+    el.style.opacity = '0';
+    setModal({ index, rect: el.getBoundingClientRect() });
+    setIsPaused(true);
   };
 
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
-    setTimeout(() => {
-      setSelectedImageIndex(null);
-      setClickedElement(null);
-    }, 500);
+  useEffect(() => {
+    if (!modal || !imgRef.current || !bgRef.current || !uiRef.current) return;
+    const { rect } = modal;
+    const target = calcTarget(rect);
+
+    busy.current = true;
+    gsap.set(imgRef.current, { position: 'fixed', top: rect.top, left: rect.left, width: rect.width, height: rect.height, zIndex: 10000 });
+    gsap.set(bgRef.current, { opacity: 0 });
+    gsap.set(uiRef.current, { opacity: 0, x: 15 });
+
+    gsap.to(bgRef.current, { opacity: 1, duration: 0.5, ease: "power2.out" });
+    gsap.to(imgRef.current, {
+      ...target, duration: 0.6, ease: "power2.out",
+      onComplete: () => {
+        setShowUI(true);
+        gsap.to(uiRef.current, { opacity: 1, x: 0, duration: 0.35, ease: "power2.out", onComplete: () => { busy.current = false; } });
+      }
+    });
+  }, [modal]);
+
+  const close = () => {
+    if (busy.current || !modal || !imgRef.current || !bgRef.current || !uiRef.current) return;
+    const { rect } = modal;
+
+    busy.current = true;
+    setShowUI(false);
+    gsap.to(uiRef.current, { opacity: 0, x: 15, duration: 0.2, ease: "power2.in" });
+    gsap.to(imgRef.current, {
+      top: rect.top, left: rect.left, width: rect.width, height: rect.height,
+      duration: 0.5, delay: 0.1, ease: "power2.inOut",
+      onComplete: () => {
+        if (clickedRef.current) { clickedRef.current.style.opacity = '1'; clickedRef.current = null; }
+        setModal(null);
+        setIsPaused(false);
+        setExpanded(false);
+        busy.current = false;
+      }
+    });
+    gsap.to(bgRef.current, { opacity: 0, duration: 0.4, delay: 0.15, ease: "power2.in" });
   };
 
-  const handleNavigate = (index: number) => {
-    setSelectedImageIndex(index);
-    if (imageRefs.current[index]) {
-      setClickedElement(imageRefs.current[index]);
-    }
+  const nav = (dir: 1 | -1) => {
+    if (busy.current || !modal || !imgRef.current) return;
+    const next = (idx + dir + total) % total;
+
+    busy.current = true;
+    gsap.to(imgRef.current, {
+      opacity: 0, duration: 0.2, ease: "power2.in",
+      onComplete: () => {
+        if (clickedRef.current) { clickedRef.current.style.opacity = '1'; clickedRef.current = null; }
+        setModal({ ...modal, index: next });
+        gsap.to(imgRef.current, { opacity: 1, duration: 0.2, ease: "power2.out", onComplete: () => { busy.current = false; } });
+      }
+    });
   };
 
-  if (!slice.primary?.images || slice.primary.images.length === 0) {
-    return null;
-  }
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+      else if (e.key === 'ArrowLeft') nav(-1);
+      else if (e.key === 'ArrowRight') nav(1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
-  const typedImages = slice.primary.images as ImageItem[];
+  if (!total) return null;
+
+  const counter = `${idx + 1} of ${total}`;
 
   return (
     <>
       <section data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="relative w-full bg-transparent">
         <div className="relative overflow-hidden">
-          <Marquee speed={50} gradient={false} pauseOnHover={true} play={!isPaused} className="overflow-hidden">
-            {typedImages.map((item, index) => (
-              <div key={index} ref={(el) => { imageRefs.current[index] = el; }} className="relative h-[75vh] cursor-pointer group" onClick={() => handleImageClick(index, imageRefs.current[index]!)}>
-                <PrismicNextImage field={item.image} className="h-full w-auto object-cover" priority={index < 3} fallbackAlt="" />
-
+          <Marquee speed={50} gradient={false} pauseOnHover play={!isPaused} className="overflow-hidden">
+            {images.map((item, i) => (
+              <div key={i} className="relative h-[50vh] md:h-[75vh] cursor-pointer group" onClick={e => open(i, e.currentTarget)}>
+                <PrismicNextImage field={item.image} className="h-full w-auto object-cover" priority={i < 3} fallbackAlt="" />
                 <button
                   className="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full transition-all duration-300"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleImageClick(index, imageRefs.current[index]!);
-                  }}
+                  onClick={e => { e.stopPropagation(); open(i, e.currentTarget.parentElement!); }}
                   aria-label="View fullscreen"
                 >
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -327,27 +202,107 @@ const GalleryCarousel: FC<GalleryCarouselProps> = ({ slice }) => {
             ))}
           </Marquee>
         </div>
-
         <div className="flex justify-end p-6">
           <button
-            onClick={handlePauseToggle}
-            className="bg-black/60 hover:bg-black/20 backdrop-blur-sm border border-black/20 text-white p-3 rounded-full transition-all duration-300" aria-label={isPaused ? "Play" : "Pause"}>
-            {isPaused ? (
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                <path d="M8 5v14l11-7z" fill="currentColor" />
-              </svg>
-            ) : (
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                <rect x="6" y="5" width="4" height="14" fill="currentColor" />
-                <rect x="14" y="5" width="4" height="14" fill="currentColor" />
-              </svg>
-            )}
+            onClick={() => !isOpen && setIsPaused(p => !p)}
+            className="bg-black/60 hover:bg-black/20 backdrop-blur-sm border border-black/20 text-white p-3 rounded-full transition-all duration-300"
+            aria-label={isPaused ? "Play" : "Pause"}
+          >
+            {isPaused
+              ? <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
+              : <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="6" y="5" width="4" height="14" fill="currentColor" /><rect x="14" y="5" width="4" height="14" fill="currentColor" /></svg>
+            }
           </button>
         </div>
       </section>
 
-      {selectedImageIndex !== null && clickedElement && (
-        <ImageModal images={typedImages} currentIndex={selectedImageIndex} onClose={handleCloseModal} onNavigate={handleNavigate} clickedElement={clickedElement} isOpen={isModalOpen} />
+      {isOpen && current && typeof document !== 'undefined' && createPortal(
+        <div style={{ position: 'fixed', inset: 0, zIndex: 9999 }}>
+          <div ref={bgRef} onClick={close} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.95)' }} />
+          <div ref={imgRef} style={{ overflow: 'hidden' }}>
+            <PrismicNextImage field={current.image} style={{ width: '100%', height: '100%', objectFit: 'cover' }} priority fallbackAlt="" />
+          </div>
+
+          <div ref={uiRef} style={{ position: 'fixed', top: 24, right: isMobile ? 24 : 344, zIndex: 10003 }}>
+            <button onClick={close} aria-label="Close" style={BTN_STYLE}>
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
+            </button>
+          </div>
+
+          {showUI && !isMobile && (
+            <div style={{ position: 'fixed', top: 0, right: 0, width: 320, height: '100vh', zIndex: 10002, display: 'flex', alignItems: 'center', background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)', borderLeft: '1px solid rgba(255,255,255,0.1)' }}>
+              <div style={{ padding: '0 32px', width: '100%', color: 'white' }}>
+                {hasMeta ? (
+                  <>
+                    <MetaField label="Photographer" value={meta.takenBy} />
+                    <MetaField label="Location" value={meta.location} />
+                    <MetaField label="Date" value={meta.date} />
+                  </>
+                ) : (
+                  <MetaField label="Image" value={counter} />
+                )}
+                <div style={{ paddingTop: 24, borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+                  <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)' }}>{counter}</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {showUI && isMobile && (
+            <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 10002, background: 'rgba(0,0,0,0.95)', backdropFilter: 'blur(12px)', borderTop: '1px solid rgba(255,255,255,0.1)', transition: 'max-height 0.3s ease-out', maxHeight: isShort && !expanded ? 56 : '45vh', overflowY: 'auto' }}>
+              {isShort && !expanded ? (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', color: 'white', height: 56 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)' }}>{counter}</span>
+                    {meta.takenBy && <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)' }}>{meta.takenBy}</span>}
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                    {hasMeta && (
+                      <button onClick={() => setExpanded(true)} aria-label="Info" style={BTN_STYLE}>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.5" /><path d="M12 16v-4M12 8h.01" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
+                      </button>
+                    )}
+                    <button onClick={() => nav(-1)} aria-label="Previous" style={BTN_STYLE}><Chevron dir="l" /></button>
+                    <button onClick={() => nav(1)} aria-label="Next" style={BTN_STYLE}><Chevron dir="r" /></button>
+                  </div>
+                </div>
+              ) : (
+                <div style={{ padding: isShort ? '16px 16px 12px' : 20, color: 'white' }}>
+                  {isShort && expanded && (
+                    <button onClick={() => setExpanded(false)} aria-label="Collapse" style={{ ...BTN_STYLE, justifyContent: 'center', width: '100%', padding: '4px 0 12px', color: 'rgba(255,255,255,0.4)' }}>
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                    </button>
+                  )}
+                  {hasMeta ? (
+                    <>
+                      <MetaField label="Photographer" value={meta.takenBy} mb={10} fs={13} />
+                      <MetaField label="Location" value={meta.location} mb={10} fs={13} />
+                      <MetaField label="Date" value={meta.date} mb={0} fs={13} />
+                    </>
+                  ) : (
+                    <MetaField label="Image" value={counter} mb={12} fs={13} />
+                  )}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 12, borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+                    <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)' }}>{counter}</p>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                      <button onClick={() => nav(-1)} aria-label="Previous" style={BTN_STYLE}><Chevron dir="l" size={22} /></button>
+                      <button onClick={() => nav(1)} aria-label="Next" style={BTN_STYLE}><Chevron dir="r" size={22} /></button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {showUI && !isMobile && (
+            <div style={{ position: 'fixed', bottom: 0, left: 0, right: 320, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 32, padding: 24, zIndex: 10002 }}>
+              <button onClick={() => nav(-1)} aria-label="Previous" style={BTN_STYLE}><Chevron dir="l" /><span style={{ fontSize: 12 }}>Previous</span></button>
+              <div style={{ width: 1, height: 16, background: 'rgba(255,255,255,0.2)' }} />
+              <button onClick={() => nav(1)} aria-label="Next" style={BTN_STYLE}><span style={{ fontSize: 12 }}>Next</span><Chevron dir="r" /></button>
+            </div>
+          )}
+        </div>,
+        document.body
       )}
     </>
   );
