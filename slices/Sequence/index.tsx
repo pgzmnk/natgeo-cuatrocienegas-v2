@@ -378,9 +378,9 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
             {sections.map((s, i) => (
               <div key={i} className={`absolute inset-x-0 flex justify-${s.horizontalPosition} pointer-events-none px-6 md:px-10 lg:px-16 overflow-hidden`} style={{ top: `${s.yPosition}%`, transform: 'translateY(-50%)' }}>
                 <div className={`text-section-item w-full px-8 py-6 rounded-2xl opacity-0 invisible ${POSITIONS[s.horizontalPosition]} ${BACKGROUNDS[s.backgroundType]}`} data-section-index={i} style={{ color: s.textColor || '#FFFFFF', backgroundColor: s.backgroundType === 'color' && s.backgroundColor ? `${s.backgroundColor}B3` : undefined, overflow: 'hidden' }}>
-                  {isFilled.richText(s.subtitle) && <RichText field={s.subtitle} config={{ textColor: s.textColor, textAlign: ALIGNS[s.horizontalPosition], animated: false, headingFont: 'font-averia-serif-libre', bodyFont: 'font-averia-serif-libre' }} />}
-                  {isFilled.richText(s.title) && <RichText field={s.title} config={{ textColor: s.textColor, textAlign: ALIGNS[s.horizontalPosition], animated: false, headingFont: 'font-bamba-bold', bodyFont: 'font-bamba-bold' }} />}
-                  {isFilled.richText(s.description) && <RichText field={s.description} config={{ textColor: s.textColor, textAlign: ALIGNS[s.horizontalPosition], animated: false, headingFont: 'font-averia-serif-libre', bodyFont: 'font-averia-serif-libre', maxWidth: '100%' }} />}
+                  {isFilled.richText(s.subtitle) && <RichText field={s.subtitle} config={{ textColor: s.textColor, textAlign: ALIGNS[s.horizontalPosition], animated: false, headingFont: 'font-averia-serif-libre', bodyFont: 'font-averia-serif-libre', sizeMode: 'display' }} />}
+                  {isFilled.richText(s.title) && <RichText field={s.title} config={{ textColor: s.textColor, textAlign: ALIGNS[s.horizontalPosition], animated: false, headingFont: 'font-bamba-bold', bodyFont: 'font-bamba-bold', sizeMode: 'display' }} />}
+                  {isFilled.richText(s.description) && <RichText field={s.description} config={{ textColor: s.textColor, textAlign: ALIGNS[s.horizontalPosition], animated: false, headingFont: 'font-averia-serif-libre', bodyFont: 'font-averia-serif-libre', maxWidth: '100%', sizeMode: 'display' }} />}
                 </div>
               </div>
             ))}

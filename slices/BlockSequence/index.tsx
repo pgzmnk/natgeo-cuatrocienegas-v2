@@ -198,7 +198,7 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
             return (
               <div key={i} ref={el => { phraseRefs.current[i] = el; }} className="absolute inset-0 w-full h-full flex items-center justify-center pointer-events-none opacity-0 invisible" data-phrase-index={i}>
                 <div className={`max-w-6xl mx-auto px-8 md:px-12 lg:px-16 ${WEIGHTS[weight] || 'font-normal'}`}>
-                  <RichText field={item.phrase} config={{ textColor: color, textAlign: ALIGNS[align] || 'text-center', animated: false, maxWidth: '100%', headingFont: FONTS[font] || 'font-switzer', bodyFont: FONTS[font] || 'font-switzer' }} />
+                  <RichText field={item.phrase} config={{ textColor: color, textAlign: ALIGNS[align] || 'text-center', animated: false, maxWidth: '100%', headingFont: FONTS[font] || 'font-switzer', bodyFont: FONTS[font] || 'font-switzer', sizeMode: 'display' }} />
                 </div>
               </div>
             );
