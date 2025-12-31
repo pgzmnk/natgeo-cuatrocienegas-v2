@@ -12,78 +12,43 @@
       "description": "Default",
       "imageUrl": "",
       "primary": {
-        "headers": {
-          "type": "Group",
+        "content": {
+          "type": "StructuredText",
           "config": {
-            "label": "Headers",
-            "repeat": true,
-            "fields": {
-              "header": {
-                "type": "Text",
-                "config": {
-                  "label": "Header",
-                  "placeholder": "e.g. Chapter One: The Desert Springs"
-                }
-              },
-              "font_family": {
-                "type": "Select",
-                "config": {
-                  "label": "Font Family",
-                  "placeholder": "Select font family",
-                  "options": [
-                    "switzer",
-                    "inter",
-                    "poppins",
-                    "bamba",
-                    "averia",
-                    "boska"
-                  ],
-                  "default_value": "switzer"
-                }
-              },
-              "text_size": {
-                "type": "Select",
-                "config": {
-                  "label": "Text Size",
-                  "placeholder": "Select size",
-                  "options": [
-                    "xs",
-                    "sm",
-                    "base",
-                    "lg",
-                    "xl",
-                    "2xl",
-                    "3xl",
-                    "4xl",
-                    "5xl",
-                    "6xl",
-                    "7xl",
-                    "8xl",
-                    "9xl"
-                  ],
-                  "default_value": "5xl"
-                }
-              },
-              "text_color": {
-                "type": "Color",
-                "config": {
-                  "label": "Text Color",
-                  "placeholder": "e.g. #000000"
-                }
-              },
-              "alignment": {
-                "type": "Select",
-                "config": {
-                  "label": "Alignment",
-                  "placeholder": "Select text alignment",
-                  "options": [
-                    "Left",
-                    "Center",
-                    "Right"
-                  ]
-                }
-              }
-            }
+            "label": "Content",
+            "placeholder": "e.g. Chapter One: The Desert Springs",
+            "allowTargetBlank": true,
+            "multi": "heading1,heading2,heading3,heading4,heading5,heading6,paragraph,strong,em",
+            "labels": [
+              "quote",
+              "highlight",
+              "switzer",
+              "inter",
+              "poppins",
+              "bamba",
+              "averia",
+              "boska"
+            ]
+          }
+        },
+        "text_alignment": {
+          "type": "Select",
+          "config": {
+            "label": "Text Alignment",
+            "placeholder": "Select alignment",
+            "options": [
+              "left",
+              "center",
+              "right"
+            ],
+            "default_value": "left"
+          }
+        },
+        "text_color": {
+          "type": "Color",
+          "config": {
+            "label": "Text Color",
+            "placeholder": "e.g. #000000"
           }
         }
       },

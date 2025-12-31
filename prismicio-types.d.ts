@@ -994,96 +994,39 @@ export type ArticleGridBlockSlice = prismic.SharedSlice<
 >;
 
 /**
- * Item in *ArticleHeaderBlock → Default → Primary → Headers*
- */
-export interface ArticleHeaderBlockSliceDefaultPrimaryHeadersItem {
-  /**
-   * Header field in *ArticleHeaderBlock → Default → Primary → Headers*
-   *
-   * - **Field Type**: Text
-   * - **Placeholder**: e.g. Chapter One: The Desert Springs
-   * - **API ID Path**: article_header_block.default.primary.headers[].header
-   * - **Documentation**: https://prismic.io/docs/fields/text
-   */
-  header: prismic.KeyTextField;
-
-  /**
-   * Font Family field in *ArticleHeaderBlock → Default → Primary → Headers*
-   *
-   * - **Field Type**: Select
-   * - **Placeholder**: Select font family
-   * - **API ID Path**: article_header_block.default.primary.headers[].font_family
-   * - **Documentation**: https://prismic.io/docs/fields/select
-   */
-  font_family: prismic.SelectField<
-    | "font-bamba-bold"
-    | "font-averia-serif-libre"
-    | "font-boska"
-    | "font-switzer"
-  >;
-
-  /**
-   * Text Size field in *ArticleHeaderBlock → Default → Primary → Headers*
-   *
-   * - **Field Type**: Select
-   * - **Placeholder**: Select size
-   * - **Default Value**: 5xl
-   * - **API ID Path**: article_header_block.default.primary.headers[].text_size
-   * - **Documentation**: https://prismic.io/docs/fields/select
-   */
-  text_size: prismic.SelectField<
-    | "xs"
-    | "sm"
-    | "base"
-    | "lg"
-    | "xl"
-    | "2xl"
-    | "3xl"
-    | "4xl"
-    | "5xl"
-    | "6xl"
-    | "7xl"
-    | "8xl"
-    | "9xl",
-    "filled"
-  >;
-
-  /**
-   * Text Color field in *ArticleHeaderBlock → Default → Primary → Headers*
-   *
-   * - **Field Type**: Color
-   * - **Placeholder**: e.g. #000000
-   * - **API ID Path**: article_header_block.default.primary.headers[].text_color
-   * - **Documentation**: https://prismic.io/docs/fields/color
-   */
-  text_color: prismic.ColorField;
-
-  /**
-   * Alignment field in *ArticleHeaderBlock → Default → Primary → Headers*
-   *
-   * - **Field Type**: Select
-   * - **Placeholder**: Select text alignment
-   * - **API ID Path**: article_header_block.default.primary.headers[].alignment
-   * - **Documentation**: https://prismic.io/docs/fields/select
-   */
-  alignment: prismic.SelectField<"Left" | "Center" | "Right">;
-}
-
-/**
  * Primary content in *ArticleHeaderBlock → Default → Primary*
  */
 export interface ArticleHeaderBlockSliceDefaultPrimary {
   /**
-   * Headers field in *ArticleHeaderBlock → Default → Primary*
+   * Content field in *ArticleHeaderBlock → Default → Primary*
    *
-   * - **Field Type**: Group
-   * - **Placeholder**: *None*
-   * - **API ID Path**: article_header_block.default.primary.headers[]
-   * - **Documentation**: https://prismic.io/docs/fields/repeatable-group
+   * - **Field Type**: Rich Text
+   * - **Placeholder**: e.g. Chapter One: The Desert Springs
+   * - **API ID Path**: article_header_block.default.primary.content
+   * - **Documentation**: https://prismic.io/docs/fields/rich-text-title
    */
-  headers: prismic.GroupField<
-    Simplify<ArticleHeaderBlockSliceDefaultPrimaryHeadersItem>
-  >;
+  content: prismic.RichTextField;
+
+  /**
+   * Text Alignment field in *ArticleHeaderBlock → Default → Primary*
+   *
+   * - **Field Type**: Select
+   * - **Placeholder**: Select alignment
+   * - **Default Value**: left
+   * - **API ID Path**: article_header_block.default.primary.text_alignment
+   * - **Documentation**: https://prismic.io/docs/fields/select
+   */
+  text_alignment: prismic.SelectField<"left" | "center" | "right", "filled">;
+
+  /**
+   * Text Color field in *ArticleHeaderBlock → Default → Primary*
+   *
+   * - **Field Type**: Color
+   * - **Placeholder**: e.g. #000000
+   * - **API ID Path**: article_header_block.default.primary.text_color
+   * - **Documentation**: https://prismic.io/docs/fields/color
+   */
+  text_color: prismic.ColorField;
 }
 
 /**
@@ -2386,7 +2329,6 @@ declare module "@prismicio/client" {
       ArticleGridBlockSliceDefault,
       ArticleGridBlockSliceOneColumn,
       ArticleHeaderBlockSlice,
-      ArticleHeaderBlockSliceDefaultPrimaryHeadersItem,
       ArticleHeaderBlockSliceDefaultPrimary,
       ArticleHeaderBlockSliceVariation,
       ArticleHeaderBlockSliceDefault,
