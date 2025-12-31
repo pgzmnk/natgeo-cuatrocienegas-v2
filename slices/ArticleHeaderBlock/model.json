@@ -18,7 +18,7 @@
             "label": "Content",
             "placeholder": "e.g. Chapter One: The Desert Springs",
             "allowTargetBlank": true,
-            "multi": "heading1,heading2,heading3,heading4,heading5,heading6,paragraph,strong,em",
+            "multi": "paragraph,heading1,heading2,heading3,heading4,heading5,heading6,strong,em",
             "labels": [
               "quote",
               "highlight",

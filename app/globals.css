@@ -11,13 +11,13 @@
   --color-background: #000000;
   --color-text: #FFFFFF;
 
-  --font-bamba-bold: "Bamba Bold", sans-serif;
-  --font-averia-serif-libre: "Averia Serif Libre", serif;
-  --font-boska: "Boska Variable", serif;
-  --font-switzer: "Switzer Variable", sans-serif;
-  --font-title: "Bamba Bold", sans-serif;
-  --font-body: "Averia Serif Libre", serif;
-  --font-inter: "Inter", sans-serif;
+  --font-bamba-bold: var(--font-bamba-bold), "Bamba Bold", sans-serif;
+  --font-averia-serif-libre: var(--font-averia-serif-libre), "Averia Serif Libre", serif;
+  --font-boska: var(--font-boska), "Boska Variable", serif;
+  --font-switzer: var(--font-switzer), "Switzer Variable", sans-serif;
+  --font-title: var(--font-bamba-bold), "Bamba Bold", sans-serif;
+  --font-body: var(--font-averia-serif-libre), "Averia Serif Libre", serif;
+  --font-inter: var(--font-inter), "Inter", sans-serif;
   --font-poppins: var(--font-poppins), "Poppins", sans-serif;
 }
 

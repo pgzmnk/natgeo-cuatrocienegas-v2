@@ -52,6 +52,17 @@
 						]
 					}
 				]
+			},
+			"content": {
+				"__TYPE__": "StructuredTextContent",
+				"value": [
+					{
+						"type": "paragraph",
+						"content": {
+							"text": "Cupidatat consequat veniam sunt sit."
+						}
+					}
+				]
 			}
 		},
 		"items": []

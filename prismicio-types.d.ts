@@ -1003,7 +1003,7 @@ export interface ArticleHeaderBlockSliceDefaultPrimary {
    * - **Field Type**: Rich Text
    * - **Placeholder**: e.g. Chapter One: The Desert Springs
    * - **API ID Path**: article_header_block.default.primary.content
-   * - **Documentation**: https://prismic.io/docs/fields/rich-text-title
+   * - **Documentation**: https://prismic.io/docs/fields/rich-text
    */
   content: prismic.RichTextField;
 
