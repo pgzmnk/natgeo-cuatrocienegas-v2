@@ -9,12 +9,11 @@ import type { TextAlignment } from '@/config/typography';
 
 export type ArticleGridBlockProps = SliceComponentProps<Content.ArticleGridBlockSlice>;
 
-const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, context }) => {
+const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, index, context }) => {
   const mainColor = (context as { mainColor?: string })?.mainColor || '#1e1e1e';
   const textColor = slice.primary.text_color || mainColor;
   const isOneColumn = slice.variation === "oneColumn";
 
-  // One Column variation - content + image layout
   if (isOneColumn) {
     const hasContent = "content" in slice.primary && slice.primary.content && (slice.primary.content as unknown[]).length > 0;
     const textAlignment = ("text_alignment" in slice.primary ? slice.primary.text_alignment : 'left') as TextAlignment;
@@ -49,14 +48,14 @@ const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, context }) => {
           alt={imageData.alt || ""}
           {...(isCover ? { fill: true } : { width: imageData.dimensions?.width || 800, height: imageData.dimensions?.height || 600 })}
           className={isCover ? 'object-cover' : 'object-contain max-h-[500px] sm:max-h-[600px] md:max-h-[800px] lg:max-h-[1000px] w-auto h-auto'}
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 100vw, 50vw"
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 100vw, 775px"
         />
       </div>
     );
 
     return (
-      <section data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="w-full px-4 sm:px-6 md:px-8 lg:px-12 py-12">
-        <div className="max-w-5xl mx-auto">
+      <section id={`section-${index}`} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="w-full px-4 py-12">
+        <div className="xl:max-w-[1550px] mx-auto">
           {hasImage ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 lg:gap-12 items-end">
               {imageOnRight ? (
@@ -81,7 +80,6 @@ const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, context }) => {
     );
   }
 
-  // Default two-column variation
   const hasLeftContent = slice.primary.left_column_content && slice.primary.left_column_content.length > 0;
   const hasRightContent = slice.primary.right_column_content && slice.primary.right_column_content.length > 0;
   const hasBothColumns = hasLeftContent && hasRightContent;
@@ -90,8 +88,8 @@ const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, context }) => {
   const rightAlignment = (slice.primary.right_column_text_alignment || 'left') as TextAlignment;
 
   return (
-    <section data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="w-full px-4 sm:px-6 md:px-8 lg:px-12 py-12">
-      <div className="max-w-5xl mx-auto">
+    <section id={`section-${index}`} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="w-full px-4 py-12">
+      <div className="xl:max-w-[1550px] mx-auto">
         <div className={hasBothColumns ? "grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 lg:gap-12" : "w-full"}>
           {hasLeftContent && (
             <div className="w-full">

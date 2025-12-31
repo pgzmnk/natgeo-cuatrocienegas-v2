@@ -8,7 +8,7 @@ import type { TextAlignment } from "@/config/typography";
 
 export type ArticleHeaderBlockProps = SliceComponentProps<Content.ArticleHeaderBlockSlice>;
 
-const ArticleHeaderBlock: FC<ArticleHeaderBlockProps> = ({ slice, context }) => {
+const ArticleHeaderBlock: FC<ArticleHeaderBlockProps> = ({ slice, index, context }) => {
   const mainColor = (context as { mainColor?: string })?.mainColor || "#1e1e1e";
   const textColor = slice.primary.text_color || mainColor;
   const textAlignment = (slice.primary.text_alignment || "left") as TextAlignment;
@@ -19,11 +19,12 @@ const ArticleHeaderBlock: FC<ArticleHeaderBlockProps> = ({ slice, context }) => 
 
   return (
     <section
+      id={`section-${index}`}
       data-slice-type={slice.slice_type}
       data-slice-variation={slice.variation}
-      className="w-full py-12 px-4 sm:px-6 md:px-8 lg:px-12"
+      className="w-full py-12 px-4"
     >
-      <div className="mx-auto max-w-5xl">
+      <div className="mx-auto xl:max-w-[1550px]">
         <RichText
           field={slice.primary.content}
           config={{

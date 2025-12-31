@@ -28,12 +28,11 @@ const extractTextFromChildren = (children: ReactNode): string => {
   return '';
 };
 
-const TwoColumns: FC<TwoColumnsProps> = ({ slice, context }) => {
+const TwoColumns: FC<TwoColumnsProps> = ({ slice, index, context }) => {
   const mainColor = (context as { mainColor?: string })?.mainColor || "#1e1e1e";
   const textColor = slice.primary.text_color || mainColor;
   const isOneColumn = slice.variation === "oneColumn";
 
-  // Caption-style custom components with animations
   const captionComponents: JSXMapSerializer = {
     heading2: ({ children }: { children: ReactNode }) => (
       <MemoizedAnimatedSubs
@@ -82,23 +81,23 @@ const TwoColumns: FC<TwoColumnsProps> = ({ slice, context }) => {
           alt={node.alt || ""}
           fill
           className="object-cover"
-          sizes={isOneColumn ? "(max-width: 1024px) 100vw, 80vw" : "(max-width: 1024px) 100vw, 45vw"}
+          sizes={isOneColumn ? "(max-width: 1024px) 100vw, 1550px" : "(max-width: 1024px) 100vw, 775px"}
         />
       </div>
     ),
   };
 
-  // One Column variation
   if (isOneColumn) {
     const hasContent = "content" in slice.primary && slice.primary.content && (slice.primary.content as unknown[]).length > 0;
 
     return (
       <section
+        id={`section-${index}`}
         data-slice-type={slice.slice_type}
         data-slice-variation={slice.variation}
-        className="w-full px-4 sm:px-6 md:px-8 lg:px-12 py-12"
+        className="w-full px-4 py-12"
       >
-        <div className="max-w-5xl mx-auto">
+        <div className="xl:max-w-[1550px] mx-auto">
           {hasContent && (
             <div className="w-full">
               <RichText
@@ -119,7 +118,6 @@ const TwoColumns: FC<TwoColumnsProps> = ({ slice, context }) => {
     );
   }
 
-  // Default two-column variation
   const hasLeftContent = slice.primary.left_content && slice.primary.left_content.length > 0;
   const hasRightContent = slice.primary.right_content && slice.primary.right_content.length > 0;
   const reverseOrder = slice.primary.reverse_order || false;
@@ -129,11 +127,12 @@ const TwoColumns: FC<TwoColumnsProps> = ({ slice, context }) => {
 
   return (
     <section
+      id={`section-${index}`}
       data-slice-type={slice.slice_type}
       data-slice-variation={slice.variation}
-      className="w-full px-4 sm:px-6 md:px-8 lg:px-12 py-12"
+      className="w-full px-4 py-12"
     >
-      <div className="max-w-5xl mx-auto">
+      <div className="xl:max-w-[1550px] mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
           {hasLeftContent && (
             <div className={`flex flex-col ${leftOffset}`}>

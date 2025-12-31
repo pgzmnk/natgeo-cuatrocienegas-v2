@@ -2,29 +2,21 @@ import { FC } from "react";
 import { Content } from "@prismicio/client";
 import { SliceComponentProps } from "@prismicio/react";
 
-/**
- * Props for `Iframe`.
- */
 export type IframeProps = SliceComponentProps<Content.IframeSlice>;
 
-/**
- * Component for "Iframe" Slices.
- */
-const Iframe: FC<IframeProps> = ({ slice }) => {
-  // Extract the URL from the link field
+const Iframe: FC<IframeProps> = ({ slice, index }) => {
   const iframeUrl = slice.primary.url?.text || "";
 
-  if (!iframeUrl) {
-    return null; // Don't render if no URL is provided
-  }
+  if (!iframeUrl) return null;
 
   return (
     <section
+      id={`section-${index}`}
       data-slice-type={slice.slice_type}
       data-slice-variation={slice.variation}
-      className="w-full px-4 sm:px-6 md:px-8 lg:px-12 py-12"
+      className="w-full px-4 py-12"
     >
-      <div className="max-w-5xl mx-auto">
+      <div className="xl:max-w-[1550px] mx-auto">
         <div className="relative w-full" style={{ height: "80vh" }}>
           <iframe
             src={iframeUrl}
