@@ -12,6 +12,13 @@
       "description": "Default",
       "imageUrl": "",
       "primary": {
+        "section_id": {
+          "type": "Text",
+          "config": {
+            "label": "Section ID",
+            "placeholder": "e.g. chapter-1, intro, conclusion"
+          }
+        },
         "left_column_content": {
           "type": "StructuredText",
           "config": {
@@ -94,6 +101,13 @@
       "description": "Content with image layout",
       "imageUrl": "",
       "primary": {
+        "section_id": {
+          "type": "Text",
+          "config": {
+            "label": "Section ID",
+            "placeholder": "e.g. chapter-1, intro, conclusion"
+          }
+        },
         "content": {
           "type": "StructuredText",
           "config": {

@@ -19,7 +19,8 @@ if (typeof window !== 'undefined') gsap.registerPlugin(ScrollTrigger);
 export type HorizontalScrollProps = SliceComponentProps<Content.HorizontalScrollSlice>;
 
 interface TimelineItem {
-  article_link?: LinkField;
+  article?: LinkField;
+  section_id?: string;
   year: string;
   year_subtitle: RichTextField;
   year_subtitle_font_family?: string;
@@ -298,12 +299,13 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
   }, { scope: containerRef, dependencies: [ready, count, isMobile] });
 
   const getArticleHref = (item: TimelineItem): string | null => {
-    if (!isFilled.link(item.article_link) || !item.article_link) return null;
-    if ('uid' in item.article_link && item.article_link.uid && 'lang' in item.article_link) {
-      const locale = (item.article_link.lang as string).split('-')[0] as SimpleLocale;
-      return `/${locale}/${getLocalizedSection('articles', locale)}/${item.article_link.uid}`;
+    if (!isFilled.link(item.article) || !item.article) return null;
+    const hash = item.section_id ? `#${item.section_id}` : '';
+    if ('uid' in item.article && item.article.uid && 'lang' in item.article) {
+      const locale = (item.article.lang as string).split('-')[0] as SimpleLocale;
+      return `/${locale}/${getLocalizedSection('articles', locale)}/${item.article.uid}${hash}`;
     }
-    if ('url' in item.article_link) return item.article_link.url as string;
+    if ('url' in item.article) return `${item.article.url as string}${hash}`;
     return null;
   };
 

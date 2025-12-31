@@ -13,6 +13,7 @@ const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, index, context }) 
   const mainColor = (context as { mainColor?: string })?.mainColor || '#1e1e1e';
   const textColor = slice.primary.text_color || mainColor;
   const isOneColumn = slice.variation === "oneColumn";
+  const sectionId = slice.primary.section_id || `section-${index}`;
 
   if (isOneColumn) {
     const hasContent = "content" in slice.primary && slice.primary.content && (slice.primary.content as unknown[]).length > 0;
@@ -54,7 +55,7 @@ const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, index, context }) 
     );
 
     return (
-      <section id={`section-${index}`} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="w-full px-4 py-12">
+      <section id={sectionId} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="w-full px-4 py-12">
         <div className="xl:max-w-[1550px] mx-auto">
           {hasImage ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 lg:gap-12 items-end">
@@ -88,7 +89,7 @@ const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, index, context }) 
   const rightAlignment = (slice.primary.right_column_text_alignment || 'left') as TextAlignment;
 
   return (
-    <section id={`section-${index}`} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="w-full px-4 py-12">
+    <section id={sectionId} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="w-full px-4 py-12">
       <div className="xl:max-w-[1550px] mx-auto">
         <div className={hasBothColumns ? "grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 lg:gap-12" : "w-full"}>
           {hasLeftContent && (

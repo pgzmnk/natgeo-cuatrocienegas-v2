@@ -6,12 +6,13 @@ export type IframeProps = SliceComponentProps<Content.IframeSlice>;
 
 const Iframe: FC<IframeProps> = ({ slice, index }) => {
   const iframeUrl = slice.primary.url?.text || "";
+  const sectionId = slice.primary.section_id || `section-${index}`;
 
   if (!iframeUrl) return null;
 
   return (
     <section
-      id={`section-${index}`}
+      id={sectionId}
       data-slice-type={slice.slice_type}
       data-slice-variation={slice.variation}
       className="w-full px-4 py-12"

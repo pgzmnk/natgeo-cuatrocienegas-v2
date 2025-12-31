@@ -12,6 +12,7 @@ const ArticleHeaderBlock: FC<ArticleHeaderBlockProps> = ({ slice, index, context
   const mainColor = (context as { mainColor?: string })?.mainColor || "#1e1e1e";
   const textColor = slice.primary.text_color || mainColor;
   const textAlignment = (slice.primary.text_alignment || "left") as TextAlignment;
+  const sectionId = slice.primary.section_id || `section-${index}`;
 
   const hasContent = slice.primary.content && (slice.primary.content as unknown[]).length > 0;
 
@@ -19,7 +20,7 @@ const ArticleHeaderBlock: FC<ArticleHeaderBlockProps> = ({ slice, index, context
 
   return (
     <section
-      id={`section-${index}`}
+      id={sectionId}
       data-slice-type={slice.slice_type}
       data-slice-variation={slice.variation}
       className="w-full py-12 px-4"

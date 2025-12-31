@@ -822,6 +822,16 @@ export type AllDocumentTypes =
  */
 export interface ArticleGridBlockSliceDefaultPrimary {
   /**
+   * Section ID field in *ArticleGridBlock → Default → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: e.g. chapter-1, intro, conclusion
+   * - **API ID Path**: article_grid_block.default.primary.section_id
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  section_id: prismic.KeyTextField;
+
+  /**
    * Left Column Content field in *ArticleGridBlock → Default → Primary*
    *
    * - **Field Type**: Rich Text
@@ -897,6 +907,16 @@ export type ArticleGridBlockSliceDefault = prismic.SharedSliceVariation<
  * Primary content in *ArticleGridBlock → One Column → Primary*
  */
 export interface ArticleGridBlockSliceOneColumnPrimary {
+  /**
+   * Section ID field in *ArticleGridBlock → One Column → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: e.g. chapter-1, intro, conclusion
+   * - **API ID Path**: article_grid_block.oneColumn.primary.section_id
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  section_id: prismic.KeyTextField;
+
   /**
    * Content field in *ArticleGridBlock → One Column → Primary*
    *
@@ -997,6 +1017,16 @@ export type ArticleGridBlockSlice = prismic.SharedSlice<
  * Primary content in *ArticleHeaderBlock → Default → Primary*
  */
 export interface ArticleHeaderBlockSliceDefaultPrimary {
+  /**
+   * Section ID field in *ArticleHeaderBlock → Default → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: e.g. chapter-1, intro, conclusion
+   * - **API ID Path**: article_header_block.default.primary.section_id
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  section_id: prismic.KeyTextField;
+
   /**
    * Content field in *ArticleHeaderBlock → Default → Primary*
    *
@@ -1556,20 +1586,24 @@ export type GalleryCarouselSlice = prismic.SharedSlice<
  */
 export interface HorizontalScrollSliceDefaultPrimaryTimelineItem {
   /**
-   * Article Link field in *HorizontalScroll → Default → Primary → Timeline*
+   * Article field in *HorizontalScroll → Default → Primary → Timeline*
    *
-   * - **Field Type**: Link
-   * - **Placeholder**: *None*
-   * - **API ID Path**: horizontal_scroll.default.primary.timeline[].article_link
-   * - **Documentation**: https://prismic.io/docs/fields/link
+   * - **Field Type**: Content Relationship
+   * - **Placeholder**: Select an article
+   * - **API ID Path**: horizontal_scroll.default.primary.timeline[].article
+   * - **Documentation**: https://prismic.io/docs/fields/content-relationship
    */
-  article_link: prismic.LinkField<
-    string,
-    string,
-    unknown,
-    prismic.FieldState,
-    never
-  >;
+  article: prismic.ContentRelationshipField<"article_post">;
+
+  /**
+   * Section ID field in *HorizontalScroll → Default → Primary → Timeline*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: e.g. intro, chapter-1
+   * - **API ID Path**: horizontal_scroll.default.primary.timeline[].section_id
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  section_id: prismic.KeyTextField;
 
   /**
    * Year field in *HorizontalScroll → Default → Primary → Timeline*
@@ -1758,6 +1792,16 @@ export type HorizontalScrollSlice = prismic.SharedSlice<
  * Primary content in *Iframe → Default → Primary*
  */
 export interface IframeSliceDefaultPrimary {
+  /**
+   * Section ID field in *Iframe → Default → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: e.g. map, video, timeline
+   * - **API ID Path**: iframe.default.primary.section_id
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  section_id: prismic.KeyTextField;
+
   /**
    * url field in *Iframe → Default → Primary*
    *
@@ -2168,6 +2212,16 @@ export type SequenceSlice = prismic.SharedSlice<
  */
 export interface TwoColumnsSliceDefaultPrimary {
   /**
+   * Section ID field in *TwoColumns → Default → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: e.g. chapter-1, intro, conclusion
+   * - **API ID Path**: two_columns.default.primary.section_id
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  section_id: prismic.KeyTextField;
+
+  /**
    * Left Content field in *TwoColumns → Default → Primary*
    *
    * - **Field Type**: Rich Text
@@ -2226,6 +2280,16 @@ export type TwoColumnsSliceDefault = prismic.SharedSliceVariation<
  * Primary content in *TwoColumns → One Column → Primary*
  */
 export interface TwoColumnsSliceOneColumnPrimary {
+  /**
+   * Section ID field in *TwoColumns → One Column → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: e.g. chapter-1, intro, conclusion
+   * - **API ID Path**: two_columns.oneColumn.primary.section_id
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  section_id: prismic.KeyTextField;
+
   /**
    * Content field in *TwoColumns → One Column → Primary*
    *

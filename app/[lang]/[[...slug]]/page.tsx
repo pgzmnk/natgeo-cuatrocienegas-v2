@@ -9,6 +9,7 @@ import { getDocumentType, PrismicDocumentType, createLocalizedUrl, getLocalizedS
 import type { ArticlePostDocumentData, HomePageDocumentData, PageDocumentData, ArticlePostDocument } from '@/prismicio-types';
 import ArticleHero from "@/components/ArticleHero";
 import ArticleNavigation, { type ArticleNavigationItem } from "@/components/ArticleNavigation";
+import ScrollToHash from "@/components/ScrollToHash";
 
 import MapPage from "@/app/[lang]/map/page";
 
@@ -161,6 +162,7 @@ export default async function Page({ params: paramsPromise }: PageProps) {
                     '--article-text-color': mainColor,
                 } as React.CSSProperties}
             >
+                <ScrollToHash />
                 <ArticleHero data={articleData} locale={lang as SimpleLocale} />
                 <article className="relative">
                     <SliceZone

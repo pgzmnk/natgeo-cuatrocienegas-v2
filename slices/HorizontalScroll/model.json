@@ -18,15 +18,22 @@
             "label": "Timeline",
             "repeat": true,
             "fields": {
-              "article_link": {
+              "article": {
                 "type": "Link",
                 "config": {
-                  "label": "Article Link",
-                  "placeholder": "",
-                  "select": null,
-                  "allowTargetBlank": true,
-                  "allowText": true,
-                  "repeat": false
+                  "label": "Article",
+                  "placeholder": "Select an article",
+                  "select": "document",
+                  "customtypes": [
+                    "article_post"
+                  ]
+                }
+              },
+              "section_id": {
+                "type": "Text",
+                "config": {
+                  "label": "Section ID",
+                  "placeholder": "e.g. intro, chapter-1"
                 }
               },
               "year": {

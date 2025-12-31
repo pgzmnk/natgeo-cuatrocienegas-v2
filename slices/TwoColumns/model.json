@@ -12,6 +12,13 @@
       "description": "Staggered two-column layout",
       "imageUrl": "",
       "primary": {
+        "section_id": {
+          "type": "Text",
+          "config": {
+            "label": "Section ID",
+            "placeholder": "e.g. chapter-1, intro, conclusion"
+          }
+        },
         "left_content": {
           "type": "StructuredText",
           "config": {
@@ -77,6 +84,13 @@
       "description": "Single column layout",
       "imageUrl": "",
       "primary": {
+        "section_id": {
+          "type": "Text",
+          "config": {
+            "label": "Section ID",
+            "placeholder": "e.g. chapter-1, intro, conclusion"
+          }
+        },
         "content": {
           "type": "StructuredText",
           "config": {

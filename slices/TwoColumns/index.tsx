@@ -32,6 +32,7 @@ const TwoColumns: FC<TwoColumnsProps> = ({ slice, index, context }) => {
   const mainColor = (context as { mainColor?: string })?.mainColor || "#1e1e1e";
   const textColor = slice.primary.text_color || mainColor;
   const isOneColumn = slice.variation === "oneColumn";
+  const sectionId = slice.primary.section_id || `section-${index}`;
 
   const captionComponents: JSXMapSerializer = {
     heading2: ({ children }: { children: ReactNode }) => (
@@ -92,7 +93,7 @@ const TwoColumns: FC<TwoColumnsProps> = ({ slice, index, context }) => {
 
     return (
       <section
-        id={`section-${index}`}
+        id={sectionId}
         data-slice-type={slice.slice_type}
         data-slice-variation={slice.variation}
         className="w-full px-4 py-12"
@@ -127,7 +128,7 @@ const TwoColumns: FC<TwoColumnsProps> = ({ slice, index, context }) => {
 
   return (
     <section
-      id={`section-${index}`}
+      id={sectionId}
       data-slice-type={slice.slice_type}
       data-slice-variation={slice.variation}
       className="w-full px-4 py-12"
