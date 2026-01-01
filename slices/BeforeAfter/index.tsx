@@ -30,6 +30,7 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
   const containerRef = useRef<HTMLElement>(null);
   const imageContainerRef = useRef<HTMLDivElement>(null);
   const afterImageRef = useRef<HTMLDivElement>(null);
+  const dividerRef = useRef<HTMLDivElement>(null);
   const beforeIndicatorRef = useRef<HTMLDivElement>(null);
   const afterIndicatorRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -47,6 +48,7 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
     const container = containerRef.current;
     const imageContainer = imageContainerRef.current;
     const afterImage = afterImageRef.current;
+    const divider = dividerRef.current;
     const beforeIndicator = beforeIndicatorRef.current;
     const afterIndicator = afterIndicatorRef.current;
     const overlay = overlayRef.current;
@@ -69,6 +71,7 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
     gsap.set(overlay, { opacity: 0 });
     gsap.set(imageContainer, { opacity: 1 });
     gsap.set(afterImage, { clipPath: "inset(0 0 0 0)" });
+    if (divider) gsap.set(divider, { left: "0%", opacity: 1 });
     gsap.set(beforeIndicator, { opacity: 1 });
     gsap.set(afterIndicator, { opacity: 0 });
 
@@ -103,6 +106,14 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
         { opacity: 1, duration: 0.15, ease: "power2.out" },
         0.5
       );
+
+    if (divider) {
+      timelineRef.current.fromTo(divider,
+        { left: "0%" },
+        { left: "100%", duration: 0.6, ease: "power2.inOut" },
+        0.1
+      );
+    }
 
     setTimeout(() => {
       if (scrollTriggerRef.current) {
@@ -154,6 +165,12 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
           <div ref={afterImageRef} className="absolute inset-0">
             <PrismicNextImage field={slice.primary.before_image} alt={String(slice.primary.before_image.alt || "Before image") as ''} className="w-full h-full object-cover" priority width={1920} height={1080} />
           </div>
+
+          <div
+            ref={dividerRef}
+            className="absolute top-0 bottom-0 w-[2px] bg-white z-30 pointer-events-none shadow-[0_0_8px_rgba(0,0,0,0.5)]"
+            style={{ left: '0%', transform: 'translateX(-50%)' }}
+          />
 
           <div ref={beforeIndicatorRef} className="absolute bottom-8 left-8 md:bottom-12 md:left-12 z-20 text-white drop-shadow-2xl space-y-2">
             {isFilled.richText((beforeSubtitle ?? ([] as RichTextField))) && (
