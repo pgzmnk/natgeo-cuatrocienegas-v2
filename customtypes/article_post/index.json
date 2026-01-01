@@ -126,6 +126,9 @@
         "fieldset": "Slice Zone",
         "config": {
           "choices": {
+            "media_overlay": {
+              "type": "SharedSlice"
+            },
             "two_columns": {
               "type": "SharedSlice"
             },

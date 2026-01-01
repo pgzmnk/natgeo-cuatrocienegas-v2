@@ -70,6 +70,7 @@ type ContentRelationshipFieldWithData<
 }[Exclude<TCustomType[number], string>["id"]];
 
 type ArticlePostDocumentDataSlicesSlice =
+  | MediaOverlaySlice
   | TwoColumnsSlice
   | IframeSlice
   | GalleryCarouselSlice
@@ -1841,6 +1842,106 @@ type IframeSliceVariation = IframeSliceDefault;
 export type IframeSlice = prismic.SharedSlice<"iframe", IframeSliceVariation>;
 
 /**
+ * Primary content in *MediaOverlay → Default → Primary*
+ */
+export interface MediaOverlaySliceDefaultPrimary {
+  /**
+   * Section ID field in *MediaOverlay → Default → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: e.g. chapter-1, intro, conclusion
+   * - **API ID Path**: media_overlay.default.primary.section_id
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  section_id: prismic.KeyTextField;
+
+  /**
+   * Media (Image or Video) field in *MediaOverlay → Default → Primary*
+   *
+   * - **Field Type**: Link to Media
+   * - **Placeholder**: Select an image or video file
+   * - **API ID Path**: media_overlay.default.primary.media
+   * - **Documentation**: https://prismic.io/docs/fields/link-to-media
+   */
+  media: prismic.LinkToMediaField<prismic.FieldState, "Image" | "Video">;
+
+  /**
+   * Content field in *MediaOverlay → Default → Primary*
+   *
+   * - **Field Type**: Rich Text
+   * - **Placeholder**: Add text content to overlay on the media
+   * - **API ID Path**: media_overlay.default.primary.content
+   * - **Documentation**: https://prismic.io/docs/fields/rich-text
+   */
+  content: prismic.RichTextField;
+
+  /**
+   * Text Position field in *MediaOverlay → Default → Primary*
+   *
+   * - **Field Type**: Select
+   * - **Placeholder**: Select text position
+   * - **Default Value**: bottom-left
+   * - **API ID Path**: media_overlay.default.primary.text_position
+   * - **Documentation**: https://prismic.io/docs/fields/select
+   */
+  text_position: prismic.SelectField<"bottom-left" | "center", "filled">;
+
+  /**
+   * Text Color field in *MediaOverlay → Default → Primary*
+   *
+   * - **Field Type**: Color
+   * - **Placeholder**: e.g. #ffffff
+   * - **API ID Path**: media_overlay.default.primary.text_color
+   * - **Documentation**: https://prismic.io/docs/fields/color
+   */
+  text_color: prismic.ColorField;
+
+  /**
+   * Overlay Opacity field in *MediaOverlay → Default → Primary*
+   *
+   * - **Field Type**: Select
+   * - **Placeholder**: Select overlay darkness
+   * - **Default Value**: medium
+   * - **API ID Path**: media_overlay.default.primary.overlay_opacity
+   * - **Documentation**: https://prismic.io/docs/fields/select
+   */
+  overlay_opacity: prismic.SelectField<
+    "none" | "light" | "medium" | "dark",
+    "filled"
+  >;
+}
+
+/**
+ * Default variation for MediaOverlay Slice
+ *
+ * - **API ID**: `default`
+ * - **Description**: Full-width media with overlayed text content
+ * - **Documentation**: https://prismic.io/docs/slices
+ */
+export type MediaOverlaySliceDefault = prismic.SharedSliceVariation<
+  "default",
+  Simplify<MediaOverlaySliceDefaultPrimary>,
+  never
+>;
+
+/**
+ * Slice variation for *MediaOverlay*
+ */
+type MediaOverlaySliceVariation = MediaOverlaySliceDefault;
+
+/**
+ * MediaOverlay Shared Slice
+ *
+ * - **API ID**: `media_overlay`
+ * - **Description**: Full-width media with text overlay positioned bottom-left or center
+ * - **Documentation**: https://prismic.io/docs/slices
+ */
+export type MediaOverlaySlice = prismic.SharedSlice<
+  "media_overlay",
+  MediaOverlaySliceVariation
+>;
+
+/**
  * Primary content in *MediaScale → Media (Image/Video) → Primary*
  */
 export interface MediaScaleSliceDefaultPrimary {
@@ -2425,6 +2526,10 @@ declare module "@prismicio/client" {
       IframeSliceDefaultPrimary,
       IframeSliceVariation,
       IframeSliceDefault,
+      MediaOverlaySlice,
+      MediaOverlaySliceDefaultPrimary,
+      MediaOverlaySliceVariation,
+      MediaOverlaySliceDefault,
       MediaScaleSlice,
       MediaScaleSliceDefaultPrimary,
       MediaScaleSliceEmbedPrimary,
