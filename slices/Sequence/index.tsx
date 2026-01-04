@@ -134,6 +134,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       document.documentElement.style.overflow = '';
       const lenis = (window as { lenis?: { stop: () => void; start: () => void } }).lenis;
       lenis?.start();
+      window.dispatchEvent(new CustomEvent('loader:complete'));
       return;
     }
     const prevent = (e: Event) => { e.preventDefault(); e.stopPropagation(); };
