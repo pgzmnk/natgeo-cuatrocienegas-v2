@@ -3,192 +3,95 @@
 import { FC, useRef, useEffect, useState, useCallback } from "react";
 import { gsap } from "gsap";
 
-interface ScrollProgressBarProps {
+const WEIGHT = 0.03;
+
+const ScrollProgressBar: FC<{
   color?: string;
   backgroundColor?: string;
   height?: number;
   width?: number;
   left?: number;
-}
+}> = ({ color = "#fff", backgroundColor = "rgba(255,255,255,0.2)", height = 150, width = 2, left = 50 }) => {
+  const barRef = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+  const sections = useRef(new Map<string, { start: number; end: number; items: number }>());
+  const active = useRef<{ id: string; idx: number; items: number } | null>(null);
 
-interface ProgressEvent {
-  id: string;
-  currentIndex: number;
-  totalItems: number;
-  sectionStart: number;
-  sectionEnd: number;
-  isActive: boolean;
-}
-
-interface SectionInfo {
-  sectionStart: number;
-  sectionEnd: number;
-  totalItems: number;
-}
-
-const MIN_PROGRESS_PER_ITEM = 0.03;
-
-const ScrollProgressBar: FC<ScrollProgressBarProps> = ({
-  color = "#ffffff",
-  backgroundColor = "rgba(255, 255, 255, 0.2)",
-  height = 150,
-  width = 2,
-  left = 50,
-}) => {
-  const progressRef = useRef<HTMLDivElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [isVisible, setIsVisible] = useState(false);
-  const [loaderComplete, setLoaderComplete] = useState(false);
-  const pinnedDataRef = useRef<ProgressEvent | null>(null);
-  const sectionsRef = useRef<Map<string, SectionInfo>>(new Map());
-  const rafRef = useRef<number | null>(null);
-
-  const getScrollProgress = useCallback(() => {
+  const getProgress = useCallback(() => {
     const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-    const currentScroll = window.scrollY;
-    return maxScroll > 0 ? currentScroll / maxScroll : 0;
-  }, []);
+    const scroll = maxScroll > 0 ? window.scrollY / maxScroll : 0;
+    const list = [...sections.current.entries()].sort((a, b) => a[1].start - b[1].start);
 
-  const calculateVirtualProgress = useCallback(() => {
-    const scrollProgress = getScrollProgress();
-    const pinnedData = pinnedDataRef.current;
-    const sections = Array.from(sectionsRef.current.values())
-      .sort((a, b) => a.sectionStart - b.sectionStart);
+    if (!list.length) return scroll;
 
-    if (sections.length === 0) return scrollProgress;
+    let total = 0, pos = 0, last = 0, found = false;
 
-    let virtualTotal = 0;
-    let virtualPosition = 0;
-    let lastEnd = 0;
-    let foundCurrent = false;
+    for (const [id, s] of list) {
+      const gap = Math.max(0, s.start - last);
+      const range = Math.max(s.end - s.start, s.items * WEIGHT);
+      total += gap + range;
 
-    for (const section of sections) {
-      const actualRange = section.sectionEnd - section.sectionStart;
-      const weightedRange = Math.max(actualRange, section.totalItems * MIN_PROGRESS_PER_ITEM);
-      const gapBefore = Math.max(0, section.sectionStart - lastEnd);
-
-      virtualTotal += gapBefore + weightedRange;
-
-      if (!foundCurrent) {
-        if (pinnedData?.isActive) {
-          virtualPosition += gapBefore;
-          const internalProgress = section.totalItems > 1 ? pinnedData.currentIndex / (section.totalItems - 1) : 0;
-          virtualPosition += internalProgress * weightedRange;
-          foundCurrent = true;
-        } else if (scrollProgress < section.sectionStart) {
-          virtualPosition += scrollProgress - lastEnd;
-          foundCurrent = true;
-        } else if (scrollProgress >= section.sectionEnd) {
-          virtualPosition += gapBefore + weightedRange;
+      if (!found) {
+        if (active.current?.id === id) {
+          pos += gap + (active.current.items > 1 ? active.current.idx / (active.current.items - 1) : 0) * range;
+          found = true;
+        } else if (scroll < s.start) {
+          pos += scroll - last;
+          found = true;
+        } else if (scroll >= s.end) {
+          pos += gap + range;
         } else {
-          virtualPosition += gapBefore;
-          const progressInSection = actualRange > 0 ? (scrollProgress - section.sectionStart) / actualRange : 0;
-          virtualPosition += progressInSection * weightedRange;
-          foundCurrent = true;
+          pos += gap + ((scroll - s.start) / Math.max(0.001, s.end - s.start)) * range;
+          found = true;
         }
       }
-
-      lastEnd = section.sectionEnd;
+      last = s.end;
     }
 
-    virtualTotal += Math.max(0, 1 - lastEnd);
+    total += Math.max(0, 1 - last);
+    if (!found) pos += scroll - last;
 
-    if (!foundCurrent && scrollProgress > lastEnd) {
-      virtualPosition += scrollProgress - lastEnd;
-    }
+    return total > 0 ? pos / total : scroll;
+  }, []);
 
-    return virtualTotal > 0 ? virtualPosition / virtualTotal : scrollProgress;
-  }, [getScrollProgress]);
-
-  const updateProgress = useCallback(() => {
-    if (!progressRef.current) return;
-
-    const progress = calculateVirtualProgress();
-
-    gsap.to(progressRef.current, {
-      scaleY: Math.min(Math.max(progress, 0), 1),
-      duration: 0.25,
-      ease: "power2.out",
-      overwrite: true,
-    });
-  }, [calculateVirtualProgress]);
+  const update = useCallback(() => {
+    if (!barRef.current) return;
+    gsap.to(barRef.current, { scaleY: Math.min(Math.max(getProgress(), 0), 1), duration: 0.2, ease: "power2.out", overwrite: true });
+  }, [getProgress]);
 
   useEffect(() => {
-    if (!progressRef.current || !containerRef.current) return;
+    if (!barRef.current) return;
+    gsap.set(barRef.current, { scaleY: 0, transformOrigin: "top" });
 
-    gsap.set(progressRef.current, { scaleY: 0, transformOrigin: "top center" });
-
-    const handleLoaderComplete = () => setLoaderComplete(true);
-    window.addEventListener('loader:complete', handleLoaderComplete);
-
-    const showTimeout = setTimeout(() => setIsVisible(true), 100);
-    const initTimeout = setTimeout(updateProgress, 300);
-
-    const handlePinnedProgress = (e: CustomEvent<ProgressEvent>) => {
-      const data = e.detail;
-      sectionsRef.current.set(data.id, {
-        sectionStart: data.sectionStart,
-        sectionEnd: data.sectionEnd,
-        totalItems: data.totalItems,
-      });
-      pinnedDataRef.current = data;
-      updateProgress();
+    const onLoader = () => setReady(true);
+    const onProgress = (e: CustomEvent) => {
+      const d = e.detail;
+      sections.current.set(d.id, { start: d.sectionStart, end: d.sectionEnd, items: d.totalItems });
+      active.current = d.isActive ? { id: d.id, idx: d.currentIndex, items: d.totalItems } : null;
+      update();
     };
+    const onLeave = () => { active.current = null; setTimeout(update, 50); };
+    const onScroll = () => { if (!active.current) requestAnimationFrame(update); };
 
-    const handlePinnedLeave = () => {
-      pinnedDataRef.current = null;
-      setTimeout(updateProgress, 50);
-    };
-
-    window.addEventListener('pinnedscroll:progress', handlePinnedProgress as EventListener);
-    window.addEventListener('pinnedscroll:leave', handlePinnedLeave as EventListener);
-
-    const onScroll = () => {
-      if (pinnedDataRef.current?.isActive) return;
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      rafRef.current = requestAnimationFrame(updateProgress);
-    };
-
+    window.addEventListener("loader:complete", onLoader);
+    window.addEventListener("pinnedscroll:progress", onProgress as EventListener);
+    window.addEventListener("pinnedscroll:leave", onLeave);
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", updateProgress);
 
     return () => {
-      clearTimeout(showTimeout);
-      clearTimeout(initTimeout);
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      window.removeEventListener('loader:complete', handleLoaderComplete);
-      window.removeEventListener('pinnedscroll:progress', handlePinnedProgress as EventListener);
-      window.removeEventListener('pinnedscroll:leave', handlePinnedLeave as EventListener);
+      window.removeEventListener("loader:complete", onLoader);
+      window.removeEventListener("pinnedscroll:progress", onProgress as EventListener);
+      window.removeEventListener("pinnedscroll:leave", onLeave);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", updateProgress);
     };
-  }, [updateProgress]);
+  }, [update]);
 
   return (
     <div
-      ref={containerRef}
       className="fixed z-[100] pointer-events-none transition-opacity duration-300"
-      style={{
-        left: `${left}px`,
-        top: "50%",
-        transform: "translateY(-50%)",
-        width: `${width}px`,
-        height: `${height}px`,
-        backgroundColor,
-        borderRadius: `${width}px`,
-        opacity: isVisible && loaderComplete ? 1 : 0,
-      }}
+      style={{ left, top: "50%", transform: "translateY(-50%)", width, height, backgroundColor, borderRadius: width, opacity: ready ? 1 : 0 }}
     >
-      <div
-        ref={progressRef}
-        className="absolute top-0 left-0 w-full origin-top"
-        style={{
-          height: `${height}px`,
-          backgroundColor: color,
-          borderRadius: `${width}px`,
-          transform: "scaleY(0)",
-        }}
-      />
+      <div ref={barRef} className="absolute inset-0 origin-top" style={{ backgroundColor: color, borderRadius: width }} />
     </div>
   );
 };
