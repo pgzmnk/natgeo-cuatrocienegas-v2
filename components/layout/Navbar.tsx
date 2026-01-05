@@ -56,6 +56,16 @@ const Navbar: React.FC<NavbarProps> = ({ settings }) => {
         lastScrollY.current = latest;
     });
 
+    // Listen for pinned section wheel events (where scrollY doesn't change)
+    React.useEffect(() => {
+        const onPinnedWheel = (e: Event) => {
+            const { up } = (e as CustomEvent).detail;
+            setIsVisible(up);
+        };
+        window.addEventListener('pinned:wheel', onPinnedWheel);
+        return () => window.removeEventListener('pinned:wheel', onPinnedWheel);
+    }, []);
+
     return (
         <motion.header className="fixed top-2 md:top-4 left-4 w-full py-3 md:py-6 pl-3 lg:pl-6 pr-6 lg:pr-12 z-[9999]" style={{ mixBlendMode: 'difference' }} initial={{ y: -100, opacity: 0 }} animate={{ y: 0, opacity: isVisible ? 1 : 0 }} transition={{ duration: 0.6, ease: "easeOut" }}>
             <nav className="flex items-center justify-between w-full gap-4">
@@ -107,8 +117,6 @@ const Navbar: React.FC<NavbarProps> = ({ settings }) => {
                             </PressableButton>
                         </div>
                     )}
-
-
                 </div>
             </nav>
         </motion.header>

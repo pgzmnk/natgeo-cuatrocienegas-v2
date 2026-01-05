@@ -161,6 +161,9 @@ export const usePinnedScroll = ({
 
       if (!isMe()) return;
 
+      // Signal navbar visibility based on scroll direction
+      window.dispatchEvent(new CustomEvent('pinned:wheel', { detail: { up: dir < 0 } }));
+
       e.preventDefault();
       e.stopImmediatePropagation();
 
@@ -251,6 +254,7 @@ export const usePinnedScroll = ({
       }
 
       touch.current.cooldown = now + NAV_COOLDOWN;
+      window.dispatchEvent(new CustomEvent('pinned:wheel', { detail: { up: dir < 0 } }));
       cbs.current.onNavigate(idx.current + dir, dir as 1 | -1);
     };
 
