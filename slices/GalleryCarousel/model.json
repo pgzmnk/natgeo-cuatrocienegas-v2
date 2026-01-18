@@ -25,27 +25,6 @@
                   "constraint": {},
                   "thumbnails": []
                 }
-              },
-              "taken_by": {
-                "type": "Text",
-                "config": {
-                  "label": "Taken By",
-                  "placeholder": "e.g. Maria Rodriguez"
-                }
-              },
-              "location": {
-                "type": "Text",
-                "config": {
-                  "label": "Location",
-                  "placeholder": "e.g. Cuatrocienegas, Coahuila"
-                }
-              },
-              "year": {
-                "type": "Date",
-                "config": {
-                  "label": "Year",
-                  "placeholder": "e.g. 2024"
-                }
               }
             }
           }

@@ -11,6 +11,7 @@ import {
   FONT_WEIGHTS,
   TEXT_ALIGNMENTS,
   TYPOGRAPHY_SIZES,
+  TYPOGRAPHY_SIZES_DISPLAY,
   TYPOGRAPHY_PRESETS,
   type FontFamily,
   type FontWeight,
@@ -36,6 +37,16 @@ export const extractTextFromChildren = (children: ReactNode): string => {
   return '';
 };
 
+// Check if children contains inline React elements (bold, italic, links, etc.)
+const hasInlineElements = (children: ReactNode): boolean => {
+  if (Array.isArray(children)) {
+    return children.some(child =>
+      child && typeof child === 'object' && 'type' in child
+    );
+  }
+  return children !== null && typeof children === 'object' && 'type' in (children as object);
+};
+
 export interface RichTextConfig {
   textColor?: string;
   direction?: 'left' | 'right';
@@ -46,6 +57,7 @@ export interface RichTextConfig {
   bodyFont?: FontFamily | string;
   preset?: TypographyPreset;
   responsive?: boolean;
+  sizeMode?: 'article' | 'display';
 }
 
 export interface RichTextProps {
@@ -62,7 +74,8 @@ const defaultConfig: RichTextConfig = {
   maxWidth: '65ch',
   headingFont: 'switzer',
   bodyFont: 'inter',
-  responsive: true
+  responsive: true,
+  sizeMode: 'article'
 };
 
 const resolveFontClass = (font: string | undefined, fallback: FontFamily): string => {
@@ -100,23 +113,30 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
     animated,
     maxWidth,
     headingFont,
-    bodyFont
+    bodyFont,
+    sizeMode
   } = mergedConfig;
 
   const headingFontClass = resolveFontClass(headingFont, 'switzer');
   const bodyFontClass = resolveFontClass(bodyFont, 'inter');
   const textAlignClass = resolveAlignClass(textAlign);
+  const sizes = sizeMode === 'display' ? TYPOGRAPHY_SIZES_DISPLAY : TYPOGRAPHY_SIZES;
 
   const createHeading = (
     tag: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6',
-    sizeKey: keyof typeof TYPOGRAPHY_SIZES
+    sizeKey: keyof typeof TYPOGRAPHY_SIZES | keyof typeof TYPOGRAPHY_SIZES_DISPLAY
   ) => {
     const Component = ({ children }: { children: ReactNode }) => {
-      const className = `${headingFontClass} font-medium ${textAlignClass} leading-tight`;
-      const style = { fontSize: TYPOGRAPHY_SIZES[sizeKey], lineHeight: '1.1', color: textColor, maxWidth };
+      // For center alignment: center block and remove inner max-width (container already has max-width)
+      const isCentered = textAlign === 'center';
+      const centerClass = isCentered ? 'mx-auto' : '';
+      const effectiveMaxWidth = isCentered ? undefined : maxWidth;
+      const className = `${headingFontClass} font-medium ${textAlignClass} ${centerClass} leading-tight`;
+      const style = { fontSize: sizes[sizeKey], lineHeight: '1.1', color: textColor, maxWidth: effectiveMaxWidth };
+      const Tag = tag;
 
-      if (!animated) {
-        const Tag = tag;
+      // If not animated or has inline elements (bold, italic, etc.), render directly to preserve formatting
+      if (!animated || hasInlineElements(children)) {
         return <Tag className={className} style={style}>{children}</Tag>;
       }
 
@@ -137,10 +157,15 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
     heading6: createHeading('h6', 'h6'),
 
     paragraph: ({ children }) => {
-      const className = `${bodyFontClass} mb-3 sm:mb-5 ${textAlignClass} leading-relaxed`;
-      const style = { fontSize: TYPOGRAPHY_SIZES.body, lineHeight: '1.6', color: textColor };
+      // For center alignment: center block and remove inner max-width (container already has max-width)
+      const isCentered = textAlign === 'center';
+      const centerClass = isCentered ? 'mx-auto' : '';
+      const effectiveMaxWidth = isCentered ? undefined : maxWidth;
+      const className = `${bodyFontClass} mb-3 sm:mb-5 ${textAlignClass} ${centerClass} leading-relaxed`;
+      const style = { fontSize: sizes.body, lineHeight: '1.6', color: textColor, maxWidth: effectiveMaxWidth };
 
-      if (!animated) {
+      // If not animated or has inline elements (bold, italic, etc.), render directly to preserve formatting
+      if (!animated || hasInlineElements(children)) {
         return <p className={className} style={style}>{children}</p>;
       }
 
@@ -158,9 +183,10 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
 
     listItem: ({ children }) => {
       const className = `${bodyFontClass} mb-2 leading-relaxed`;
-      const style = { fontSize: TYPOGRAPHY_SIZES.body, color: textColor };
+      const style = { fontSize: sizes.body, color: textColor };
 
-      if (!animated) {
+      // If not animated or has inline elements, render directly to preserve formatting
+      if (!animated || hasInlineElements(children)) {
         return <li className={className} style={style}>{children}</li>;
       }
 
@@ -178,9 +204,10 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
 
     oListItem: ({ children }) => {
       const className = `${bodyFontClass} mb-2 leading-relaxed`;
-      const style = { fontSize: TYPOGRAPHY_SIZES.body, color: textColor };
+      const style = { fontSize: sizes.body, color: textColor };
 
-      if (!animated) {
+      // If not animated or has inline elements, render directly to preserve formatting
+      if (!animated || hasInlineElements(children)) {
         return <li className={className} style={style}>{children}</li>;
       }
 
@@ -255,10 +282,10 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
 
       if (label === "quote") {
         return (
-          <blockquote className={`my-6 sm:my-8 max-w-3xl ${headingFontClass} font-bold leading-tight ${textAlignClass}`} style={{ fontSize: 'clamp(1.5rem, 3vw + 0.5rem, 3rem)', color: textColor }}>
-            <span className="font-extrabold" style={{ fontSize: 'clamp(2rem, 4vw + 0.5rem, 3.5rem)' }}>&quot;</span>
+          <blockquote className="inline" style={{ color: textColor }}>
+            <span className="font-bold">&ldquo;</span>
             {children}
-            <span className="font-extrabold" style={{ fontSize: 'clamp(2rem, 4vw + 0.5rem, 3.5rem)' }}>&quot;</span>
+            <span className="font-bold">&rdquo;</span>
           </blockquote>
         );
       }
@@ -271,6 +298,12 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
         const alignment = label.replace('align-', '');
         const alignClass = TEXT_ALIGNMENTS[alignment as TextAlignment] || '';
         return <span className={`block ${alignClass}`}>{children}</span>;
+      }
+
+      // Handle font-only labels (e.g., "poppins", "switzer", "inter")
+      if (label && FONT_FAMILIES[label as FontFamily]) {
+        const fontClass = FONT_FAMILIES[label as FontFamily];
+        return <span className={fontClass} style={{ color: textColor }}>{children}</span>;
       }
 
       if (label?.includes('-')) {

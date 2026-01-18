@@ -1,0 +1,58 @@
+[
+	{
+		"__TYPE__": "SharedSliceContent",
+		"variation": "default",
+		"primary": {
+			"section_id": {
+				"__TYPE__": "FieldContent",
+				"value": "limited",
+				"type": "Text"
+			},
+			"media": {
+				"__TYPE__": "LinkContent",
+				"key": "f8bb4b64-17e5-4707-853f-cc4b911e60ff",
+				"value": {
+					"__TYPE__": "FileLink",
+					"id": "mock_Media_link",
+					"kind": "file",
+					"name": "mock_name",
+					"url": "https://source.unsplash.com/daily",
+					"size": "0",
+					"variant": "Video"
+				}
+			},
+			"content": {
+				"__TYPE__": "StructuredTextContent",
+				"value": [
+					{
+						"type": "paragraph",
+						"content": {
+							"text": "Aliqua laborum cupidatat do elit aliquip duis veniam. Deserunt amet commodo eiusmod enim aute tempor consequat pariatur aliqua irure est."
+						}
+					}
+				]
+			},
+			"text_position": {
+				"__TYPE__": "FieldContent",
+				"value": "bottom-left",
+				"type": "Select"
+			},
+			"text_color": {
+				"__TYPE__": "FieldContent",
+				"value": "#d31f22",
+				"type": "Color"
+			},
+			"overlay_opacity": {
+				"__TYPE__": "FieldContent",
+				"value": "none",
+				"type": "Select"
+			}
+		},
+		"items": [
+			{
+				"__TYPE__": "GroupItemContent",
+				"value": []
+			}
+		]
+	}
+]

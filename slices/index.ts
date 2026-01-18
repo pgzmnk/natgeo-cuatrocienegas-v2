@@ -8,6 +8,10 @@ export const components = {
     block_sequence: dynamic(() => import('./BlockSequence')),
     before_after: dynamic(() => import('./BeforeAfter')),
     media_scale: dynamic(() => import('./MediaScale')),
+    media_overlay: dynamic(() => import('./MediaOverlay')),
     article_header_block: dynamic(() => import('./ArticleHeaderBlock')),
     article_grid_block: dynamic(() => import('./ArticleGridBlock')),
+    two_columns: dynamic(() => import('./TwoColumns')),
+    gallery_carousel: dynamic(() => import('./GalleryCarousel')),
+    iframe: dynamic(() => import('./Iframe')),
 };

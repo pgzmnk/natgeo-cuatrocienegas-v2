@@ -66,8 +66,8 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   const [progress, setProgress] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showScroll, setShowScroll] = useState(true);
   const [locale] = useState<SimpleLocale>(() => typeof window === 'undefined' ? 'en' : document.documentElement.lang.startsWith('es') ? 'es' : 'en');
+  const [indicatorVisible, setIndicatorVisible] = useState(true);
   const loadCount = useRef(0);
   const loadTotal = useRef(0);
 
@@ -134,6 +134,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       document.documentElement.style.overflow = '';
       const lenis = (window as { lenis?: { stop: () => void; start: () => void } }).lenis;
       lenis?.start();
+      window.dispatchEvent(new CustomEvent('loader:complete'));
       return;
     }
     const prevent = (e: Event) => { e.preventDefault(); e.stopPropagation(); };
@@ -150,13 +151,6 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     };
   }, [loaded]);
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const onScroll = () => setShowScroll(window.scrollY <= 100);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
   // Kill any active timeline and cleanup
   const killActiveTl = useCallback(() => {
     if (activeTl.current) {
@@ -170,26 +164,6 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     frame.current.last = clamped;
     imgRefs.current.forEach((el, i) => el && gsap.set(el, { opacity: i === clamped ? 1 : 0 }));
   }, [totalFrames]);
-
-  // Immediately set a section visible without animation
-  const jumpTo = useCallback((idx: number) => {
-    killActiveTl();
-    // Kill any tweens on text elements
-    txtRefs.current.forEach((el, i) => {
-      if (!el) return;
-      gsap.killTweensOf(el);
-      if (lines.current[i]?.length) gsap.killTweensOf(lines.current[i]);
-      const active = i === idx;
-      gsap.set(el, { opacity: active ? 1 : 0, visibility: active ? 'visible' : 'hidden', zIndex: active ? 1 : 0 });
-      if (lines.current[i]?.length) gsap.set(lines.current[i], { yPercent: active ? 0 : 110 });
-    });
-    const s = sections[idx];
-    if (s) {
-      gsap.killTweensOf(frame.current);
-      frame.current.current = Math.floor(((s.startPercentage + s.endPercentage) / 200) * (totalFrames - 1));
-      updateFrame(frame.current.current);
-    }
-  }, [sections, totalFrames, updateFrame, killActiveTl]);
 
   const navigate = useCallback((to: number, from: number, done?: () => void) => {
     // Cleanup any existing animation
@@ -234,9 +208,9 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
 
   const fadeIn = useCallback((from: 'top' | 'bottom') => {
     killActiveTl();
-    gsap.killTweensOf(innerRef.current);
 
     const idx = from === 'top' ? 0 : sections.length - 1;
+    setIndicatorVisible(idx === 0);
     const s = sections[idx];
 
     // Reset all sections to hidden
@@ -255,11 +229,10 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       updateFrame(frame.current.current);
     }
 
-    // Animate in
+    // Animate in text only
     const el = txtRefs.current[idx];
     const ln = lines.current[idx];
     activeTl.current = gsap.timeline();
-    activeTl.current.to(innerRef.current, { opacity: 1, duration: TIMING.fade, ease: EASE.out }, 0);
     if (el && ln?.length) {
       activeTl.current.set(el, { visibility: 'visible', zIndex: 1 }, 0);
       activeTl.current.to(el, { opacity: 1, duration: TIMING.fade }, 0);
@@ -269,9 +242,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
 
   const fadeOut = useCallback((direction: 'forward' | 'backward', currentIdx: number, done: () => void) => {
     killActiveTl();
-    gsap.killTweensOf(innerRef.current);
 
-    // Use the actual current index, not an assumption based on direction
     const el = txtRefs.current[currentIdx];
     const ln = lines.current[currentIdx];
     const yOut = direction === 'forward' ? -110 : 110;
@@ -281,13 +252,13 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       activeTl.current.to(ln, { yPercent: yOut, duration: TIMING.exit, stagger: 0.04, ease: EASE.in }, 0);
       activeTl.current.to(el, { opacity: 0, duration: TIMING.fade }, 0);
     }
-    activeTl.current.to(innerRef.current, { opacity: 0, duration: TIMING.fade, ease: EASE.in }, TIMING.exit * 0.5);
   }, [killActiveTl]);
 
   const { currentIndex, setCurrentIndex, setAnimating } = usePinnedScroll({
     containerRef, innerRef,
     totalItems: sections.length,
     onNavigate: (idx) => {
+      setIndicatorVisible(idx === 0);
       setAnimating(true);
       navigate(idx, currentIndex.current, () => setAnimating(false));
       setCurrentIndex(idx);
@@ -383,20 +354,22 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
             {sections.map((s, i) => (
               <div key={i} className={`absolute inset-x-0 flex justify-${s.horizontalPosition} pointer-events-none px-6 md:px-10 lg:px-16 overflow-hidden`} style={{ top: `${s.yPosition}%`, transform: 'translateY(-50%)' }}>
                 <div className={`text-section-item w-full px-8 py-6 rounded-2xl opacity-0 invisible ${POSITIONS[s.horizontalPosition]} ${BACKGROUNDS[s.backgroundType]}`} data-section-index={i} style={{ color: s.textColor || '#FFFFFF', backgroundColor: s.backgroundType === 'color' && s.backgroundColor ? `${s.backgroundColor}B3` : undefined, overflow: 'hidden' }}>
-                  {isFilled.richText(s.subtitle) && <RichText field={s.subtitle} config={{ textColor: s.textColor, textAlign: ALIGNS[s.horizontalPosition], animated: false, headingFont: 'font-averia-serif-libre', bodyFont: 'font-averia-serif-libre' }} />}
-                  {isFilled.richText(s.title) && <RichText field={s.title} config={{ textColor: s.textColor, textAlign: ALIGNS[s.horizontalPosition], animated: false, headingFont: 'font-bamba-bold', bodyFont: 'font-bamba-bold' }} />}
-                  {isFilled.richText(s.description) && <RichText field={s.description} config={{ textColor: s.textColor, textAlign: ALIGNS[s.horizontalPosition], animated: false, headingFont: 'font-averia-serif-libre', bodyFont: 'font-averia-serif-libre', maxWidth: '100%' }} />}
+                  {isFilled.richText(s.subtitle) && <RichText field={s.subtitle} config={{ textColor: s.textColor, textAlign: ALIGNS[s.horizontalPosition], animated: false, headingFont: 'font-averia-serif-libre', bodyFont: 'font-averia-serif-libre', sizeMode: 'display' }} />}
+                  {isFilled.richText(s.title) && <RichText field={s.title} config={{ textColor: s.textColor, textAlign: ALIGNS[s.horizontalPosition], animated: false, headingFont: 'font-bamba-bold', bodyFont: 'font-bamba-bold', sizeMode: 'display' }} />}
+                  {isFilled.richText(s.description) && <RichText field={s.description} config={{ textColor: s.textColor, textAlign: ALIGNS[s.horizontalPosition], animated: false, headingFont: 'font-averia-serif-libre', bodyFont: 'font-averia-serif-libre', maxWidth: '100%', sizeMode: 'display' }} />}
                 </div>
               </div>
             ))}
           </div>
         )}
 
-        {showIndicator && showScroll && loaded && !error && (
-          <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+        {showIndicator && loaded && !error && sections.length > 0 && indicatorVisible && (
+          <div className="absolute bottom-16 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
             <div className="flex flex-col items-center gap-2">
-              <Icon icon="guidance:down-arrow" className="text-white animate-bounce" width="32" height="32" />
-              <span className="text-white text-sm font-averia-serif-libre tracking-wide">{getSequenceStrings(locale).scrollMore}</span>
+              <Icon icon="material-symbols:swipe-up-rounded" className="text-white animate-bounce md:hidden" width="32" height="32" />
+              <Icon icon="guidance:down-arrow" className="text-white animate-bounce hidden md:block" width="32" height="32" />
+              <span className="text-white text-sm font-averia-serif-libre tracking-wide md:hidden">{getSequenceStrings(locale).swipe}</span>
+              <span className="text-white text-sm font-averia-serif-libre tracking-wide hidden md:block">{getSequenceStrings(locale).scroll}</span>
             </div>
           </div>
         )}

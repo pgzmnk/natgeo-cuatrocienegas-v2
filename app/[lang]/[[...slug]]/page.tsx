@@ -6,9 +6,11 @@ import { createClient } from "@/prismicio";
 import { components } from "@/slices";
 import { getFullLocale, SimpleLocale } from '@/i18n';
 import { getDocumentType, PrismicDocumentType, createLocalizedUrl, getLocalizedSection } from '@/utils/documentType';
-import type { ArticlePostDocumentData, HomePageDocumentData, PageDocumentData } from '@/prismicio-types';
+import type { ArticlePostDocumentData, HomePageDocumentData, PageDocumentData, ArticlePostDocument } from '@/prismicio-types';
 import ArticleHero from "@/components/ArticleHero";
-import DecorativeBorder from "@/components/DecorativeBorder";
+import ArticleNavigation, { type ArticleNavigationItem } from "@/components/ArticleNavigation";
+import ScrollToHash from "@/components/ScrollToHash";
+import ScrollProgressBar from "@/components/ScrollProgressBar";
 
 import MapPage from "@/app/[lang]/map/page";
 
@@ -53,6 +55,58 @@ async function fetchDocument(docType: PrismicDocumentType, uid: string, fullLoca
     }
 }
 
+async function getAdjacentArticles(
+    currentUid: string,
+    fullLocale: string,
+    lang: SimpleLocale
+): Promise<{ previous: ArticleNavigationItem | null; next: ArticleNavigationItem | null }> {
+    const client = createClient();
+
+    try {
+        const allArticles = await client.getAllByType("article_post", {
+            lang: fullLocale,
+            orderings: [{ field: "my.article_post.idx", direction: "asc" }],
+        });
+
+        // Filter articles that have idx and are enabled
+        const sortedArticles = allArticles
+            .filter((article): article is ArticlePostDocument =>
+                article.data.idx !== null &&
+                article.data.enabled !== false
+            )
+            .sort((a, b) => (a.data.idx ?? 0) - (b.data.idx ?? 0));
+
+        const currentIndex = sortedArticles.findIndex(article => article.uid === currentUid);
+
+        if (currentIndex === -1) {
+            return { previous: null, next: null };
+        }
+
+        const sectionName = getLocalizedSection('articles', lang);
+
+        const previousArticle = currentIndex > 0 ? sortedArticles[currentIndex - 1] : null;
+        const nextArticle = currentIndex < sortedArticles.length - 1 ? sortedArticles[currentIndex + 1] : null;
+
+        return {
+            previous: previousArticle ? {
+                uid: previousArticle.uid || '',
+                title: previousArticle.data.article_title,
+                image: previousArticle.data.article_main_image,
+                href: `/${lang}/${sectionName}/${previousArticle.uid}`,
+            } : null,
+            next: nextArticle ? {
+                uid: nextArticle.uid || '',
+                title: nextArticle.data.article_title,
+                image: nextArticle.data.article_main_image,
+                href: `/${lang}/${sectionName}/${nextArticle.uid}`,
+            } : null,
+        };
+    } catch (error) {
+        console.error('Failed to fetch adjacent articles:', error);
+        return { previous: null, next: null };
+    }
+}
+
 export default async function Page({ params: paramsPromise }: PageProps) {
     const params = await paramsPromise;
     const { lang, slug = [] } = params;
@@ -85,6 +139,12 @@ export default async function Page({ params: paramsPromise }: PageProps) {
     if (docType === PrismicDocumentType.HOME) {
         return (
             <main className="relative">
+                <ScrollProgressBar
+                    color="#ffffff"
+                    backgroundColor="rgba(255, 255, 255, 0.2)"
+                    height={150}
+                    width={2}
+                />
                 <SliceZone slices={page.data.slices} components={components} />
             </main>
         );
@@ -97,6 +157,9 @@ export default async function Page({ params: paramsPromise }: PageProps) {
         const backgroundColor = articleData.article_main_background_color || '#000000';
         const mainColor = articleData.article_main_color || '#ffffff';
 
+        // Fetch adjacent articles for navigation
+        const { previous, next } = await getAdjacentArticles(uid, fullLocale, lang as SimpleLocale);
+
         return (
             <main
                 className={`min-h-screen`}
@@ -106,6 +169,7 @@ export default async function Page({ params: paramsPromise }: PageProps) {
                     '--article-text-color': mainColor,
                 } as React.CSSProperties}
             >
+                <ScrollToHash />
                 <ArticleHero data={articleData} locale={lang as SimpleLocale} />
                 <article className="relative">
                     <SliceZone
@@ -119,9 +183,12 @@ export default async function Page({ params: paramsPromise }: PageProps) {
                             lang: lang as SimpleLocale
                         }}
                     />
-                    <div className="relative h-0">
-                        <DecorativeBorder color={mainColor} offsetY={0} />
-                    </div>
+                    <ArticleNavigation
+                        previous={previous}
+                        next={next}
+                        textColor={mainColor}
+                        backgroundColor={backgroundColor}
+                    />
                 </article>
             </main>
         );

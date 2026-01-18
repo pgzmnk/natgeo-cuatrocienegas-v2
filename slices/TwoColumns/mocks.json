@@ -1,0 +1,69 @@
+[
+	{
+		"__TYPE__": "SharedSliceContent",
+		"variation": "default",
+		"primary": {
+			"left_content": {
+				"__TYPE__": "StructuredTextContent",
+				"value": [
+					{
+						"type": "paragraph",
+						"content": {
+							"text": "Enim cillum nulla ipsum Lorem enim."
+						}
+					}
+				]
+			},
+			"right_content": {
+				"__TYPE__": "StructuredTextContent",
+				"value": [
+					{
+						"type": "paragraph",
+						"content": {
+							"text": "Et labore velit fugiat ea sint aliqua. Do nostrud eu id nisi sunt nostrud minim exercitation officia eu Lorem."
+						}
+					}
+				]
+			},
+			"text_color": {
+				"__TYPE__": "FieldContent",
+				"value": "#74ce05",
+				"type": "Color"
+			},
+			"reverse_order": {
+				"__TYPE__": "BooleanContent",
+				"value": true
+			}
+		},
+		"items": []
+	},
+	{
+		"__TYPE__": "SharedSliceContent",
+		"variation": "oneColumn",
+		"primary": {
+			"content": {
+				"__TYPE__": "StructuredTextContent",
+				"value": [
+					{
+						"type": "heading3",
+						"content": {
+							"text": "Single Column Content"
+						}
+					},
+					{
+						"type": "paragraph",
+						"content": {
+							"text": "This is a single column layout without the staggered effect. Perfect for full-width content presentations."
+						}
+					}
+				]
+			},
+			"text_color": {
+				"__TYPE__": "FieldContent",
+				"value": "#1e1e1e",
+				"type": "Color"
+			}
+		},
+		"items": []
+	}
+]

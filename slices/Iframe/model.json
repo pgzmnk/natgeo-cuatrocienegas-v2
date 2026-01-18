@@ -12,6 +12,13 @@
       "description": "Default",
       "imageUrl": "",
       "primary": {
+        "section_id": {
+          "type": "Text",
+          "config": {
+            "label": "Section ID",
+            "placeholder": "e.g. map, video, timeline"
+          }
+        },
         "url": {
           "type": "Link",
           "config": {

@@ -1,0 +1,91 @@
+{
+  "id": "media_overlay",
+  "type": "SharedSlice",
+  "name": "MediaOverlay",
+  "description": "Full-width media with text overlay positioned bottom-left or center",
+  "variations": [
+    {
+      "id": "default",
+      "name": "Default",
+      "docURL": "...",
+      "version": "initial",
+      "description": "Full-width media with overlayed text content",
+      "imageUrl": "",
+      "primary": {
+        "section_id": {
+          "type": "Text",
+          "config": {
+            "label": "Section ID",
+            "placeholder": "e.g. chapter-1, intro, conclusion"
+          }
+        },
+        "media": {
+          "type": "Link",
+          "config": {
+            "label": "Media (Image or Video)",
+            "placeholder": "Select an image or video file",
+            "select": "media",
+            "allowText": false,
+            "variants": [
+              "Image",
+              "Video"
+            ]
+          }
+        },
+        "content": {
+          "type": "StructuredText",
+          "config": {
+            "label": "Content",
+            "placeholder": "Add text content to overlay on the media",
+            "allowTargetBlank": true,
+            "multi": "paragraph,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink",
+            "labels": [
+              "quote",
+              "highlight",
+              "switzer",
+              "inter",
+              "poppins",
+              "bamba",
+              "averia",
+              "boska"
+            ]
+          }
+        },
+        "text_position": {
+          "type": "Select",
+          "config": {
+            "label": "Text Position",
+            "placeholder": "Select text position",
+            "options": [
+              "bottom-left",
+              "center"
+            ],
+            "default_value": "bottom-left"
+          }
+        },
+        "text_color": {
+          "type": "Color",
+          "config": {
+            "label": "Text Color",
+            "placeholder": "e.g. #ffffff"
+          }
+        },
+        "overlay_opacity": {
+          "type": "Select",
+          "config": {
+            "label": "Overlay Opacity",
+            "placeholder": "Select overlay darkness",
+            "options": [
+              "none",
+              "light",
+              "medium",
+              "dark"
+            ],
+            "default_value": "medium"
+          }
+        }
+      },
+      "items": {}
+    }
+  ]
+}

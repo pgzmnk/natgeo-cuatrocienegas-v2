@@ -19,7 +19,8 @@ if (typeof window !== 'undefined') gsap.registerPlugin(ScrollTrigger);
 export type HorizontalScrollProps = SliceComponentProps<Content.HorizontalScrollSlice>;
 
 interface TimelineItem {
-  article_link?: LinkField;
+  article?: LinkField;
+  section_id?: string;
   year: string;
   year_subtitle: RichTextField;
   year_subtitle_font_family?: string;
@@ -260,13 +261,12 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
   const fadeIn = useCallback((from: 'top' | 'bottom') => {
     killAllTweens();
-    gsap.to(overlayRef.current, { opacity: 0, duration: FADE_DURATION, ease: 'power2.out' });
     goTo(from === 'top' ? 0 : count - 1, false, undefined, isMobile);
   }, [count, goTo, isMobile, killAllTweens]);
 
   const fadeOut = useCallback((_: 'forward' | 'backward', __: number, done: () => void) => {
     killAllTweens();
-    gsap.to(overlayRef.current, { opacity: 1, duration: FADE_DURATION, ease: 'power2.in', onComplete: done });
+    done();
   }, [killAllTweens]);
 
   const { currentIndex, setCurrentIndex, setAnimating } = usePinnedScroll({
@@ -293,18 +293,19 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
   useGSAP(() => {
     if (!ready || !count) return;
-    gsap.set(overlayRef.current, { opacity: 1 });
+    gsap.set(overlayRef.current, { opacity: 0 });
     updateCards(0, false, isMobile);
     ScrollTrigger.refresh();
   }, { scope: containerRef, dependencies: [ready, count, isMobile] });
 
   const getArticleHref = (item: TimelineItem): string | null => {
-    if (!isFilled.link(item.article_link) || !item.article_link) return null;
-    if ('uid' in item.article_link && item.article_link.uid && 'lang' in item.article_link) {
-      const locale = (item.article_link.lang as string).split('-')[0] as SimpleLocale;
-      return `/${locale}/${getLocalizedSection('articles', locale)}/${item.article_link.uid}`;
+    if (!isFilled.link(item.article) || !item.article) return null;
+    const hash = item.section_id ? `#${item.section_id}` : '';
+    if ('uid' in item.article && item.article.uid && 'lang' in item.article) {
+      const locale = (item.article.lang as string).split('-')[0] as SimpleLocale;
+      return `/${locale}/${getLocalizedSection('articles', locale)}/${item.article.uid}${hash}`;
     }
-    if ('url' in item.article_link) return item.article_link.url as string;
+    if ('url' in item.article) return `${item.article.url as string}${hash}`;
     return null;
   };
 
@@ -370,12 +371,12 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
         </div>
 
         {activeIdx > 0 && (
-          <button onClick={() => onCardClick(activeIdx - 1)} className="absolute left-4 sm:left-8 top-1/2 -translate-y-1/2 z-30 w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-all hover:scale-110">
+          <button onClick={() => onCardClick(activeIdx - 1)} className="absolute left-16 sm:left-20 top-1/2 -translate-y-1/2 z-30 w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-all hover:scale-110">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
           </button>
         )}
         {activeIdx < count - 1 && (
-          <button onClick={() => onCardClick(activeIdx + 1)} className="absolute right-4 sm:right-8 top-1/2 -translate-y-1/2 z-30 w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-all hover:scale-110">
+          <button onClick={() => onCardClick(activeIdx + 1)} className="absolute right-16 sm:right-20 top-1/2 -translate-y-1/2 z-30 w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-all hover:scale-110">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6" /></svg>
           </button>
         )}

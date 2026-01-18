@@ -21,7 +21,7 @@ interface Options {
 const WHEEL_THRESHOLD = 60;
 const WHEEL_DECAY = 150;
 const NAV_COOLDOWN = 350;
-const ENTER_COOLDOWN = 1500;
+const ENTER_COOLDOWN = 300;
 
 export const usePinnedScroll = ({
   containerRef, innerRef, totalItems, onNavigate,
@@ -47,9 +47,22 @@ export const usePinnedScroll = ({
   });
 
   const setAnimating = useCallback((v: boolean) => { busy.current = v; }, []);
+
+  const emitProgress = useCallback((active: boolean) => {
+    if (typeof window === 'undefined') return;
+    const trigger = st.current;
+    if (!trigger) return;
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    if (maxScroll <= 0) return;
+    window.dispatchEvent(new CustomEvent('pinnedscroll:progress', {
+      detail: { id, currentIndex: idx.current, totalItems: count.current, sectionStart: trigger.start / maxScroll, sectionEnd: trigger.end / maxScroll, isActive: active }
+    }));
+  }, [id]);
+
   const setCurrentIndex = useCallback((v: number) => {
     idx.current = Math.max(0, Math.min(count.current - 1, v));
-  }, []);
+    emitProgress(true);
+  }, [emitProgress]);
 
   useEffect(() => {
     if (!enabled || !containerRef.current || !innerRef.current || !totalItems) return;
@@ -60,7 +73,7 @@ export const usePinnedScroll = ({
     const inRange = () => st.current?.isActive ?? false;
 
     const enter = (from: 'top' | 'bottom') => {
-      if (isMe()) return; // Already active, don't reset
+      if (isMe()) return;
       activeSection = id;
       busy.current = false;
       exiting.current = false;
@@ -72,19 +85,18 @@ export const usePinnedScroll = ({
       touch.current.cooldown = Date.now() + 150;
       container.style.touchAction = inner.style.touchAction = 'none';
       cbs.current.onFadeIn?.(from);
+      setTimeout(() => emitProgress(true), 50);
     };
 
     const leave = () => {
-      // Only clear activeSection if we're the active one
       if (activeSection === id) activeSection = null;
-      // Only reset exit state if we're truly leaving (not during exit animation or re-entry)
-      // This prevents ScrollTrigger callbacks from interfering with transitions
       if (!exiting.current) {
         exited.current = false;
         exitDir.current = null;
       }
       wheel.current.acc = 0;
       container.style.touchAction = inner.style.touchAction = '';
+      window.dispatchEvent(new CustomEvent('pinnedscroll:leave', { detail: { id } }));
     };
 
     const startExit = (dir: 'forward' | 'backward') => {
@@ -92,7 +104,10 @@ export const usePinnedScroll = ({
       exiting.current = true;
       exitDir.current = dir;
       exited.current = true;
-      cbs.current.onFadeOut?.(dir, idx.current, () => { exiting.current = false; });
+      cbs.current.onFadeOut?.(dir, idx.current, () => {
+        exiting.current = false;
+        st.current?.scroll(dir === 'forward' ? st.current.end : st.current.start);
+      });
     };
 
     const reenter = () => {
@@ -113,12 +128,10 @@ export const usePinnedScroll = ({
 
     const onWheel = (e: WheelEvent) => {
       if (!inRange()) return;
-
       const now = Date.now();
       const dir = e.deltaY > 0 ? 1 : -1;
       const delta = Math.abs(e.deltaY);
 
-      // After exit, check for re-entry
       if (exited.current && !exiting.current) {
         if (dir !== (exitDir.current === 'forward' ? 1 : -1)) {
           reenter();
@@ -128,26 +141,18 @@ export const usePinnedScroll = ({
         return;
       }
 
-      // Block during exit animation
-      if (exiting.current) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        return;
-      }
-
+      if (exiting.current) { e.preventDefault(); e.stopImmediatePropagation(); return; }
       if (!isMe()) return;
 
-      // Always prevent scroll when we're the active section
+      window.dispatchEvent(new CustomEvent('pinned:wheel', { detail: { up: dir < 0 } }));
       e.preventDefault();
       e.stopImmediatePropagation();
 
-      // Block during animations or cooldown - check BEFORE boundary detection
       if (now < wheel.current.cooldown || busy.current) return;
 
       const atStart = idx.current <= 0;
       const atEnd = idx.current >= count.current - 1;
 
-      // Boundary exit check
       if ((atStart && dir < 0) || (atEnd && dir > 0)) {
         if (now >= enterAt.current + ENTER_COOLDOWN) startExit(dir > 0 ? 'forward' : 'backward');
         return;
@@ -176,7 +181,6 @@ export const usePinnedScroll = ({
       const t = e.touches[0];
       touch.current.dx = touch.current.x - t.clientX;
       touch.current.dy = touch.current.y - t.clientY;
-
       const primary = swipeDirection === 'horizontal' ? touch.current.dx : touch.current.dy;
 
       if (exited.current && !exiting.current) {
@@ -211,7 +215,6 @@ export const usePinnedScroll = ({
       const delta = swipeDirection === 'both' ? (Math.abs(dy) > Math.abs(dx) ? dy : dx) : primary;
       const dir = delta > 0 ? 1 : -1;
 
-      // Block during animations or cooldown - check BEFORE boundary detection
       if (busy.current || now < touch.current.cooldown) return;
 
       const vel = Math.abs(primary) / Math.max(dur, 1);
@@ -225,13 +228,13 @@ export const usePinnedScroll = ({
       const atStart = idx.current <= 0;
       const atEnd = idx.current >= count.current - 1;
 
-      // Boundary exit check - only after cooldown/busy check
       if ((dir < 0 && atStart) || (dir > 0 && atEnd)) {
         if (now >= enterAt.current + ENTER_COOLDOWN) startExit(dir > 0 ? 'forward' : 'backward');
         return;
       }
 
       touch.current.cooldown = now + NAV_COOLDOWN;
+      window.dispatchEvent(new CustomEvent('pinned:wheel', { detail: { up: dir < 0 } }));
       cbs.current.onNavigate(idx.current + dir, dir as 1 | -1);
     };
 
@@ -262,7 +265,7 @@ export const usePinnedScroll = ({
       window.removeEventListener('touchmove', onTouchMove, { capture: true });
       window.removeEventListener('touchend', onTouchEnd, { capture: true });
     };
-  }, [enabled, totalItems, swipeThreshold, swipeDirection, containerRef, innerRef, id]);
+  }, [enabled, totalItems, swipeThreshold, swipeDirection, containerRef, innerRef, id, emitProgress]);
 
   return { currentIndex: idx, isAnimating: busy, setAnimating, setCurrentIndex };
 };

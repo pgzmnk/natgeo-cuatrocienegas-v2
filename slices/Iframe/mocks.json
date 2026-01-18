@@ -4,8 +4,8 @@
 		"variation": "default",
 		"primary": {
 			"url": {
-				"__TYPE__": "LinkContent",
 				"key": "b3d9fbd1-4251-4e1f-85d4-c1b93619e175",
+				"__TYPE__": "LinkContent",
 				"value": {
 					"__TYPE__": "ExternalLink",
 					"url": "http://twitter.com",
