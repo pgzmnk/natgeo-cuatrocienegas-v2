@@ -52,19 +52,10 @@ export const usePinnedScroll = ({
     if (typeof window === 'undefined') return;
     const trigger = st.current;
     if (!trigger) return;
-
     const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
     if (maxScroll <= 0) return;
-
     window.dispatchEvent(new CustomEvent('pinnedscroll:progress', {
-      detail: {
-        id,
-        currentIndex: idx.current,
-        totalItems: count.current,
-        sectionStart: trigger.start / maxScroll,
-        sectionEnd: trigger.end / maxScroll,
-        isActive: active
-      }
+      detail: { id, currentIndex: idx.current, totalItems: count.current, sectionStart: trigger.start / maxScroll, sectionEnd: trigger.end / maxScroll, isActive: active }
     }));
   }, [id]);
 
@@ -115,9 +106,7 @@ export const usePinnedScroll = ({
       exited.current = true;
       cbs.current.onFadeOut?.(dir, idx.current, () => {
         exiting.current = false;
-        if (st.current) {
-          st.current.scroll(dir === 'forward' ? st.current.end : st.current.start);
-        }
+        st.current?.scroll(dir === 'forward' ? st.current.end : st.current.start);
       });
     };
 
@@ -139,7 +128,6 @@ export const usePinnedScroll = ({
 
     const onWheel = (e: WheelEvent) => {
       if (!inRange()) return;
-
       const now = Date.now();
       const dir = e.deltaY > 0 ? 1 : -1;
       const delta = Math.abs(e.deltaY);
@@ -153,17 +141,10 @@ export const usePinnedScroll = ({
         return;
       }
 
-      if (exiting.current) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        return;
-      }
-
+      if (exiting.current) { e.preventDefault(); e.stopImmediatePropagation(); return; }
       if (!isMe()) return;
 
-      // Signal navbar visibility based on scroll direction
       window.dispatchEvent(new CustomEvent('pinned:wheel', { detail: { up: dir < 0 } }));
-
       e.preventDefault();
       e.stopImmediatePropagation();
 
@@ -200,7 +181,6 @@ export const usePinnedScroll = ({
       const t = e.touches[0];
       touch.current.dx = touch.current.x - t.clientX;
       touch.current.dy = touch.current.y - t.clientY;
-
       const primary = swipeDirection === 'horizontal' ? touch.current.dx : touch.current.dy;
 
       if (exited.current && !exiting.current) {

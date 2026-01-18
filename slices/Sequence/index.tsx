@@ -172,26 +172,6 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     imgRefs.current.forEach((el, i) => el && gsap.set(el, { opacity: i === clamped ? 1 : 0 }));
   }, [totalFrames]);
 
-  // Immediately set a section visible without animation
-  const jumpTo = useCallback((idx: number) => {
-    killActiveTl();
-    // Kill any tweens on text elements
-    txtRefs.current.forEach((el, i) => {
-      if (!el) return;
-      gsap.killTweensOf(el);
-      if (lines.current[i]?.length) gsap.killTweensOf(lines.current[i]);
-      const active = i === idx;
-      gsap.set(el, { opacity: active ? 1 : 0, visibility: active ? 'visible' : 'hidden', zIndex: active ? 1 : 0 });
-      if (lines.current[i]?.length) gsap.set(lines.current[i], { yPercent: active ? 0 : 110 });
-    });
-    const s = sections[idx];
-    if (s) {
-      gsap.killTweensOf(frame.current);
-      frame.current.current = Math.floor(((s.startPercentage + s.endPercentage) / 200) * (totalFrames - 1));
-      updateFrame(frame.current.current);
-    }
-  }, [sections, totalFrames, updateFrame, killActiveTl]);
-
   const navigate = useCallback((to: number, from: number, done?: () => void) => {
     // Cleanup any existing animation
     killActiveTl();
