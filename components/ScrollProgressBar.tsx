@@ -10,8 +10,7 @@ const ScrollProgressBar: FC<{
   backgroundColor?: string;
   height?: number;
   width?: number;
-  left?: number;
-}> = ({ color = "#fff", backgroundColor = "rgba(255,255,255,0.2)", height = 150, width = 2, left = 50 }) => {
+}> = ({ color = "#fff", backgroundColor = "rgba(255,255,255,0.2)", height = 150, width = 2 }) => {
   const barRef = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const sections = useRef(new Map<string, { start: number; end: number; items: number }>());
@@ -88,8 +87,8 @@ const ScrollProgressBar: FC<{
 
   return (
     <div
-      className="fixed z-[100] pointer-events-none transition-opacity duration-300"
-      style={{ left, top: "50%", transform: "translateY(-50%)", width, height, backgroundColor, borderRadius: width, opacity: ready ? 1 : 0 }}
+      className="fixed z-[100] pointer-events-none transition-opacity duration-300 left-4 md:left-[50px]"
+      style={{ top: "50%", transform: "translateY(-50%)", width, height, backgroundColor, borderRadius: width, opacity: ready ? 1 : 0 }}
     >
       <div ref={barRef} className="absolute inset-0 origin-top" style={{ backgroundColor: color, borderRadius: width }} />
     </div>

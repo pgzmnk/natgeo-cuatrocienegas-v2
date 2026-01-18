@@ -66,8 +66,8 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   const [progress, setProgress] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showScroll, setShowScroll] = useState(true);
   const [locale] = useState<SimpleLocale>(() => typeof window === 'undefined' ? 'en' : document.documentElement.lang.startsWith('es') ? 'es' : 'en');
+  const [indicatorVisible, setIndicatorVisible] = useState(true);
   const loadCount = useRef(0);
   const loadTotal = useRef(0);
 
@@ -151,13 +151,6 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     };
   }, [loaded]);
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const onScroll = () => setShowScroll(window.scrollY <= 100);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
   // Kill any active timeline and cleanup
   const killActiveTl = useCallback(() => {
     if (activeTl.current) {
@@ -217,6 +210,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     killActiveTl();
 
     const idx = from === 'top' ? 0 : sections.length - 1;
+    setIndicatorVisible(idx === 0);
     const s = sections[idx];
 
     // Reset all sections to hidden
@@ -264,6 +258,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     containerRef, innerRef,
     totalItems: sections.length,
     onNavigate: (idx) => {
+      setIndicatorVisible(idx === 0);
       setAnimating(true);
       navigate(idx, currentIndex.current, () => setAnimating(false));
       setCurrentIndex(idx);
@@ -368,11 +363,13 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
           </div>
         )}
 
-        {showIndicator && showScroll && loaded && !error && (
-          <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+        {showIndicator && loaded && !error && sections.length > 0 && indicatorVisible && (
+          <div className="absolute bottom-16 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
             <div className="flex flex-col items-center gap-2">
-              <Icon icon="guidance:down-arrow" className="text-white animate-bounce" width="32" height="32" />
-              <span className="text-white text-sm font-averia-serif-libre tracking-wide">{getSequenceStrings(locale).scrollMore}</span>
+              <Icon icon="material-symbols:swipe-up-rounded" className="text-white animate-bounce md:hidden" width="32" height="32" />
+              <Icon icon="guidance:down-arrow" className="text-white animate-bounce hidden md:block" width="32" height="32" />
+              <span className="text-white text-sm font-averia-serif-libre tracking-wide md:hidden">{getSequenceStrings(locale).swipe}</span>
+              <span className="text-white text-sm font-averia-serif-libre tracking-wide hidden md:block">{getSequenceStrings(locale).scroll}</span>
             </div>
           </div>
         )}

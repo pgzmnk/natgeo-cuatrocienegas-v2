@@ -1,15 +1,18 @@
 import type { SimpleLocale } from '@/i18n';
 
 interface SequenceStrings {
-  scrollMore: string;
+  swipe: string;
+  scroll: string;
 }
 
 const SEQUENCE_STRINGS: Record<SimpleLocale, SequenceStrings> = {
   en: {
-    scrollMore: ''
+    swipe: 'Swipe',
+    scroll: 'Scroll'
   },
   es: {
-    scrollMore: ''
+    swipe: 'Desliza',
+    scroll: 'Desplaza'
   }
 };
 
