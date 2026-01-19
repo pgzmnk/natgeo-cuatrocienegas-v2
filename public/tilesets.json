@@ -16,7 +16,7 @@
     {
         "id": "becerra",
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/becerra_24oct2025_metashape/becerra_24oct2025_3dtiles_cesium_v1p0_v4/tileset.json",
-        "positionz": 687,
+        "positionz": 688,
         "hide": false,
         "clipBox": {
             "xMin": 0.12,
