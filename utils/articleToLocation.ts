@@ -1,4 +1,4 @@
-import { asText } from '@prismicio/client';
+import { asText, asImageSrc } from '@prismicio/client';
 import type { ArticlePostDocument } from '@/prismicio-types';
 import type { LocationData } from '@/components/map/types';
 import { SimpleLocale } from '@/i18n';
@@ -30,6 +30,12 @@ export function articleToLocation(
         locale: lang,
         url: `/${lang}/${section}/${uid}`,
         enabled: data.enabled ?? false,
+        imageUrl: data.article_main_image?.url ? asImageSrc(data.article_main_image, {
+            w: 320, // Small thumbnail for tooltip (2x for retina = 160px actual display)
+            h: 240,
+            fit: 'crop',
+            auto: ['compress', 'format']
+        }) : undefined,
     };
 }
 

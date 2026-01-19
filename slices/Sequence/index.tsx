@@ -38,7 +38,8 @@ interface ImageData { id: number; url: string; filename: string; bucketImagePath
 
 // EASING CONFIG: Change these values to modify animation curves
 // Options: 'none' (linear), 'power1', 'power2', 'power3', 'power4', 'expo', 'circ'
-const EASE = { in: 'power2.in', out: 'power2.out', inOut: 'power2.inOut' };
+// const EASE = { in: 'power2.in', out: 'power2.out', inOut: 'power2.inOut' };
+const EASE = { in: 'linear.in', out: 'linear.out', inOut: 'linear.inOut' };
 const TIMING = { exit: 0.6, entry: 0.8, fade: 0.4 };
 const POSITIONS = { left: "text-left max-w-2xl mr-auto", center: "text-center max-w-5xl mx-auto", right: "text-right max-w-2xl ml-auto" };
 const BACKGROUNDS = { transparent: "", color: "backdrop-blur-sm", glassmorphism: "bg-white/10 backdrop-blur-xl border border-white/20 shadow-2xl" };
