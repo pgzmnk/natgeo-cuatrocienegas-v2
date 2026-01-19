@@ -1,12 +1,13 @@
 'use client';
 
-import { FC, useState, useRef, useEffect } from "react";
+import { FC, useState, useRef, useEffect, useMemo } from "react";
 import { Content, ImageField } from "@prismicio/client";
 import { SliceComponentProps } from "@prismicio/react";
 import { PrismicNextImage } from "@prismicio/next";
-import Marquee from "react-fast-marquee";
 import { createPortal } from 'react-dom';
 import gsap from "gsap";
+import { useKeenSlider, KeenSliderInstance } from "keen-slider/react";
+import "keen-slider/keen-slider.min.css";
 import { useScrollLock } from "@/hooks/useScrollLock";
 
 export type GalleryCarouselProps = SliceComponentProps<Content.GalleryCarouselSlice>;
@@ -16,6 +17,7 @@ type Copyright = { takenBy: string | null; location: string | null; date: string
 
 const BTN_STYLE = { background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.6)', padding: 8, display: 'flex', alignItems: 'center', gap: 8 } as const;
 const LABEL_STYLE = { fontSize: 10, color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 4 } as const;
+const ANIMATION = { duration: 25000, easing: (t: number) => t };
 
 function parseCopyright(str?: string | null): Copyright {
   const result: Copyright = { takenBy: null, location: null, date: null };
@@ -45,6 +47,7 @@ const MetaField: FC<{ label: string; value: string | null; mb?: number; fs?: num
 const GalleryCarousel: FC<GalleryCarouselProps> = ({ slice }) => {
   const images = (slice.primary?.images || []) as ImageItem[];
   const total = images.length;
+  const infiniteImages = useMemo(() => Array(10).fill(images).flat(), [images]);
 
   const [isPaused, setIsPaused] = useState(false);
   const [modal, setModal] = useState<{ index: number; rect: DOMRect } | null>(null);
@@ -57,7 +60,52 @@ const GalleryCarousel: FC<GalleryCarouselProps> = ({ slice }) => {
   const imgRef = useRef<HTMLDivElement>(null);
   const bgRef = useRef<HTMLDivElement>(null);
   const uiRef = useRef<HTMLDivElement>(null);
-  const busy = useRef(false);
+  const busyRef = useRef(false);
+  const stateRef = useRef({ isPaused: false, isModalOpen: false, isDragging: false });
+  const clickStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  const moveSlider = (s: KeenSliderInstance) => {
+    const { isPaused, isModalOpen, isDragging } = stateRef.current;
+    if (!isPaused && !isModalOpen && !isDragging) {
+      s.moveToIdx(s.track.details.abs + 5, true, ANIMATION);
+    }
+  };
+
+  const [sliderRef, instanceRef] = useKeenSlider<HTMLDivElement>({
+    loop: true,
+    mode: "free",
+    renderMode: "performance",
+    drag: true,
+    slides: { perView: "auto", spacing: 0 },
+    created: moveSlider,
+    updated(s) { if (!stateRef.current.isDragging) moveSlider(s); },
+    animationEnded(s) { if (!stateRef.current.isDragging) moveSlider(s); },
+    dragStarted() { stateRef.current.isDragging = true; },
+    dragEnded(s) {
+      stateRef.current.isDragging = false;
+      setTimeout(() => moveSlider(s), 100);
+    },
+  });
+
+  const togglePause = () => {
+    const newPaused = !isPaused;
+    setIsPaused(newPaused);
+    stateRef.current.isPaused = newPaused;
+    if (newPaused) {
+      instanceRef.current?.animator.stop();
+    } else if (instanceRef.current) {
+      moveSlider(instanceRef.current);
+    }
+  };
+
+  useEffect(() => {
+    stateRef.current.isModalOpen = modal !== null;
+    if (modal) {
+      instanceRef.current?.animator.stop();
+    } else if (!isPaused && instanceRef.current) {
+      moveSlider(instanceRef.current);
+    }
+  }, [modal, isPaused]);
 
   const isOpen = modal !== null;
   const idx = modal?.index ?? 0;
@@ -102,12 +150,25 @@ const GalleryCarousel: FC<GalleryCarouselProps> = ({ slice }) => {
     };
   };
 
-  const open = (index: number, el: HTMLElement) => {
-    if (busy.current || isOpen) return;
+  const openModal = (index: number, el: HTMLElement) => {
+    if (busyRef.current || modal) return;
     clickedRef.current = el;
     el.style.opacity = '0';
     setModal({ index, rect: el.getBoundingClientRect() });
-    setIsPaused(true);
+  };
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    clickStartRef.current = { x: e.clientX, y: e.clientY };
+  };
+
+  const handleClick = (index: number, el: HTMLElement, e: React.MouseEvent) => {
+    if (clickStartRef.current) {
+      const dx = Math.abs(e.clientX - clickStartRef.current.x);
+      const dy = Math.abs(e.clientY - clickStartRef.current.y);
+      if (dx > 5 || dy > 5) return clickStartRef.current = null;
+    }
+    clickStartRef.current = null;
+    openModal(index, el);
   };
 
   useEffect(() => {
@@ -115,7 +176,7 @@ const GalleryCarousel: FC<GalleryCarouselProps> = ({ slice }) => {
     const { rect } = modal;
     const target = calcTarget(rect);
 
-    busy.current = true;
+    busyRef.current = true;
     gsap.set(imgRef.current, { position: 'fixed', top: rect.top, left: rect.left, width: rect.width, height: rect.height, zIndex: 10000 });
     gsap.set(bgRef.current, { opacity: 0 });
     gsap.set(uiRef.current, { opacity: 0, x: 15 });
@@ -125,16 +186,16 @@ const GalleryCarousel: FC<GalleryCarouselProps> = ({ slice }) => {
       ...target, duration: 0.6, ease: "power2.out",
       onComplete: () => {
         setShowUI(true);
-        gsap.to(uiRef.current, { opacity: 1, x: 0, duration: 0.35, ease: "power2.out", onComplete: () => { busy.current = false; } });
+        gsap.to(uiRef.current, { opacity: 1, x: 0, duration: 0.35, ease: "power2.out", onComplete: () => { busyRef.current = false; } });
       }
     });
   }, [modal]);
 
   const close = () => {
-    if (busy.current || !modal || !imgRef.current || !bgRef.current || !uiRef.current) return;
+    if (busyRef.current || !modal || !imgRef.current || !bgRef.current || !uiRef.current) return;
     const { rect } = modal;
 
-    busy.current = true;
+    busyRef.current = true;
     setShowUI(false);
     gsap.to(uiRef.current, { opacity: 0, x: 15, duration: 0.2, ease: "power2.in" });
     gsap.to(imgRef.current, {
@@ -143,25 +204,24 @@ const GalleryCarousel: FC<GalleryCarouselProps> = ({ slice }) => {
       onComplete: () => {
         if (clickedRef.current) { clickedRef.current.style.opacity = '1'; clickedRef.current = null; }
         setModal(null);
-        setIsPaused(false);
         setExpanded(false);
-        busy.current = false;
+        busyRef.current = false;
       }
     });
     gsap.to(bgRef.current, { opacity: 0, duration: 0.4, delay: 0.15, ease: "power2.in" });
   };
 
   const nav = (dir: 1 | -1) => {
-    if (busy.current || !modal || !imgRef.current) return;
+    if (busyRef.current || !modal || !imgRef.current) return;
     const next = (idx + dir + total) % total;
 
-    busy.current = true;
+    busyRef.current = true;
     gsap.to(imgRef.current, {
       opacity: 0, duration: 0.2, ease: "power2.in",
       onComplete: () => {
         if (clickedRef.current) { clickedRef.current.style.opacity = '1'; clickedRef.current = null; }
         setModal({ ...modal, index: next });
-        gsap.to(imgRef.current, { opacity: 1, duration: 0.2, ease: "power2.out", onComplete: () => { busy.current = false; } });
+        gsap.to(imgRef.current, { opacity: 1, duration: 0.2, ease: "power2.out", onComplete: () => { busyRef.current = false; } });
       }
     });
   };
@@ -184,28 +244,33 @@ const GalleryCarousel: FC<GalleryCarouselProps> = ({ slice }) => {
   return (
     <>
       <section data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="relative w-full bg-transparent">
-        <div className="relative overflow-hidden">
-          <Marquee speed={50} gradient={false} pauseOnHover play={!isPaused} className="overflow-hidden">
-            {images.map((item, i) => (
-              <div key={i} className="relative h-[50vh] md:h-[75vh] cursor-pointer group" onClick={e => open(i, e.currentTarget)}>
-                <PrismicNextImage field={item.image} className="h-full w-auto object-cover" priority={i < 3} fallbackAlt="" />
-                <button
-                  className="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full transition-all duration-300"
-                  onClick={e => { e.stopPropagation(); open(i, e.currentTarget.parentElement!); }}
-                  aria-label="View fullscreen"
-                >
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                    <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
-              </div>
-            ))}
-          </Marquee>
+        <div ref={sliderRef} className="keen-slider cursor-grab active:cursor-grabbing">
+          {infiniteImages.map((item, i) => (
+            <div
+              key={i}
+              className="keen-slider__slide !min-w-fit !max-w-fit relative h-[50vh] md:h-[75vh] cursor-pointer group"
+              onPointerDown={handlePointerDown}
+              onClick={e => handleClick(i % total, e.currentTarget, e)}
+            >
+              <PrismicNextImage field={item.image} className="h-full w-auto object-cover" loading={i < 5 ? "eager" : "lazy"} fallbackAlt="" />
+              <button
+                className="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full transition-all duration-300"
+                onClick={e => { e.stopPropagation(); openModal(i % total, e.currentTarget.parentElement!); }}
+                aria-label="View fullscreen"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                  <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            </div>
+          ))}
         </div>
-        <div className="flex justify-end p-6">
+
+        {/* Play/Pause control */}
+        <div className="flex justify-end items-center p-6">
           <button
-            onClick={() => !isOpen && setIsPaused(p => !p)}
-            className="bg-black/60 hover:bg-black/20 backdrop-blur-sm border border-black/20 text-white p-3 rounded-full transition-all duration-300"
+            onClick={togglePause}
+            className="bg-black/60 hover:bg-black/80 backdrop-blur-sm border border-black/20 text-white p-3 rounded-full transition-all duration-300"
             aria-label={isPaused ? "Play" : "Pause"}
           >
             {isPaused
