@@ -3,57 +3,6 @@
         "id": "poza-churince",
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_28oct2025_pozachurince_dia4/3dtiles_cesium_v1p1/tileset.json",
         "positionz": 679,
-        "clip": {
-            "type": "Feature",
-            "properties": {},
-            "geometry": {
-                "coordinates": [
-                    [
-                        [
-                            -102.13881014405277,
-                            26.841334158671344
-                        ],
-                        [
-                            -102.13806160555276,
-                            26.840848991384007
-                        ],
-                        [
-                            -102.13722126516087,
-                            26.841617697032802
-                        ],
-                        [
-                            -102.13607021067516,
-                            26.84004247492986
-                        ],
-                        [
-                            -102.13458019535878,
-                            26.84289676125728
-                        ],
-                        [
-                            -102.13215803775923,
-                            26.83922335077571
-                        ],
-                        [
-                            -102.13069626917856,
-                            26.842033552011713
-                        ],
-                        [
-                            -102.13048470768777,
-                            26.847838340281527
-                        ],
-                        [
-                            -102.14027383297679,
-                            26.847838340281527
-                        ],
-                        [
-                            -102.13881014405277,
-                            26.841334158671344
-                        ]
-                    ]
-                ],
-                "type": "Polygon"
-            }
-        },
         "clipBox": {
             "xMin": 0.23,
             "xMax": 0.71,
@@ -68,7 +17,16 @@
         "id": "becerra",
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/becerra_24oct2025_metashape/becerra_24oct2025_3dtiles_cesium_v1p0_v4/tileset.json",
         "positionz": 687,
-        "hide": false
+        "hide": false,
+        "clipBox": {
+            "xMin": 0.12,
+            "xMax": 0.82,
+            "yMin": 0.22,
+            "yMax": 1,
+            "zMin": 0,
+            "zMax": 1
+        },
+        "clipYawDeg": 5
     },
     {
         "id": "pozasazules",
@@ -81,43 +39,7 @@
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_18sep2025_playitasfinalday/playitasfinalday_18sep2025_3dtiles_cesium_v1p1/tileset.json",
         "positionz": 582,
         "hide": false,
-        "clipY": 0,
-        "clip": {
-            "id": "KP8uleaChqxuN5mKO3lZpEQ0j8LNauIT",
-            "type": "Feature",
-            "properties": {},
-            "geometry": {
-                "coordinates": [
-                    [
-                        [
-                            -102.15908591284077,
-                            26.852141292168014
-                        ],
-                        [
-                            -102.14887765502654,
-                            26.848754463949717
-                        ],
-                        [
-                            -102.13712769281629,
-                            26.83605464563024
-                        ],
-                        [
-                            -102.1303592424625,
-                            26.847655758008827
-                        ],
-                        [
-                            -102.14854496859002,
-                            26.857446643068954
-                        ],
-                        [
-                            -102.15908591284077,
-                            26.852141292168014
-                        ]
-                    ]
-                ],
-                "type": "Polygon"
-            }
-        }
+        "clipY": 0
     },
     {
         "id": "playitas",

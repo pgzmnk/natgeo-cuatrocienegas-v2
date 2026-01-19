@@ -501,8 +501,28 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
     const activeClipBox = selectedTilesetId ? (clipBoxesById[selectedTilesetId] ?? FULL_BOX) : FULL_BOX;
     const activeYawDeg = selectedTilesetId ? (clipYawDegById[selectedTilesetId] ?? 0) : 0;
 
+    // Initialize clipBox for selected tileset if it doesn't exist yet
+    useEffect(() => {
+        if (!selectedTilesetId) return;
+        setClipBoxesById((prev) => {
+            if (selectedTilesetId in prev) return prev;
+            return {
+                ...prev,
+                [selectedTilesetId]: FULL_BOX,
+            };
+        });
+        setClipYawDegById((prev) => {
+            if (selectedTilesetId in prev) return prev;
+            return {
+                ...prev,
+                [selectedTilesetId]: 0,
+            };
+        });
+    }, [selectedTilesetId]);
+
     const setActiveBox = useCallback((box: ClippingBox) => {
         if (!selectedTilesetId) return;
+        console.log(`[Clipping] setActiveBox for tileset: ${selectedTilesetId}`, box);
         setClipBoxesById((prev) => ({
             ...prev,
             [selectedTilesetId]: box,
@@ -512,6 +532,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
 
     const updateActiveBox = useCallback((partial: Partial<ClippingBox>) => {
         if (!selectedTilesetId) return;
+        console.log(`[Clipping] updateActiveBox for tileset: ${selectedTilesetId}`, partial);
         setClipBoxesById((prev) => ({
             ...prev,
             [selectedTilesetId]: {
@@ -525,6 +546,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
     const updateActiveYawDeg = useCallback((yawDeg: number) => {
         if (!selectedTilesetId) return;
         const clean = Number.isFinite(yawDeg) ? yawDeg : 0;
+        console.log(`[Clipping] updateActiveYawDeg for tileset: ${selectedTilesetId}`, clean);
         setClipYawDegById((prev) => ({
             ...prev,
             [selectedTilesetId]: clean,
@@ -582,7 +604,10 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
             tilesets.forEach((t) => {
                 // Keep bounds fresh (streaming tiles can change it)
                 t.bounds = t.bounds ?? computeWorldBounds(t.group);
-                if (!t.bounds) return;
+                if (!t.bounds) {
+                    console.log(`[Clipping] Skipping tileset ${t.id} - no bounds`);
+                    return;
+                }
 
                 const rawBox = clipBoxesById[t.id] ?? FULL_BOX;
                 const yaw = clipYawDegById[t.id] ?? 0;
@@ -598,6 +623,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
 
                 const planes = createClippingPlanesFromBox(normalizedBox, t.bounds, yaw);
                 applyAxisAlignedClipping(t.group, planes, true);
+                console.log(`[Clipping] Applied clipping to tileset ${t.id}:`, normalizedBox, `yaw: ${yaw}°`);
                 appliedCount++;
             });
             console.log(`[Clipping] Applied per-tileset clipping to ${appliedCount}/${tilesets.length} tilesets`);
