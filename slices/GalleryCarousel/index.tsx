@@ -13,18 +13,27 @@ import { useScrollLock } from "@/hooks/useScrollLock";
 export type GalleryCarouselProps = SliceComponentProps<Content.GalleryCarouselSlice>;
 
 type ImageItem = { image: ImageField };
-type Copyright = { takenBy: string | null; location: string | null; date: string | null };
+type CopyrightMeta = Record<string, string>;
 
 const ANIMATION = { duration: 25000, easing: (t: number) => t };
 
-function parseCopyright(str?: string | null): Copyright {
-  const result: Copyright = { takenBy: null, location: null, date: null };
+// Convert snake_case to Title Case (e.g., "taken_by" -> "Taken By")
+const toTitleCase = (str: string) =>
+  str.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+
+function parseCopyright(str?: string | null): CopyrightMeta {
+  const result: CopyrightMeta = {};
   if (!str) return result;
   for (const line of str.split('\n')) {
-    const l = line.trim(), k = l.toLowerCase();
-    if (k.startsWith('taken by:')) result.takenBy = l.substring(9).trim();
-    else if (k.startsWith('location:')) result.location = l.substring(9).trim();
-    else if (k.startsWith('date:')) result.date = l.substring(5).trim();
+    // Remove leading "- " if present (YAML format)
+    const cleaned = line.replace(/^-\s*/, '').trim();
+    const colonIdx = cleaned.indexOf(':');
+    if (colonIdx === -1) continue;
+    const key = cleaned.substring(0, colonIdx).trim();
+    const value = cleaned.substring(colonIdx + 1).trim();
+    if (key && value) {
+      result[key] = value;
+    }
   }
   return result;
 }
@@ -45,7 +54,7 @@ const AnimatedElement: FC<{ children: React.ReactNode; delay?: number; className
   return <span ref={ref} className={`inline-flex opacity-0 ${className}`}>{children}</span>;
 };
 
-const MetaField: FC<{ label: string; value: string | null; className?: string; animate?: boolean; delay?: number }> = ({ label, value, className = "mb-6", animate = false, delay = 0 }) => {
+const MetaField: FC<{ fieldKey: string; value: string; className?: string; animate?: boolean; delay?: number }> = ({ fieldKey, value, className = "mb-6", animate = false, delay = 0 }) => {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (animate && ref.current) {
@@ -53,10 +62,9 @@ const MetaField: FC<{ label: string; value: string | null; className?: string; a
     }
   }, [animate, delay]);
 
-  if (!value) return null;
   return (
     <div ref={ref} className={`${className} ${animate ? 'opacity-0' : ''}`}>
-      <p className="text-[10px] text-white/40 uppercase tracking-widest mb-1">{label}</p>
+      <p className="text-[10px] text-white/40 uppercase tracking-widest mb-1">{toTitleCase(fieldKey)}</p>
       <p className="text-sm font-light">{value}</p>
     </div>
   );
@@ -128,7 +136,8 @@ const GalleryCarousel: FC<GalleryCarouselProps> = ({ slice }) => {
   const idx = modal?.index ?? 0;
   const current = images[idx];
   const meta = parseCopyright(current?.image?.copyright);
-  const hasMeta = !!(meta.takenBy || meta.location || meta.date);
+  const metaEntries = Object.entries(meta);
+  const hasMeta = metaEntries.length > 0;
 
   useScrollLock(isOpen);
 
@@ -305,16 +314,14 @@ const GalleryCarousel: FC<GalleryCarouselProps> = ({ slice }) => {
                 {showUI && (
                   <>
                     {hasMeta ? (
-                      <>
-                        <MetaField label="Photographer" value={meta.takenBy} animate delay={0} />
-                        <MetaField label="Location" value={meta.location} animate delay={0.1} />
-                        <MetaField label="Date" value={meta.date} animate delay={0.2} />
-                      </>
+                      metaEntries.map(([key, value], i) => (
+                        <MetaField key={key} fieldKey={key} value={value} animate delay={i * 0.1} />
+                      ))
                     ) : (
-                      <MetaField label="Image" value={counter} animate delay={0} />
+                      <MetaField fieldKey="image" value={counter} animate delay={0} />
                     )}
                     <div className="pt-6 border-t border-white/10">
-                      <AnimatedElement delay={0.3} className="text-[11px] text-white/30">{counter}</AnimatedElement>
+                      <AnimatedElement delay={metaEntries.length * 0.1 + 0.1} className="text-[11px] text-white/30">{counter}</AnimatedElement>
                     </div>
                   </>
                 )}
@@ -329,7 +336,7 @@ const GalleryCarousel: FC<GalleryCarouselProps> = ({ slice }) => {
                 <div className="flex items-center justify-between px-4 py-3 text-white h-14">
                   <div className="flex items-center gap-3">
                     <span className="text-xs text-white/50">{counter}</span>
-                    {meta.takenBy && <span className="text-xs text-white/70">{meta.takenBy}</span>}
+                    {metaEntries[0] && <span className="text-xs text-white/70">{metaEntries[0][1]}</span>}
                   </div>
                   <div className="flex items-center gap-1">
                     {hasMeta && (
@@ -349,16 +356,14 @@ const GalleryCarousel: FC<GalleryCarouselProps> = ({ slice }) => {
                     </button>
                   )}
                   {hasMeta ? (
-                    <>
-                      <MetaField label="Photographer" value={meta.takenBy} className="mb-2.5" animate delay={0} />
-                      <MetaField label="Location" value={meta.location} className="mb-2.5" animate delay={0.1} />
-                      <MetaField label="Date" value={meta.date} className="mb-0" animate delay={0.2} />
-                    </>
+                    metaEntries.map(([key, value], i, arr) => (
+                      <MetaField key={key} fieldKey={key} value={value} className={i === arr.length - 1 ? "mb-0" : "mb-2.5"} animate delay={i * 0.1} />
+                    ))
                   ) : (
-                    <MetaField label="Image" value={counter} className="mb-3" animate delay={0} />
+                    <MetaField fieldKey="image" value={counter} className="mb-3" animate delay={0} />
                   )}
                   <div className="flex items-center justify-between pt-3 border-t border-white/10">
-                    <AnimatedElement delay={0.25} className="text-[11px] text-white/30">{counter}</AnimatedElement>
+                    <AnimatedElement delay={metaEntries.length * 0.1 + 0.05} className="text-[11px] text-white/30">{counter}</AnimatedElement>
                     <div className="flex items-center gap-1">
                       <button onClick={() => nav(-1)} aria-label="Previous" className="p-2 text-white/60 hover:text-white"><Chevron dir="l" size={22} /></button>
                       <button onClick={() => nav(1)} aria-label="Next" className="p-2 text-white/60 hover:text-white"><Chevron dir="r" size={22} /></button>
