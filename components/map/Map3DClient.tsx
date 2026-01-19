@@ -231,18 +231,53 @@ async function add3DTilesLayers(
                         console.log(`[Clipping] Tileset loaded: ${config.id}`);
 
                         // Apply clipping to newly loaded models for this tileset (streaming)
+                        // This ensures clipping is applied to all LODs as they stream in
                         loadedTileset.tiles?.addEventListener('load-model', (e: { scene: THREE.Object3D }) => {
                             const tilesetEntry = tilesetsLocal.find((t) => t.id === config.id);
                             if (!tilesetEntry) return;
 
-                            // Recompute bounds as tiles stream in
-                            tilesetEntry.bounds = computeWorldBounds(tilesetEntry.group);
+                            // Get current clipping state
+                            const currentState = clippingStateRef.current;
 
-                            if (clippingStateRef.current.enabled && tilesetEntry.bounds) {
-                                const box = clippingStateRef.current.boxesById[config.id] ?? FULL_BOX;
-                                const yaw = clippingStateRef.current.yawDegById[config.id] ?? 0;
-                                const planes = createClippingPlanesFromBox(box, tilesetEntry.bounds, yaw);
+                            // Try to get bounds - if not ready, recompute from group
+                            let boundsToUse = tilesetEntry.bounds;
+                            if (!boundsToUse) {
+                                boundsToUse = computeWorldBounds(tilesetEntry.group);
+                                if (boundsToUse) {
+                                    tilesetEntry.bounds = boundsToUse;
+                                }
+                            }
+
+                            if (boundsToUse && currentState.enabled) {
+                                // Ensure renderer has localClippingEnabled set
+                                const { renderer } = clippingDataRef.current;
+                                if (renderer) {
+                                    renderer.localClippingEnabled = true;
+                                }
+
+                                const box = currentState.boxesById[config.id] ?? FULL_BOX;
+                                const yaw = currentState.yawDegById[config.id] ?? 0;
+                                const planes = createClippingPlanesFromBox(box, boundsToUse, yaw);
+
+                                // Apply clipping to the newly loaded scene (this is a new LOD/model)
                                 applyAxisAlignedClipping(e.scene, planes, true);
+
+                                // Also ensure the entire group has clipping applied (covers all meshes in the group)
+                                if (tilesetEntry.group) {
+                                    applyAxisAlignedClipping(tilesetEntry.group, planes, true);
+                                }
+
+                                console.log(`[Clipping] Applied clipping to new LOD for tileset ${config.id}`, {
+                                    box,
+                                    yaw,
+                                    planesCount: planes.length
+                                });
+                            } else if (!currentState.enabled) {
+                                // If clipping is disabled, clear planes from new models
+                                applyAxisAlignedClipping(e.scene, [], false);
+                            } else {
+                                // Bounds not ready yet - will retry when bounds are computed
+                                console.log(`[Clipping] Waiting for bounds for tileset ${config.id} before applying clipping to new LOD`);
                             }
                         });
                     }
