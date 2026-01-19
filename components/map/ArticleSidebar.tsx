@@ -151,6 +151,35 @@ const ArticleSidebar: React.FC<ArticleSidebarProps> = ({
                     </div>
                 </div>
             )}
+            {/* Legend at bottom */}
+            {!isMinimized && (
+                <div className="flex-shrink-0 border-t border-white/20 pt-3 md:pt-4 px-3 md:px-4 pb-3 md:pb-4">
+                    <div className="flex flex-col md:flex-row gap-2.5 md:gap-4">
+                        {/* Road line */}
+                        <div className="flex items-center gap-2.5">
+                            <svg className="flex-shrink-0 w-8 h-2" viewBox="0 0 32 8" preserveAspectRatio="none">
+                                <line
+                                    x1="0"
+                                    y1="4"
+                                    x2="32"
+                                    y2="4"
+                                    stroke="#C93535"
+                                    strokeWidth="8"
+                                    strokeOpacity="0.6"
+                                    strokeDasharray="3 2"
+                                    strokeLinecap="round"
+                                />
+                            </svg>
+                            <span className="font-poppins text-[10px] md:text-xs text-white/50">Weaving Roads</span>
+                        </div>
+                        {/* Article locations */}
+                        <div className="flex items-center gap-2.5">
+                            <div className="flex-shrink-0 w-6 h-6 rounded-full bg-[#FFCC00] border-2 border-white shadow-sm"></div>
+                            <span className="font-poppins text-[10px] md:text-xs text-white/50">Story Locations</span>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };
