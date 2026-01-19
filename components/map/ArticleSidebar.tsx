@@ -98,7 +98,7 @@ const ArticleSidebar: React.FC<ArticleSidebarProps> = ({
         >
             <div className={`p-3 md:p-4 flex-shrink-0 flex items-center justify-between ${isMinimized ? '' : 'border-b border-white/10'
                 }`}>
-                <h2 className="text-lg md:text-xl font-bold text-[var(--color-pink)]">Cuatro Ciénegas</h2>
+                <h2 className="font-poppins text-lg md:text-xl font-bold text-[var(--color-pink)]">Cuatro Ciénegas</h2>
                 <div className="bg-white/20 backdrop-blur-md rounded-xl border border-white/30 shadow-lg shadow-white/10">
                     <button
                         onClick={handleToggleMinimize}

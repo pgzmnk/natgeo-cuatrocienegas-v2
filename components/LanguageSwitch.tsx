@@ -126,7 +126,7 @@ export default function LanguageSwitch({ currentLocale }: LanguageSwitchProps) {
         <div className="relative" ref={dropdownRef}>
             <div className="rounded-xl border border-white">
                 <button
-                    className="flex items-center justify-center gap-1.5 px-3 h-12 text-white rounded-xl font-bold text-sm tracking-wide disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="font-poppins flex items-center justify-center gap-1.5 px-3 h-12 text-white rounded-xl font-bold text-sm tracking-wide disabled:opacity-50 disabled:cursor-not-allowed"
                     aria-label="Select language"
                     type="button"
                     onClick={() => !isLoading && setIsOpen(!isOpen)}
@@ -160,7 +160,7 @@ export default function LanguageSwitch({ currentLocale }: LanguageSwitchProps) {
                         <button
                             key={lang.code}
                             onClick={() => handleLanguageSwitch(lang.code)}
-                            className={`w-full px-4 py-3 text-left text-[var(--color-pink)] hover:bg-white/20 transition-colors duration-200 font-bold text-sm tracking-wider flex items-center justify-between ${currentLocale === lang.code ? 'bg-white/10' : ''
+                            className={`font-poppins w-full px-4 py-3 text-left text-[var(--color-pink)] hover:bg-white/20 transition-colors duration-200 font-bold text-sm tracking-wider flex items-center justify-between ${currentLocale === lang.code ? 'bg-white/10' : ''
                                 }`}
                             type="button"
                         >
