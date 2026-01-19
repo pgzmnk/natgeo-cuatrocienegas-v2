@@ -154,7 +154,7 @@ const ArticleSidebar: React.FC<ArticleSidebarProps> = ({
             {/* Legend at bottom */}
             {!isMinimized && (
                 <div className="flex-shrink-0 border-t border-white/20 pt-3 md:pt-4 px-3 md:px-4 pb-3 md:pb-4">
-                    <div className="flex flex-col md:flex-row gap-2.5 md:gap-4">
+                    <div className="flex flex-row gap-2.5 md:gap-4">
                         {/* Article locations */}
                         <div className="flex items-center gap-2.5">
                             <div className="flex-shrink-0 w-6 h-6 rounded-full bg-[#FFCC00] border-2 border-white shadow-sm"></div>
