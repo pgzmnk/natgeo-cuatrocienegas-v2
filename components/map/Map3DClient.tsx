@@ -383,6 +383,110 @@ class ResetViewControl implements mapboxgl.IControl {
     }
 }
 
+// Dual-handle range slider component
+interface DualRangeSliderProps {
+    min: number;
+    max: number;
+    step: number;
+    valueMin: number;
+    valueMax: number;
+    onChange: (min: number, max: number) => void;
+}
+
+const DualRangeSlider: React.FC<DualRangeSliderProps> = ({
+    min,
+    max,
+    step,
+    valueMin,
+    valueMax,
+    onChange,
+}) => {
+    const containerRef = React.useRef<HTMLDivElement>(null);
+    const [isDraggingMin, setIsDraggingMin] = React.useState(false);
+    const [isDraggingMax, setIsDraggingMax] = React.useState(false);
+
+    const getValueFromPosition = (clientX: number): number => {
+        if (!containerRef.current) return min;
+        const rect = containerRef.current.getBoundingClientRect();
+        const percent = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        return min + percent * (max - min);
+    };
+
+    const handleMouseDown = (isMin: boolean) => (e: React.MouseEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (isMin) {
+            setIsDraggingMin(true);
+        } else {
+            setIsDraggingMax(true);
+        }
+    };
+
+    React.useEffect(() => {
+        if (!isDraggingMin && !isDraggingMax) return;
+
+        const handleMouseMove = (e: MouseEvent) => {
+            const newValue = getValueFromPosition(e.clientX);
+            const steppedValue = Math.round(newValue / step) * step;
+            const clampedValue = Math.max(min, Math.min(max, steppedValue));
+
+            if (isDraggingMin) {
+                const newMin = Math.min(clampedValue, valueMax);
+                onChange(newMin, valueMax);
+            } else if (isDraggingMax) {
+                const newMax = Math.max(clampedValue, valueMin);
+                onChange(valueMin, newMax);
+            }
+        };
+
+        const handleMouseUp = () => {
+            setIsDraggingMin(false);
+            setIsDraggingMax(false);
+        };
+
+        document.addEventListener('mousemove', handleMouseMove);
+        document.addEventListener('mouseup', handleMouseUp);
+
+        return () => {
+            document.removeEventListener('mousemove', handleMouseMove);
+            document.removeEventListener('mouseup', handleMouseUp);
+        };
+    }, [isDraggingMin, isDraggingMax, min, max, step, valueMin, valueMax, onChange]);
+
+    const minPercent = ((valueMin - min) / (max - min)) * 100;
+    const maxPercent = ((valueMax - min) / (max - min)) * 100;
+
+    return (
+        <div ref={containerRef} className="relative h-8">
+            {/* Track background */}
+            <div className="absolute top-1/2 left-0 right-0 h-1.5 bg-white/20 rounded-full -translate-y-1/2" />
+
+            {/* Active range highlight */}
+            <div
+                className="absolute top-1/2 h-1.5 bg-white/60 rounded-full -translate-y-1/2"
+                style={{
+                    left: `${minPercent}%`,
+                    width: `${maxPercent - minPercent}%`,
+                }}
+            />
+
+            {/* Visual thumb for min - draggable */}
+            <div
+                className="absolute top-1/2 w-4 h-4 bg-white rounded-full border border-black/30 shadow-sm -translate-y-1/2 -translate-x-1/2 cursor-grab active:cursor-grabbing z-30 hover:scale-110 transition-transform"
+                style={{ left: `${minPercent}%` }}
+                onMouseDown={handleMouseDown(true)}
+            />
+
+            {/* Visual thumb for max - draggable */}
+            <div
+                className="absolute top-1/2 w-4 h-4 bg-white rounded-full border border-black/30 shadow-sm -translate-y-1/2 -translate-x-1/2 cursor-grab active:cursor-grabbing z-30 hover:scale-110 transition-transform"
+                style={{ left: `${maxPercent}%` }}
+                onMouseDown={handleMouseDown(false)}
+            />
+        </div>
+    );
+};
+
 interface Map3DClientProps {
     articles: ArticlePostDocument[];
     lang: SimpleLocale;
@@ -1050,95 +1154,56 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
 
                                 {/* X Axis */}
                                 <div>
-                                    <label className="block text-sm font-semibold mb-2">X Axis</label>
-                                    <div className="space-y-2">
-                                        <div>
-                                            <label className="text-xs">Min: {activeClipBox.xMin.toFixed(2)}</label>
-                                            <input
-                                                type="range"
-                                                min="0"
-                                                max="1"
-                                                step="0.01"
-                                                value={activeClipBox.xMin}
-                                                onChange={(e) => updateActiveBox({ xMin: parseFloat(e.target.value) })}
-                                                className="w-full"
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="text-xs">Max: {activeClipBox.xMax.toFixed(2)}</label>
-                                            <input
-                                                type="range"
-                                                min="0"
-                                                max="1"
-                                                step="0.01"
-                                                value={activeClipBox.xMax}
-                                                onChange={(e) => updateActiveBox({ xMax: parseFloat(e.target.value) })}
-                                                className="w-full"
-                                            />
-                                        </div>
+                                    <div className="flex items-center justify-between mb-2">
+                                        <label className="block text-sm font-semibold">X Axis</label>
+                                        <span className="text-xs opacity-80">
+                                            {activeClipBox.xMin.toFixed(2)} - {activeClipBox.xMax.toFixed(2)}
+                                        </span>
                                     </div>
+                                    <DualRangeSlider
+                                        min={0}
+                                        max={1}
+                                        step={0.01}
+                                        valueMin={activeClipBox.xMin}
+                                        valueMax={activeClipBox.xMax}
+                                        onChange={(min, max) => updateActiveBox({ xMin: min, xMax: max })}
+                                    />
                                 </div>
 
                                 {/* Y Axis */}
                                 <div>
-                                    <label className="block text-sm font-semibold mb-2">Y Axis</label>
-                                    <div className="space-y-2">
-                                        <div>
-                                            <label className="text-xs">Min: {activeClipBox.yMin.toFixed(2)}</label>
-                                            <input
-                                                type="range"
-                                                min="0"
-                                                max="1"
-                                                step="0.01"
-                                                value={activeClipBox.yMin}
-                                                onChange={(e) => updateActiveBox({ yMin: parseFloat(e.target.value) })}
-                                                className="w-full"
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="text-xs">Max: {activeClipBox.yMax.toFixed(2)}</label>
-                                            <input
-                                                type="range"
-                                                min="0"
-                                                max="1"
-                                                step="0.01"
-                                                value={activeClipBox.yMax}
-                                                onChange={(e) => updateActiveBox({ yMax: parseFloat(e.target.value) })}
-                                                className="w-full"
-                                            />
-                                        </div>
+                                    <div className="flex items-center justify-between mb-2">
+                                        <label className="block text-sm font-semibold">Y Axis</label>
+                                        <span className="text-xs opacity-80">
+                                            {activeClipBox.yMin.toFixed(2)} - {activeClipBox.yMax.toFixed(2)}
+                                        </span>
                                     </div>
+                                    <DualRangeSlider
+                                        min={0}
+                                        max={1}
+                                        step={0.01}
+                                        valueMin={activeClipBox.yMin}
+                                        valueMax={activeClipBox.yMax}
+                                        onChange={(min, max) => updateActiveBox({ yMin: min, yMax: max })}
+                                    />
                                 </div>
 
                                 {/* Z Axis */}
                                 <div>
-                                    <label className="block text-sm font-semibold mb-2">Z Axis</label>
-                                    <div className="space-y-2">
-                                        <div>
-                                            <label className="text-xs">Min: {activeClipBox.zMin.toFixed(2)}</label>
-                                            <input
-                                                type="range"
-                                                min="0"
-                                                max="1"
-                                                step="0.01"
-                                                value={activeClipBox.zMin}
-                                                onChange={(e) => updateActiveBox({ zMin: parseFloat(e.target.value) })}
-                                                className="w-full"
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="text-xs">Max: {activeClipBox.zMax.toFixed(2)}</label>
-                                            <input
-                                                type="range"
-                                                min="0"
-                                                max="1"
-                                                step="0.01"
-                                                value={activeClipBox.zMax}
-                                                onChange={(e) => updateActiveBox({ zMax: parseFloat(e.target.value) })}
-                                                className="w-full"
-                                            />
-                                        </div>
+                                    <div className="flex items-center justify-between mb-2">
+                                        <label className="block text-sm font-semibold">Z Axis</label>
+                                        <span className="text-xs opacity-80">
+                                            {activeClipBox.zMin.toFixed(2)} - {activeClipBox.zMax.toFixed(2)}
+                                        </span>
                                     </div>
+                                    <DualRangeSlider
+                                        min={0}
+                                        max={1}
+                                        step={0.01}
+                                        valueMin={activeClipBox.zMin}
+                                        valueMax={activeClipBox.zMax}
+                                        onChange={(min, max) => updateActiveBox({ zMin: min, zMax: max })}
+                                    />
                                 </div>
 
                                 {/* Presets */}
