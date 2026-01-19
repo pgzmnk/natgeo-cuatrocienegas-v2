@@ -357,7 +357,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
                         <RichText field={item.description} config={{ textColor: 'rgba(255,255,255,0.7)', textAlign: 'text-left', animated: false, maxWidth: '100%' }} />
                       </div>
                       <div className="flex items-center justify-between pt-3 border-t border-white/10">
-                        {href ? <TransitionLink href={href} className="text-[#FFCE00] text-sm font-medium hover:underline">Read more →</TransitionLink> : <span />}
+                        {href ? <TransitionLink href={href} className="font-poppins text-[#FFCE00] text-sm font-medium hover:underline">Read more →</TransitionLink> : <span />}
                         <button onClick={e => { e.preventDefault(); e.stopPropagation(); setShareOpen({ url: typeof window !== 'undefined' ? window.location.href : '', title: item.year || 'Cuatro Ciénegas', image: item.image?.url ?? undefined }); }} className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/70 hover:text-white transition-all" aria-label="Share">
                           <ShareIcon />
                         </button>

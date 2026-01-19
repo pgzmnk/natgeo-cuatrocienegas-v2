@@ -60,23 +60,23 @@ const ArticleListItem: React.FC<ArticleListItemProps> = ({
                             : 'bg-gray-500'
                             }`}
                     />
-                    <h3 className="font-semibold text-[var(--color-pink)] text-xs md:text-sm break-words">{title}</h3>
+                    <h3 className="font-poppins font-semibold text-[var(--color-pink)] text-xs md:text-sm break-words">{title}</h3>
                 </div>
             </button>
             {isSelected && !isMinimized && (
                 <>
-                    <p className="text-xs text-gray-300 mt-1.5 md:mt-2 leading-relaxed break-words overflow-hidden">
+                    <p className="font-poppins text-xs text-gray-300 mt-1.5 md:mt-2 leading-relaxed break-words overflow-hidden">
                         {data.description || 'No description available'}
                     </p>
                     {enabled ? (
                         <TransitionLink
                             href={articleUrl}
-                            className="inline-block bg-yellow-500/90 hover:bg-yellow-500 text-black font-semibold px-3 py-1 rounded-lg text-xs transition-all duration-200 w-full text-center shadow-lg hover:shadow-yellow-500/30 mt-1.5 md:mt-2"
+                            className="font-poppins inline-block bg-yellow-500/90 hover:bg-yellow-500 text-black font-semibold px-3 py-1 rounded-lg text-xs transition-all duration-200 w-full text-center shadow-lg hover:shadow-yellow-500/30 mt-1.5 md:mt-2"
                         >
                             Read Article →
                         </TransitionLink>
                     ) : (
-                        <div className="inline-block bg-gray-500/30 text-gray-400 font-semibold px-3 py-1 rounded-lg text-xs w-full text-center cursor-not-allowed mt-1.5 md:mt-2">
+                        <div className="font-poppins inline-block bg-gray-500/30 text-gray-400 font-semibold px-3 py-1 rounded-lg text-xs w-full text-center cursor-not-allowed mt-1.5 md:mt-2">
                             Coming Soon
                         </div>
                     )}
