@@ -9,6 +9,7 @@ import * as THREE from "three";
 import MapMarkers from "./MapMarkers";
 import ArticleSidebar from "./ArticleSidebar";
 import Pegman, { PegmanRef } from "./Pegman";
+import MarkerTooltip from "./MarkerTooltip";
 import type { LocationData } from "./types";
 import type { ArticlePostDocument } from "@/prismicio-types";
 import { SimpleLocale } from "@/i18n";
@@ -1058,6 +1059,14 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
                         />
                     )}
                 </div>
+
+                {/* Marker Tooltip - shows image when article is selected */}
+                {mapReady && (
+                    <MarkerTooltip
+                        map={map.current}
+                        selectedLocation={selectedLocation}
+                    />
+                )}
 
                 <ArticleSidebar
                     articles={articles}

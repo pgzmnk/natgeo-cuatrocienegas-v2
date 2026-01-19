@@ -10,4 +10,5 @@ export interface LocationData {
     locale: SimpleLocale;
     url: string;
     enabled: boolean;
+    imageUrl?: string;
 }
