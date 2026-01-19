@@ -618,6 +618,54 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
         }
     }, [clipBoxesById, clipYawDegById, selectedTilesetId]);
 
+    const handleCenterOnTileset = useCallback(() => {
+        if (!selectedTilesetId || !map.current) return;
+
+        const tileset = clippingDataRef.current.tilesets.find((t) => t.id === selectedTilesetId);
+        if (!tileset || !tileset.bounds) {
+            console.warn(`[Clipping] Cannot center on tileset ${selectedTilesetId} - bounds not available`);
+            return;
+        }
+
+        // Get the center of the bounds in world coordinates
+        const bounds = tileset.bounds;
+        const centerWorld = bounds.getCenter(new THREE.Vector3());
+
+        // Convert world coordinates (meters) to geographic coordinates
+        // The refCenter is DEFAULT_VIEW.center, and world coords are in meters from that point
+        // Approximate conversion: 1 degree latitude ≈ 111,000 meters
+        // 1 degree longitude ≈ 111,000 * cos(latitude) meters
+        const refCenter = DEFAULT_VIEW.center;
+        const latOffset = centerWorld.y / 111000; // meters to degrees latitude
+        const lngOffset = centerWorld.x / (111000 * Math.cos(refCenter[1] * Math.PI / 180)); // meters to degrees longitude
+
+        const targetCenter: [number, number] = [
+            refCenter[0] + lngOffset,
+            refCenter[1] + latOffset,
+        ];
+
+        // Calculate appropriate zoom based on bounds size
+        const size = bounds.getSize(new THREE.Vector3());
+        const maxSize = Math.max(size.x, size.y);
+        // Convert size in meters to approximate zoom level
+        // Rough approximation: larger size = lower zoom
+        const estimatedZoom = Math.max(14, Math.min(18, 18 - Math.log10(maxSize / 100)));
+
+        map.current.flyTo({
+            center: targetCenter,
+            zoom: estimatedZoom,
+            pitch: 55,
+            bearing: 0,
+            duration: 1500,
+        });
+
+        console.log(`[Clipping] Centering view on tileset ${selectedTilesetId}`, {
+            center: targetCenter,
+            zoom: estimatedZoom,
+            boundsCenter: centerWorld,
+        });
+    }, [selectedTilesetId]);
+
     // Apply clipping dynamically when per-tileset config or clippingEnabled changes
     // Always run this effect, not just in debug mode
     useEffect(() => {
@@ -957,6 +1005,14 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
                                     className="px-3 py-2 bg-white/10 hover:bg-white/20 disabled:opacity-50 disabled:hover:bg-white/10 rounded text-xs"
                                 >
                                     {saveState.status === "saving" ? "Saving…" : "Save"}
+                                </button>
+                                <button
+                                    onClick={handleCenterOnTileset}
+                                    disabled={!selectedTilesetId}
+                                    className="px-3 py-2 bg-white/10 hover:bg-white/20 disabled:opacity-50 disabled:hover:bg-white/10 rounded text-xs"
+                                    title="Center view on selected tileset"
+                                >
+                                    Center
                                 </button>
                                 <div className="text-xs opacity-80">
                                     {saveState.status === "saved" ? (saveState.message ?? "Saved") : null}
