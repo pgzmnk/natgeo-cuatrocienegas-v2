@@ -161,7 +161,7 @@ const DEFAULT_VIEW = {
 
 // Function to add 3D tiles layers from tilesets.json
 async function add3DTilesLayers(
-    mapInstance: mapboxgl.Map, 
+    mapInstance: mapboxgl.Map,
     isDebugMode: boolean,
     clippingDataRef: React.MutableRefObject<{
         tilesets: Array<{ id: string; group: THREE.Object3D; bounds: THREE.Box3 | null }>;
@@ -216,18 +216,6 @@ async function add3DTilesLayers(
         // Loop through tilesets and add each one
         for (const config of tilesets) {
             if (config.hide) continue;
-
-            // Render clip polygon as red outline if present (debug only)
-            if (isDebugMode && config.clip && typeof config.clip === 'object') {
-                const sourceId = `clip-${config.id}`;
-                mapInstance.addSource(sourceId, { type: 'geojson', data: config.clip });
-                mapInstance.addLayer({
-                    id: `${sourceId}-line`,
-                    type: 'line',
-                    source: sourceId,
-                    paint: { 'line-color': '#ff0000', 'line-width': 2 }
-                });
-            }
 
             const tileset = scene.addTileset({
                 id: config.id,
@@ -298,7 +286,7 @@ async function add3DTilesLayers(
                 });
             }
 
-                onReady();
+            onReady();
         }, 3000);
     } catch (error) {
         console.error('Failed to load 3D tilesets:', error);
@@ -376,9 +364,9 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
     const [mapReady, setMapReady] = useState(false);
     const [selectedArticle, setSelectedArticle] = useState<ArticlePostDocument | null>(null);
     const [selectedLocation, setSelectedLocation] = useState<LocationData | null>(null);
-    
+
     // Clipping control state
-    const [clippingEnabled, setClippingEnabled] = useState(false);
+    const [clippingEnabled, setClippingEnabled] = useState(true);
     const [tilesetsUi, setTilesetsUi] = useState<Array<{ id: string }>>([]);
     const [selectedTilesetId, setSelectedTilesetId] = useState<string>("");
     const [clipBoxesById, setClipBoxesById] = useState<Record<string, ClippingBox>>({});
@@ -395,14 +383,14 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
     });
 
     const clippingStateRef = useRef<{ enabled: boolean; boxesById: Record<string, ClippingBox>; yawDegById: Record<string, number> }>({
-        enabled: false,
+        enabled: true,
         boxesById: {},
         yawDegById: {},
     });
 
-    // Load tilesets.json for selector + initial per-tileset clipBox configs (debug only)
+    // Load tilesets.json for selector + initial per-tileset clipBox configs
+    // Always load to get clipBox configs, even when not in debug mode
     useEffect(() => {
-        if (!isDebugMode) return;
 
         let cancelled = false;
         (async () => {
@@ -444,12 +432,17 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
                     initialYaw[id] = Number.isFinite(yawDeg) ? yawDeg : 0;
                 });
 
-                setTilesetsUi(uiList);
+                // Only set UI state in debug mode
+                if (isDebugMode) {
+                    setTilesetsUi(uiList);
+                    setSelectedTilesetId((prev) => prev || uiList[0]?.id || "");
+                }
+
+                // Always set clipBox configs (needed for clipping even outside debug mode)
                 setClipBoxesById(initialBoxes);
                 setClipYawDegById(initialYaw);
-                setSelectedTilesetId((prev) => prev || uiList[0]?.id || "");
             } catch (e) {
-                console.error("[Clipping] Failed to load /tilesets.json for UI", e);
+                console.error("[Clipping] Failed to load /tilesets.json", e);
             }
         })();
 
@@ -569,9 +562,8 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
     }, [clipBoxesById, clipYawDegById, selectedTilesetId]);
 
     // Apply clipping dynamically when per-tileset config or clippingEnabled changes
+    // Always run this effect, not just in debug mode
     useEffect(() => {
-        if (!isDebugMode) return;
-
         // Keep refs in sync for async tile load callbacks
         clippingStateRef.current = { enabled: clippingEnabled, boxesById: clipBoxesById, yawDegById: clipYawDegById };
 
@@ -611,18 +603,38 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
             console.log(`[Clipping] Applied per-tileset clipping to ${appliedCount}/${tilesets.length} tilesets`);
         } else {
             console.log('[Clipping] Disabling clipping');
-            
-            // Disable on renderer
-            if (renderer) {
-                renderer.localClippingEnabled = false;
-            }
 
+            // Keep localClippingEnabled = true even when clipping is disabled
             // Remove from all tilesets
             tilesets.forEach((t) => {
                 applyAxisAlignedClipping(t.group, [], false);
             });
         }
-    }, [clippingEnabled, clipBoxesById, clipYawDegById, isDebugMode]);
+    }, [clippingEnabled, clipBoxesById, clipYawDegById]);
+
+    // Always ensure localClippingEnabled is true regardless of debug mode
+    useEffect(() => {
+        if (!mapReady) return;
+
+        const checkAndEnable = () => {
+            const { renderer } = clippingDataRef.current;
+            if (renderer) {
+                renderer.localClippingEnabled = true;
+            }
+        };
+
+        // Check immediately and periodically until renderer is available
+        checkAndEnable();
+        const interval = setInterval(() => {
+            checkAndEnable();
+            // Stop checking once renderer is set
+            if (clippingDataRef.current.renderer) {
+                clearInterval(interval);
+            }
+        }, 500);
+
+        return () => clearInterval(interval);
+    }, [mapReady]);
 
     // Fix mobile viewport height and lock page scroll on mount
     useEffect(() => {
@@ -845,9 +857,9 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
 
                 {/* Clipping Control Panel */}
                 {isDebugMode && (
-                    <div className="absolute top-4 right-4 bg-black/90 text-white p-4 rounded-lg border border-white/20 z-50 w-80 max-h-[calc(100vh-2rem)] overflow-y-auto">
+                    <div className="absolute top-20 md:top-28 right-4 bg-black/90 text-white p-4 rounded-lg border border-white/20 z-50 w-80 max-h-[calc(100vh-2rem)] overflow-y-auto">
                         <h3 className="text-lg font-bold mb-4">Axis-Aligned Clipping</h3>
-                        
+
                         <div className="mb-4">
                             <label className="flex items-center gap-2 cursor-pointer">
                                 <input
