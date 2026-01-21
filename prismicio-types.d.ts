@@ -209,7 +209,7 @@ interface ArticlePostDocumentData {
   article_main_background_color: prismic.ColorField;
 
   /**
-   * Article Main Color field in *Article Post*
+   * Article Main Font Color field in *Article Post*
    *
    * - **Field Type**: Color
    * - **Placeholder**: *None*

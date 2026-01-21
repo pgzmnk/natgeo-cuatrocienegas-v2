@@ -93,10 +93,10 @@
           "placeholder": "Please Enter Article Main Background Color"
         }
       },
-      "article_main_color": {
+      "article_main_font_color": {
         "type": "Color",
         "config": {
-          "label": "Article Main Color",
+          "label": "Article Main Font Color",
           "placeholder": ""
         }
       },
