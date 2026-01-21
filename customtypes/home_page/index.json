@@ -11,12 +11,6 @@
         "fieldset": "Slice Zone",
         "config": {
           "choices": {
-            "scrolly_three": {
-              "type": "SharedSlice"
-            },
-            "three_js3_d_tiles": {
-              "type": "SharedSlice"
-            },
             "media_scale": {
               "type": "SharedSlice"
             },
@@ -24,12 +18,6 @@
               "type": "SharedSlice"
             },
             "before_after": {
-              "type": "SharedSlice"
-            },
-            "scale_video": {
-              "type": "SharedSlice"
-            },
-            "floating_images": {
               "type": "SharedSlice"
             },
             "horizontal_scroll": {

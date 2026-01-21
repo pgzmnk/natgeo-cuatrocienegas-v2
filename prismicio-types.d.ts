@@ -209,15 +209,15 @@ interface ArticlePostDocumentData {
   article_main_background_color: prismic.ColorField;
 
   /**
-   * Article Main Color field in *Article Post*
+   * Article Main Font Color field in *Article Post*
    *
    * - **Field Type**: Color
    * - **Placeholder**: *None*
-   * - **API ID Path**: article_post.article_main_color
+   * - **API ID Path**: article_post.article_main_font_color
    * - **Tab**: Main
    * - **Documentation**: https://prismic.io/docs/fields/color
    */
-  article_main_color: prismic.ColorField;
+  article_main_font_color: prismic.ColorField;
 
   /**
    * Article Header Font Color field in *Article Post*
@@ -312,13 +312,9 @@ export type ArticlePostDocument<Lang extends string = string> =
   >;
 
 type HomePageDocumentDataSlicesSlice =
-  | ScrollyThreeSlice
-  | ThreeJs3DTilesSlice
   | MediaScaleSlice
   | ArticleHeaderBlockSlice
   | BeforeAfterSlice
-  | ScaleVideoSlice
-  | FloatingImagesSlice
   | HorizontalScrollSlice
   | BlockSequenceSlice
   | SequenceSlice;
@@ -510,16 +506,11 @@ export type Map2Document<Lang extends string = string> =
 
 type PageDocumentDataSlicesSlice =
   | IframeSlice
-  | ScrollyThreeSlice
-  | ThreeJs3DTilesSlice
   | GalleryCarouselSlice
   | ArticleGridBlockSlice
   | MediaScaleSlice
   | ArticleHeaderBlockSlice
-  | ArticleHeroSlice
   | BeforeAfterSlice
-  | ScaleVideoSlice
-  | HeroSlice
   | SequenceSlice
   | BlockSequenceSlice
   | HorizontalScrollSlice;
@@ -948,6 +939,16 @@ export interface ArticleGridBlockSliceOneColumnPrimary {
    * - **Documentation**: https://prismic.io/docs/fields/image
    */
   image: prismic.ImageField<never>;
+
+  /**
+   * Video URL (YouTube) field in *ArticleGridBlock → One Column → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: e.g. https://www.youtube.com/watch?v=VIDEO_ID or https://youtu.be/VIDEO_ID
+   * - **API ID Path**: article_grid_block.oneColumn.primary.video_url
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  video_url: prismic.KeyTextField;
 
   /**
    * Image Display field in *ArticleGridBlock → One Column → Primary*

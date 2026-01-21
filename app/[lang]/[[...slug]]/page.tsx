@@ -155,7 +155,8 @@ export default async function Page({ params: paramsPromise }: PageProps) {
     if (docType === PrismicDocumentType.ARTICLE_POST) {
         const articleData = page.data as ArticlePostDocumentData;
         const backgroundColor = articleData.article_main_background_color || '#000000';
-        const mainColor = articleData.article_main_color || '#ffffff';
+        const mainColor = articleData.article_main_font_color || '#ffffff';
+        const headerFontColor = articleData.article_header_font_color || mainColor;
 
         // Fetch adjacent articles for navigation
         const { previous, next } = await getAdjacentArticles(uid, fullLocale, lang as SimpleLocale);
@@ -186,7 +187,7 @@ export default async function Page({ params: paramsPromise }: PageProps) {
                     <ArticleNavigation
                         previous={previous}
                         next={next}
-                        textColor={mainColor}
+                        textColor={headerFontColor}
                         backgroundColor={backgroundColor}
                     />
                 </article>

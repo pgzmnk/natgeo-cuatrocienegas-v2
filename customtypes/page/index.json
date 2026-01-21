@@ -20,12 +20,6 @@
             "iframe": {
               "type": "SharedSlice"
             },
-            "scrolly_three": {
-              "type": "SharedSlice"
-            },
-            "three_js3_d_tiles": {
-              "type": "SharedSlice"
-            },
             "gallery_carousel": {
               "type": "SharedSlice"
             },
@@ -38,16 +32,7 @@
             "article_header_block": {
               "type": "SharedSlice"
             },
-            "article_hero": {
-              "type": "SharedSlice"
-            },
             "before_after": {
-              "type": "SharedSlice"
-            },
-            "scale_video": {
-              "type": "SharedSlice"
-            },
-            "hero": {
               "type": "SharedSlice"
             },
             "sequence": {
