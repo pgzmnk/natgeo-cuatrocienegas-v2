@@ -2,19 +2,19 @@ import type { SimpleLocale } from '@/i18n';
 
 interface ArticleHeroStrings {
   wordsBy: string;
-  asToldTo: string;
+  asToldBy: string;
   photographBy: string;
 }
 
 const ARTICLE_HERO_STRINGS: Record<SimpleLocale, ArticleHeroStrings> = {
   en: {
     wordsBy: 'Words by',
-    asToldTo: 'As told by',
+    asToldBy: 'As told by',
     photographBy: 'Photograph by'
   },
   es: {
     wordsBy: 'Palabras de',
-    asToldTo: 'Contado por',
+    asToldBy: 'Contado por',
     photographBy: 'Fotografía de'
   }
 };

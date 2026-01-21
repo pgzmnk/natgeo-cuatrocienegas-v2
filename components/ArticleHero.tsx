@@ -125,7 +125,7 @@ const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale }) => {
 
                     {isFilled.keyText(data.as_told_by) && (
                         <div style={{ color: headerFontColor }}>
-                            <MemoizedAnimatedSubs phrase={strings.asToldTo} as="span" className="font-averia-serif-libre text-sm font-normal tracking-wider uppercase block mb-1 sm:mb-2" style={{ opacity: 0.8, color: headerFontColor }} direction="center" once={true} delay={0.6} />
+                            <MemoizedAnimatedSubs phrase={strings.asToldBy} as="span" className="font-averia-serif-libre text-sm font-normal tracking-wider uppercase block mb-1 sm:mb-2" style={{ opacity: 0.8, color: headerFontColor }} direction="center" once={true} delay={0.6} />
                             <MemoizedAnimatedSubs phrase={data.as_told_by} as="div" className="font-body text-md md:text-lg lg:text-xl font-medium tracking-wide uppercase drop-shadow-md" style={{ opacity: 0.9, color: headerFontColor }} direction="center" once={true} delay={0.8} />
                         </div>
                     )}
