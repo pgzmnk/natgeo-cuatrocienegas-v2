@@ -9,12 +9,12 @@ interface ArticleHeroStrings {
 const ARTICLE_HERO_STRINGS: Record<SimpleLocale, ArticleHeroStrings> = {
   en: {
     wordsBy: 'Words by',
-    asToldTo: 'As told to',
+    asToldTo: 'As told by',
     photographBy: 'Photograph by'
   },
   es: {
     wordsBy: 'Palabras de',
-    asToldTo: 'Contado a',
+    asToldTo: 'Contado por',
     photographBy: 'Fotografía de'
   }
 };
