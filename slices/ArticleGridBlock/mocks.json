@@ -76,5 +76,49 @@
 			}
 		},
 		"items": []
+	},
+	{
+		"__TYPE__": "SharedSliceContent",
+		"variation": "oneColumn",
+		"primary": {
+			"content": {
+				"__TYPE__": "StructuredTextContent",
+				"value": [
+					{
+						"type": "heading2",
+						"content": {
+							"text": "Single Column with YouTube Video"
+						}
+					},
+					{
+						"type": "paragraph",
+						"content": {
+							"text": "This example demonstrates the one column layout with a YouTube video instead of an image."
+						}
+					}
+				]
+			},
+			"text_alignment": {
+				"__TYPE__": "FieldContent",
+				"value": "left",
+				"type": "Select"
+			},
+			"video_url": {
+				"__TYPE__": "FieldContent",
+				"value": "https://www.youtube.com/watch?v=xuP4g7IDgDM",
+				"type": "Text"
+			},
+			"image_on_right": {
+				"__TYPE__": "FieldContent",
+				"value": true,
+				"type": "Boolean"
+			},
+			"text_color": {
+				"__TYPE__": "FieldContent",
+				"value": "#333333",
+				"type": "Color"
+			}
+		},
+		"items": []
 	}
 ]
