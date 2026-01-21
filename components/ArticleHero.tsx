@@ -104,13 +104,13 @@ const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale }) => {
                             field={data.article_title}
                             components={{
                                 heading1: ({ children }) => (
-                                    <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as="h1" className="font-bamba-bold text-4xl sm:text-6xl md:text-7xl lg:text-8xl xl:text-9xl font-bold leading-none tracking-[0.4rem] drop-shadow-2xl mb-4" style={{ color: headerFontColor }} direction="center" once={true} />
+                                    <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as="h1" className="font-bamba-bold text-4xl sm:text-6xl md:text-7xl lg:text-8xl xl:text-9xl font-bold leading-none tracking-[0.4rem] drop-shadow-2xl mb-4" style={{ color: headerFontColor, fontFamily: 'var(--font-bamba-bold)' }} direction="center" once={true} />
                                 ),
                                 heading2: ({ children }) => (
-                                    <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as="h2" className="font-bamba-bold text-3xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-bold leading-none tracking-tight drop-shadow-2xl mb-4" style={{ color: headerFontColor }} direction="center" once={true} />
+                                    <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as="h2" className="font-bamba-bold text-3xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-bold leading-none tracking-tight drop-shadow-2xl mb-4" style={{ color: headerFontColor, fontFamily: 'var(--font-bamba-bold)' }} direction="center" once={true} />
                                 ),
                                 heading3: ({ children }) => (
-                                    <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as="h3" className="font-bamba-bold text-2xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-semibold leading-tight tracking-tight drop-shadow-2xl mb-4" style={{ color: headerFontColor }} direction="center" once={true} />
+                                    <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as="h3" className="font-bamba-bold text-2xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-semibold leading-tight tracking-tight drop-shadow-2xl mb-4" style={{ color: headerFontColor, fontFamily: 'var(--font-bamba-bold)' }} direction="center" once={true} />
                                 ),
                                 paragraph: ({ children }) => (
                                     <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as="p" className="font-averia-serif-libre text-xl sm:text-2xl md:text-3xl lg:text-4xl font-light italic leading-relaxed drop-shadow-lg mb-4" style={{ opacity: 0.9, color: headerFontColor }} direction="center" once={true} />
