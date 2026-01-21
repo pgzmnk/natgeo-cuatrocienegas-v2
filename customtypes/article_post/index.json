@@ -38,7 +38,7 @@
       "photograph_by": {
         "type": "Text",
         "config": {
-          "label": "Photograph by",
+          "label": "Photographs by",
           "placeholder": ""
         }
       },

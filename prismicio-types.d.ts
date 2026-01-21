@@ -213,11 +213,11 @@ interface ArticlePostDocumentData {
    *
    * - **Field Type**: Color
    * - **Placeholder**: *None*
-   * - **API ID Path**: article_post.article_main_color
+   * - **API ID Path**: article_post.article_main_font_color
    * - **Tab**: Main
    * - **Documentation**: https://prismic.io/docs/fields/color
    */
-  article_main_color: prismic.ColorField;
+  article_main_font_color: prismic.ColorField;
 
   /**
    * Article Header Font Color field in *Article Post*

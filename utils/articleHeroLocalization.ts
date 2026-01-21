@@ -10,7 +10,7 @@ const ARTICLE_HERO_STRINGS: Record<SimpleLocale, ArticleHeroStrings> = {
   en: {
     wordsBy: 'Words by',
     asToldBy: 'As told by',
-    photographBy: 'Photograph by'
+    photographBy: 'Photos by'
   },
   es: {
     wordsBy: 'Palabras de',
