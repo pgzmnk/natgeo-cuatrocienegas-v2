@@ -72,7 +72,7 @@ const parseYouTubeTags = (field: RichTextField): ContentSegment[] => {
 
         // Add text before this video
         if (currentIndex < videoIndex) {
-          currentText = [...currentText, ...field.slice(currentIndex, videoIndex)];
+          currentText = [...currentText, ...field.slice(currentIndex, videoIndex)] as RichTextField;
         }
 
         // Check if there's text before the YouTube tag in the same paragraph
@@ -84,7 +84,7 @@ const parseYouTubeTags = (field: RichTextField): ContentSegment[] => {
               ...block,
               text: textBefore
             }
-          ];
+          ] as RichTextField;
         }
 
         // Add accumulated text as a segment if it exists
@@ -95,7 +95,7 @@ const parseYouTubeTags = (field: RichTextField): ContentSegment[] => {
 
         // Extract text after the YouTube tag in the same paragraph and all blocks until next video
         const textAfterInBlock = block.text.replace(/<youtube>.*?<\/youtube>/i, '').trim();
-        const afterVideo: RichTextField = [];
+        const afterVideo: any[] = [];
 
         if (textAfterInBlock) {
           afterVideo.push({
@@ -113,7 +113,7 @@ const parseYouTubeTags = (field: RichTextField): ContentSegment[] => {
         segments.push({
           type: 'video',
           videoUrl,
-          textAfter: afterVideo
+          textAfter: afterVideo as RichTextField
         });
 
         currentIndex = nextVideoIndex;
@@ -123,7 +123,7 @@ const parseYouTubeTags = (field: RichTextField): ContentSegment[] => {
 
   // Add any remaining text after the last video
   if (currentIndex < field.length) {
-    currentText = [...currentText, ...field.slice(currentIndex)];
+    currentText = [...currentText, ...field.slice(currentIndex)] as RichTextField;
   }
   if (currentText.length > 0) {
     segments.push({ type: 'text', content: currentText });
