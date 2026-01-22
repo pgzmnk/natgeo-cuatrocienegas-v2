@@ -42,13 +42,6 @@
           "placeholder": ""
         }
       },
-      "words_by": {
-        "type": "Text",
-        "config": {
-          "label": "Words By",
-          "placeholder": ""
-        }
-      },
       "bottom_subtitle": {
         "type": "Text",
         "config": {
