@@ -72,6 +72,18 @@
           "default_value": false
         }
       },
+      "content_category": {
+        "type": "Select",
+        "config": {
+          "label": "Content Category",
+          "placeholder": "",
+          "default_value": "article",
+          "options": [
+            "article",
+            "gallery"
+          ]
+        }
+      },
       "name": {
         "type": "Text",
         "config": {
