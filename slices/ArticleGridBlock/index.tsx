@@ -168,11 +168,11 @@ const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, index, context }) 
       maxWidth: '100%'
     };
 
-    const contentElement = hasContent && !hasYouTubeInText && (
+    const contentElement = hasContent && !hasYouTubeInText ? (
       <div className="w-full flex flex-col">
         <RichText field={contentField as RichTextField} config={richTextConfig} />
       </div>
-    );
+    ) : null;
 
     const imageData = (slice.primary as { image: { url: string; alt?: string; dimensions?: { width: number; height: number } } }).image;
     const isCover = imageDisplay === 'cover';
@@ -271,6 +271,39 @@ const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, index, context }) 
                 );
               }
             })}
+          </div>
+        </section>
+      );
+    }
+
+    // Special layout for image with text wrapping (reusing YouTube video logic)
+    if (hasImage && hasContent) {
+      return (
+        <section id={sectionId} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="w-full px-4 py-12">
+          <div className="xl:max-w-[1550px] mx-auto">
+            <div className="relative w-full">
+              {imageOnRight ? (
+                <>
+                  <div className="md:float-right md:w-[calc(50%-0.75rem)] md:ml-6 lg:w-[calc(50%-1rem)] lg:ml-8 xl:w-[calc(50%-1.5rem)] xl:ml-12 mb-6 md:mb-8 lg:mb-12">
+                    {imageElement}
+                  </div>
+                  <div>
+                    <RichText field={contentField as RichTextField} config={richTextConfig} />
+                  </div>
+                  <div className="clear-both"></div>
+                </>
+              ) : (
+                <>
+                  <div className="md:float-left md:w-[calc(50%-0.75rem)] md:mr-6 lg:w-[calc(50%-1rem)] lg:mr-8 xl:w-[calc(50%-1.5rem)] xl:mr-12 mb-6 md:mb-8 lg:mb-12">
+                    {imageElement}
+                  </div>
+                  <div>
+                    <RichText field={contentField as RichTextField} config={richTextConfig} />
+                  </div>
+                  <div className="clear-both"></div>
+                </>
+              )}
+            </div>
           </div>
         </section>
       );
