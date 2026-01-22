@@ -131,17 +131,6 @@ interface ArticlePostDocumentData {
   photograph_by: prismic.KeyTextField;
 
   /**
-   * Words By field in *Article Post*
-   *
-   * - **Field Type**: Text
-   * - **Placeholder**: *None*
-   * - **API ID Path**: article_post.words_by
-   * - **Tab**: Main
-   * - **Documentation**: https://prismic.io/docs/fields/text
-   */
-  words_by: prismic.KeyTextField;
-
-  /**
    * Bottom Subtitle field in *Article Post*
    *
    * - **Field Type**: Text

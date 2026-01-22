@@ -42,13 +42,6 @@
           "placeholder": ""
         }
       },
-      "words_by": {
-        "type": "Text",
-        "config": {
-          "label": "Words By",
-          "placeholder": ""
-        }
-      },
       "bottom_subtitle": {
         "type": "Text",
         "config": {
@@ -70,6 +63,18 @@
           "placeholder_false": "false",
           "placeholder_true": "true",
           "default_value": false
+        }
+      },
+      "content_category": {
+        "type": "Select",
+        "config": {
+          "label": "Content Category",
+          "placeholder": "",
+          "default_value": "article",
+          "options": [
+            "article",
+            "gallery"
+          ]
         }
       },
       "name": {

@@ -1,7 +1,7 @@
 [
     {
         "id": "poza-churince",
-        "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_28oct2025_pozachurince_dia4/3dtiles_cesium_v1p1/tileset.json",
+        "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_28oct2025_pozachurince_dia4/3dtiles_cesium_v1p0/tileset.json",
         "positionz": 679,
         "clipBox": {
             "xMin": 0.23,
@@ -78,6 +78,7 @@
         "id": "kiko2_mezquites",
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_23sep2025_kiko2_mezquites/kiko2_mezquites_23sep2025_3dtiles_cesium_v1p1/tileset.json",
         "positionz": 475,
+        "notes": "This is the version that looks geometrically unappealing. The other version is the one that looks good.",
         "hide": false,
         "clipBox": {
             "xMin": 0.26,
