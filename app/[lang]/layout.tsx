@@ -142,11 +142,12 @@ export default async function LangLayout({ children, params }: LayoutProps) {
         // Settings failed to load, continue without them
     }
 
-    // Check if current page is a map or three page
+    // Check if current page is a map, three page, or home page
     const headersList = await headers();
     const pathname = headersList.get('x-pathname') || headersList.get('x-invoke-path') || '';
     const isMapPage = pathname === '/en/map' || pathname === '/es/map';
     const isThreePage = pathname === '/en/three' || pathname === '/es/three';
+    const isHomePage = pathname === '/en' || pathname === '/es' || pathname === '';
 
     return (
         <html lang={lang} >
@@ -154,7 +155,7 @@ export default async function LangLayout({ children, params }: LayoutProps) {
                 <head>
                     <script async defer src="https://static.cdn.prismic.io/prismic.js?new=true&repo=natgeo-cuatrocienegas"></script>
                 </head>
-                <body className={`${averiaSerifLibre.variable} ${bambaBold.variable} ${boska.variable} ${switzer.variable} ${poppins.variable} ${inter.variable}`}>
+                <body className={`${averiaSerifLibre.variable} ${bambaBold.variable} ${boska.variable} ${switzer.variable} ${poppins.variable} ${inter.variable} ${isHomePage ? 'pt-8 md:pt-10' : ''}`}>
                     {/* Google Analytics */}
                     <Script
                         src="https://www.googletagmanager.com/gtag/js?id=G-H74H8NMD3S"

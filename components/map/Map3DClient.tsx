@@ -334,9 +334,11 @@ class ResetViewControl implements mapboxgl.IControl {
     private container: HTMLDivElement | null = null;
     private map: mapboxgl.Map | null = null;
     private onResetCallback: (() => void) | null = null;
+    private onClearSelectionCallback: (() => void) | null = null;
 
-    constructor(onReset?: () => void) {
+    constructor(onReset?: () => void, onClearSelection?: () => void) {
         this.onResetCallback = onReset || null;
+        this.onClearSelectionCallback = onClearSelection || null;
     }
 
     onAdd(map: mapboxgl.Map): HTMLElement {
@@ -363,6 +365,9 @@ class ResetViewControl implements mapboxgl.IControl {
         button.addEventListener('click', () => {
             // Remove pegman from map
             this.onResetCallback?.();
+
+            // Clear selected location/marker tooltip
+            this.onClearSelectionCallback?.();
 
             // Reset the map view
             this.map?.flyTo({
@@ -932,7 +937,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
         map.current.addControl(new mapboxgl.NavigationControl(), 'bottom-right');
         map.current.addControl(new ResetViewControl(() => {
             removePegmanRef.current?.();
-        }), 'bottom-right');
+        }, handleClearSelection), 'bottom-right');
 
         // Load and add layers when map is ready
         map.current.on('load', () => {

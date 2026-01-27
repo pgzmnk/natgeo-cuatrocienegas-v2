@@ -121,7 +121,7 @@ const ArticleSidebar: React.FC<ArticleSidebarProps> = ({
             {!isMinimized && (
                 <div
                     ref={scrollContainer}
-                    className="flex-1 overflow-y-auto p-3 md:p-4 custom-scrollbar min-h-0 relative transition-all duration-300 opacity-100"
+                    className="flex-1 overflow-y-auto p-3 md:p-4 custom-scrollbar min-h-0 relative transition-all duration-300 opacity-100 z-10"
                     style={{
                         WebkitOverflowScrolling: 'touch',
                         overscrollBehavior: 'contain',
@@ -148,12 +148,14 @@ const ArticleSidebar: React.FC<ArticleSidebarProps> = ({
                                 articleUrl={`/${lang}/${section}/${article.uid}`}
                             />
                         ))}
+                        {/* Spacer to prevent articles from being hidden behind legend on mobile */}
+                        <div className="h-20 md:h-0" />
                     </div>
                 </div>
             )}
             {/* Legend at bottom */}
             {!isMinimized && (
-                <div className="flex-shrink-0 border-t border-white/20 pt-3 md:pt-4 px-3 md:px-4 pb-3 md:pb-4">
+                <div className="flex-shrink-0 border-t border-white/20 pt-3 md:pt-4 px-3 md:px-4 pb-3 md:pb-4 relative z-0 pointer-events-auto">
                     <div className="flex flex-row gap-2.5 md:gap-4">
                         {/* Article locations */}
                         <div className="flex items-center gap-2.5">
