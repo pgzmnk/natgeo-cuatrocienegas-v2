@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Averia_Serif_Libre, Inter, Poppins } from "next/font/google";
 import localFont from "next/font/local";
 import { headers } from "next/headers";
+import Script from "next/script";
 import "@/app/globals.css";
 import { PrismicPreview } from '@prismicio/next'
 import SmoothScroller from "@/animations/SmoothScrolling";
@@ -154,6 +155,19 @@ export default async function LangLayout({ children, params }: LayoutProps) {
                     <script async defer src="https://static.cdn.prismic.io/prismic.js?new=true&repo=natgeo-cuatrocienegas"></script>
                 </head>
                 <body className={`${averiaSerifLibre.variable} ${bambaBold.variable} ${boska.variable} ${switzer.variable} ${poppins.variable} ${inter.variable}`}>
+                    {/* Google Analytics */}
+                    <Script
+                        src="https://www.googletagmanager.com/gtag/js?id=G-H74H8NMD3S"
+                        strategy="afterInteractive"
+                    />
+                    <Script id="google-analytics" strategy="afterInteractive">
+                        {`
+                            window.dataLayer = window.dataLayer || [];
+                            function gtag(){dataLayer.push(arguments);}
+                            gtag('js', new Date());
+                            gtag('config', 'G-H74H8NMD3S');
+                        `}
+                    </Script>
                     {settings && !isThreePage && <Navbar settings={settings} />}
                     {children}
                     {!isMapPage && <Footer locale={lang as SimpleLocale} />}
