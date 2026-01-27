@@ -357,12 +357,15 @@ class ResetViewControl implements mapboxgl.IControl {
             width: 44px;
             height: 44px;
             cursor: pointer;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
         `;
         button.innerHTML = `
             <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 16 16"><path fill="#333333" stroke="#333333" stroke-width="1" d="M14 8a5.98 5.98 0 0 1-1.759 4.243A5.98 5.98 0 0 1 8 14a6 6 0 0 1-4.243-1.758a6 6 0 0 1-1.285-1.905a.75.75 0 1 1 1.38-.586c.229.537.553 1.019.966 1.43c.412.414.894.738 1.431.967a4.55 4.55 0 0 0 3.503 0a4.5 4.5 0 0 0 1.429-.965A4.5 4.5 0 0 0 12.501 8a4.48 4.48 0 0 0-1.319-3.181a4.5 4.5 0 0 0-1.431-.967a4.55 4.55 0 0 0-3.503 0A4.5 4.5 0 0 0 4.257 5.5h1.992a.75.75 0 0 1 0 1.5h-3.5a.75.75 0 0 1-.75-.75v-3.5a.75.75 0 0 1 1.5 0v1.282q.124-.142.259-.275a6 6 0 0 1 1.904-1.285a6.04 6.04 0 0 1 4.673 0a6 6 0 0 1 1.907 1.286A6 6 0 0 1 13.999 8z"/></svg>
         `;
 
-        button.addEventListener('click', () => {
+        // Handler function to reset the map
+        const handleReset = () => {
             // Remove pegman from map
             this.onResetCallback?.();
 
@@ -377,7 +380,27 @@ class ResetViewControl implements mapboxgl.IControl {
                 bearing: DEFAULT_VIEW.bearing,
                 duration: 1000,
             });
-        });
+        };
+
+        // Add click handler for desktop
+        button.addEventListener('click', handleReset);
+
+        // Add touch handlers for mobile
+        let touchStartTime = 0;
+        button.addEventListener('touchstart', (e) => {
+            e.stopPropagation(); // Prevent document-level touch handlers from interfering
+            touchStartTime = Date.now();
+        }, { passive: true });
+
+        button.addEventListener('touchend', (e) => {
+            e.stopPropagation(); // Prevent document-level touch handlers from interfering
+            e.preventDefault(); // Prevent click event from firing after touch
+            const touchDuration = Date.now() - touchStartTime;
+            // Only trigger if it was a quick tap (not a drag)
+            if (touchDuration < 300) {
+                handleReset();
+            }
+        }, { passive: false });
 
         this.container.appendChild(button);
         return this.container;
@@ -879,7 +902,9 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
                 // Allow scrolling within elements that have overflow scroll
                 const target = e.target as HTMLElement;
                 const scrollableParent = target.closest('.custom-scrollbar, .mapboxgl-canvas-container');
-                if (!scrollableParent) {
+                // Allow touch events on map controls (buttons)
+                const isMapControl = target.closest('.mapboxgl-ctrl-group, .mapboxgl-ctrl');
+                if (!scrollableParent && !isMapControl) {
                     e.preventDefault();
                 }
             };
@@ -1023,7 +1048,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
                         top: 8px !important;
                         left: 8px !important;
                         right: auto !important;
-                        z-index: 70 !important;
+                        z-index: 10000 !important;
                     }
                     .mapboxgl-ctrl-attrib {
                         display: none !important;
