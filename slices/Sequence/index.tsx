@@ -36,8 +36,6 @@ interface TextSection {
 
 interface ImageData { id: number; url: string; filename: string; bucketImagePath: string; }
 
-// EASING CONFIG: Change these values to modify animation curves
-// Options: 'none' (linear), 'power1', 'power2', 'power3', 'power4', 'expo', 'circ'
 const EASE = { in: 'power2.in', out: 'power2.out', inOut: 'power2.inOut' };
 const TIMING = { exit: 0.6, entry: 0.8, fade: 0.4 };
 const POSITIONS = { left: "text-left max-w-2xl mr-auto", center: "text-center max-w-5xl mx-auto", right: "text-right max-w-2xl ml-auto" };
@@ -119,7 +117,6 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     });
   }, [images]);
 
-  // Lock scroll immediately on mount - useLayoutEffect runs before paint
   useLayoutEffect(() => {
     if (typeof window === 'undefined') return;
     document.body.style.overflow = 'hidden';
@@ -151,7 +148,6 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     };
   }, [loaded]);
 
-  // Kill any active timeline and cleanup
   const killActiveTl = useCallback(() => {
     if (activeTl.current) {
       activeTl.current.kill();
@@ -165,29 +161,32 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     imgRefs.current.forEach((el, i) => el && gsap.set(el, { opacity: i === clamped ? 1 : 0 }));
   }, [totalFrames]);
 
-  const navigate = useCallback((to: number, from: number, done?: () => void) => {
-    // Cleanup any existing animation
+  const navigate = useCallback((to: number, from: number) => {
     killActiveTl();
 
-    // Kill tweens on elements we're about to animate
     if (from >= 0 && from < txtRefs.current.length) {
-      const fromEl = txtRefs.current[from];
-      if (fromEl) gsap.killTweensOf(fromEl);
+      const el = txtRefs.current[from];
+      if (el) gsap.killTweensOf(el);
       if (lines.current[from]?.length) gsap.killTweensOf(lines.current[from]);
     }
     if (to >= 0 && to < txtRefs.current.length) {
-      const toEl = txtRefs.current[to];
-      if (toEl) gsap.killTweensOf(toEl);
+      const el = txtRefs.current[to];
+      if (el) gsap.killTweensOf(el);
       if (lines.current[to]?.length) gsap.killTweensOf(lines.current[to]);
     }
     gsap.killTweensOf(frame.current);
 
     const dir = to > from ? 1 : -1;
-    activeTl.current = gsap.timeline({ onComplete: done });
+    activeTl.current = gsap.timeline();
 
     if (from >= 0 && from < txtRefs.current.length && lines.current[from]?.length) {
-      activeTl.current.to(lines.current[from], { yPercent: dir > 0 ? -110 : 110, duration: TIMING.exit, ease: EASE.in, stagger: 0.04 }, 0);
-      activeTl.current.to(txtRefs.current[from], { opacity: 0, duration: 0.4 }, 0);
+      activeTl.current.to(lines.current[from], {
+        yPercent: dir > 0 ? -110 : 110,
+        duration: TIMING.exit,
+        ease: EASE.in,
+        stagger: 0.04
+      }, 0);
+      activeTl.current.to(txtRefs.current[from], { opacity: 0, duration: TIMING.fade }, 0);
       activeTl.current.set(txtRefs.current[from], { visibility: 'hidden', zIndex: 0 }, TIMING.exit);
     }
 
@@ -196,12 +195,22 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       if (el && ln?.length) {
         activeTl.current.set(el, { visibility: 'visible', zIndex: 1 }, TIMING.exit);
         activeTl.current.to(el, { opacity: 1, duration: 0.3 }, TIMING.exit);
-        activeTl.current.fromTo(ln, { yPercent: dir > 0 ? 110 : -110 }, { yPercent: 0, duration: TIMING.entry, stagger: 0.08, ease: EASE.out }, TIMING.exit);
+        activeTl.current.fromTo(ln,
+          { yPercent: dir > 0 ? 110 : -110 },
+          { yPercent: 0, duration: TIMING.entry, stagger: 0.08, ease: EASE.out },
+          TIMING.exit
+        );
       }
+
       const s = sections[to];
       if (s) {
         const targetFrame = Math.floor(((s.startPercentage + s.endPercentage) / 200) * (totalFrames - 1));
-        activeTl.current.to(frame.current, { current: targetFrame, duration: 1, ease: EASE.inOut, onUpdate: () => updateFrame(frame.current.current) }, 0);
+        activeTl.current.to(frame.current, {
+          current: targetFrame,
+          duration: 1,
+          ease: EASE.inOut,
+          onUpdate: () => updateFrame(frame.current.current)
+        }, 0);
       }
     }
   }, [sections, totalFrames, updateFrame, killActiveTl]);
@@ -213,7 +222,6 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     setIndicatorVisible(idx === 0);
     const s = sections[idx];
 
-    // Reset all sections to hidden
     txtRefs.current.forEach((el, i) => {
       if (!el) return;
       gsap.killTweensOf(el);
@@ -222,14 +230,12 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       if (lines.current[i]?.length) gsap.set(lines.current[i], { yPercent: from === 'top' ? 110 : -110 });
     });
 
-    // Set frame
     if (s) {
       gsap.killTweensOf(frame.current);
       frame.current.current = Math.floor(((s.startPercentage + s.endPercentage) / 200) * (totalFrames - 1));
       updateFrame(frame.current.current);
     }
 
-    // Animate in text only
     const el = txtRefs.current[idx];
     const ln = lines.current[idx];
     activeTl.current = gsap.timeline();
@@ -254,13 +260,12 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     }
   }, [killActiveTl]);
 
-  const { currentIndex, setCurrentIndex, setAnimating } = usePinnedScroll({
+  const { currentIndex, setCurrentIndex } = usePinnedScroll({
     containerRef, innerRef,
     totalItems: sections.length,
     onNavigate: (idx) => {
       setIndicatorVisible(idx === 0);
-      setAnimating(true);
-      navigate(idx, currentIndex.current, () => setAnimating(false));
+      navigate(idx, currentIndex.current);
       setCurrentIndex(idx);
     },
     onFadeIn: fadeIn,

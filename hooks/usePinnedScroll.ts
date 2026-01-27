@@ -18,10 +18,10 @@ interface Options {
   swipeDirection?: 'vertical' | 'horizontal' | 'both';
 }
 
-const WHEEL_THRESHOLD = 60;
-const WHEEL_DECAY = 150;
-const NAV_COOLDOWN = 350;
-const ENTER_COOLDOWN = 300;
+const INPUT_BLOCK_MS = 500;   // block input after navigation
+const WHEEL_THRESHOLD = 50;   // min delta to trigger
+const WHEEL_DECAY = 150;      // reset accumulator after this gap
+const ENTER_COOLDOWN = 300;   // prevent immediate exit after entering
 
 export const usePinnedScroll = ({
   containerRef, innerRef, totalItems, onNavigate,
@@ -32,13 +32,13 @@ export const usePinnedScroll = ({
   const st = useRef<ScrollTrigger | null>(null);
   const idx = useRef(0);
   const count = useRef(totalItems);
-  const busy = useRef(false);
+  const blocked = useRef(false);
   const exiting = useRef(false);
   const exited = useRef(false);
   const exitDir = useRef<'forward' | 'backward' | null>(null);
   const enterAt = useRef(0);
-  const wheel = useRef({ acc: 0, time: 0, cooldown: 0, dir: 0 });
-  const touch = useRef({ x: 0, y: 0, dx: 0, dy: 0, time: 0, active: false, cooldown: 0 });
+  const wheel = useRef({ acc: 0, dir: 0, time: 0 });
+  const touch = useRef({ x: 0, y: 0, dx: 0, dy: 0, time: 0, active: false });
   const cbs = useRef({ onNavigate, onFadeIn, onFadeOut });
 
   useEffect(() => {
@@ -46,7 +46,10 @@ export const usePinnedScroll = ({
     count.current = totalItems;
   });
 
-  const setAnimating = useCallback((v: boolean) => { busy.current = v; }, []);
+  const blockInput = useCallback(() => {
+    blocked.current = true;
+    setTimeout(() => { blocked.current = false; }, INPUT_BLOCK_MS);
+  }, []);
 
   const emitProgress = useCallback((active: boolean) => {
     if (typeof window === 'undefined') return;
@@ -75,14 +78,13 @@ export const usePinnedScroll = ({
     const enter = (from: 'top' | 'bottom') => {
       if (isMe()) return;
       activeSection = id;
-      busy.current = false;
+      blocked.current = false;
       exiting.current = false;
       exited.current = false;
       exitDir.current = null;
       enterAt.current = Date.now();
       idx.current = from === 'top' ? 0 : count.current - 1;
-      wheel.current = { acc: 0, time: 0, cooldown: Date.now() + 150, dir: 0 };
-      touch.current.cooldown = Date.now() + 150;
+      wheel.current = { acc: 0, dir: 0, time: 0 };
       container.style.touchAction = inner.style.touchAction = 'none';
       cbs.current.onFadeIn?.(from);
       setTimeout(() => emitProgress(true), 50);
@@ -117,17 +119,17 @@ export const usePinnedScroll = ({
       exiting.current = false;
       exitDir.current = null;
       activeSection = id;
-      busy.current = false;
+      blocked.current = false;
       enterAt.current = Date.now();
       idx.current = from === 'top' ? 0 : count.current - 1;
-      wheel.current = { acc: 0, time: 0, cooldown: Date.now() + 150, dir: 0 };
-      touch.current.cooldown = Date.now() + 150;
+      wheel.current = { acc: 0, dir: 0, time: 0 };
       container.style.touchAction = inner.style.touchAction = 'none';
       cbs.current.onFadeIn?.(from);
     };
 
     const onWheel = (e: WheelEvent) => {
       if (!inRange()) return;
+
       const now = Date.now();
       const dir = e.deltaY > 0 ? 1 : -1;
       const delta = Math.abs(e.deltaY);
@@ -148,32 +150,35 @@ export const usePinnedScroll = ({
       e.preventDefault();
       e.stopImmediatePropagation();
 
-      if (now < wheel.current.cooldown || busy.current) return;
+      if (blocked.current) return;
+
+      if (dir !== wheel.current.dir || now - wheel.current.time > WHEEL_DECAY) {
+        wheel.current.acc = 0;
+      }
+      wheel.current.dir = dir;
+      wheel.current.time = now;
+      wheel.current.acc += delta;
+
+      if (wheel.current.acc < WHEEL_THRESHOLD) return;
 
       const atStart = idx.current <= 0;
       const atEnd = idx.current >= count.current - 1;
 
       if ((atStart && dir < 0) || (atEnd && dir > 0)) {
         if (now >= enterAt.current + ENTER_COOLDOWN) startExit(dir > 0 ? 'forward' : 'backward');
+        wheel.current.acc = 0;
         return;
       }
 
-      if (now - wheel.current.time > WHEEL_DECAY || dir !== wheel.current.dir) wheel.current.acc = 0;
-      wheel.current.time = now;
-      wheel.current.dir = dir;
-      wheel.current.acc += delta;
-
-      if (wheel.current.acc >= WHEEL_THRESHOLD) {
-        wheel.current.acc = 0;
-        wheel.current.cooldown = now + NAV_COOLDOWN;
-        cbs.current.onNavigate(idx.current + dir, dir as 1 | -1);
-      }
+      wheel.current.acc = 0;
+      blockInput();
+      cbs.current.onNavigate(idx.current + dir, dir as 1 | -1);
     };
 
     const onTouchStart = (e: TouchEvent) => {
       if (!inRange()) return;
       const t = e.touches[0];
-      touch.current = { ...touch.current, x: t.clientX, y: t.clientY, dx: 0, dy: 0, time: Date.now(), active: true };
+      touch.current = { x: t.clientX, y: t.clientY, dx: 0, dy: 0, time: Date.now(), active: true };
     };
 
     const onTouchMove = (e: TouchEvent) => {
@@ -205,26 +210,23 @@ export const usePinnedScroll = ({
     const onTouchEnd = () => {
       if (!touch.current.active) return;
       touch.current.active = false;
-      if (!inRange() || !isMe() || exiting.current || exited.current) return;
+      if (!inRange() || !isMe() || exiting.current || exited.current || blocked.current) return;
 
       const now = Date.now();
       const { dx, dy, time } = touch.current;
-      const dur = now - time;
+      const elapsed = now - time;
       const primary = swipeDirection === 'horizontal' ? dx : dy;
       const secondary = swipeDirection === 'horizontal' ? dy : dx;
-      const delta = swipeDirection === 'both' ? (Math.abs(dy) > Math.abs(dx) ? dy : dx) : primary;
-      const dir = delta > 0 ? 1 : -1;
 
-      if (busy.current || now < touch.current.cooldown) return;
-
-      const vel = Math.abs(primary) / Math.max(dur, 1);
-      const thresh = vel > 0.5 && dur < 300 ? swipeThreshold * 0.5 : swipeThreshold;
+      const vel = Math.abs(primary) / Math.max(elapsed, 1);
+      const thresh = vel > 0.5 && elapsed < 300 ? swipeThreshold * 0.5 : swipeThreshold;
       const valid = swipeDirection === 'both'
         ? Math.abs(primary) > thresh || Math.abs(secondary) > thresh
         : Math.abs(primary) > Math.abs(secondary) && Math.abs(primary) > thresh;
 
       if (!valid) return;
 
+      const dir = primary > 0 ? 1 : -1;
       const atStart = idx.current <= 0;
       const atEnd = idx.current >= count.current - 1;
 
@@ -233,7 +235,7 @@ export const usePinnedScroll = ({
         return;
       }
 
-      touch.current.cooldown = now + NAV_COOLDOWN;
+      blockInput();
       window.dispatchEvent(new CustomEvent('pinned:wheel', { detail: { up: dir < 0 } }));
       cbs.current.onNavigate(idx.current + dir, dir as 1 | -1);
     };
@@ -265,9 +267,9 @@ export const usePinnedScroll = ({
       window.removeEventListener('touchmove', onTouchMove, { capture: true });
       window.removeEventListener('touchend', onTouchEnd, { capture: true });
     };
-  }, [enabled, totalItems, swipeThreshold, swipeDirection, containerRef, innerRef, id, emitProgress]);
+  }, [enabled, totalItems, swipeThreshold, swipeDirection, containerRef, innerRef, id, emitProgress, blockInput]);
 
-  return { currentIndex: idx, isAnimating: busy, setAnimating, setCurrentIndex };
+  return { currentIndex: idx, setCurrentIndex };
 };
 
 export default usePinnedScroll;
