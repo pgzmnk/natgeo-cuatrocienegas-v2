@@ -1,7 +1,6 @@
 'use client';
 
 import { FC, useMemo, RefObject } from 'react';
-import Image from 'next/image';
 import { isFilled, LinkToMediaField, FieldState } from '@prismicio/client';
 
 interface MediaRendererProps {
@@ -100,7 +99,7 @@ const MediaRenderer: FC<MediaRendererProps> = ({
       }
 
       return (
-        <Image key={url} src={url} alt={alt} fill className={className} sizes="100vw" priority={priority} />
+        <img key={url} src={url} alt={alt} className={`absolute inset-0 w-full h-full ${className}`} loading={priority ? "eager" : "lazy"} />
       );
     }
 

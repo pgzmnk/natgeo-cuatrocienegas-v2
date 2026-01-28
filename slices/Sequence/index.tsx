@@ -12,7 +12,6 @@ import { Icon } from '@iconify/react';
 import { getSequenceStrings } from '@/utils/sequenceLocalization';
 import { SimpleLocale } from '@/i18n';
 import RichText from '@/components/RichText';
-import Image from 'next/image';
 import usePinnedScroll from '@/hooks/usePinnedScroll';
 import useHydrationReady from '@/hooks/useHydrationReady';
 
@@ -320,14 +319,14 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       <div ref={innerRef} className="w-full overflow-hidden z-0" style={{ backgroundColor: bgColor, height: '100dvh' }}>
         {bgType === 'image' && bgImage && 'url' in bgImage && bgImage.url && (
           <div className="absolute inset-0 w-full h-full z-0">
-            <Image src={bgImage.url} alt="" fill className="object-cover" priority quality={90} />
+            <img src={bgImage.url} alt="" className="absolute inset-0 w-full h-full object-cover" loading="eager" />
           </div>
         )}
 
         <div className="absolute inset-0 w-full h-full z-10">
           {images.map((img, i) => (
             <div key={img.id} ref={el => { if (el) imgRefs.current[i] = el; }} className="sequence-image absolute inset-0 w-full h-full opacity-0">
-              <Image src={getImageUrl(img.bucketImagePath)} alt={img.filename} fill className="object-cover" priority={i === 0} quality={90} sizes="100vw" />
+              <img src={getImageUrl(img.bucketImagePath)} alt={img.filename} className="absolute inset-0 w-full h-full object-cover" loading={i === 0 ? "eager" : "lazy"} />
             </div>
           ))}
         </div>

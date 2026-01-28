@@ -3,7 +3,6 @@
 import { FC, useMemo } from "react";
 import { Content, isFilled, RichTextField } from "@prismicio/client";
 import { SliceComponentProps } from "@prismicio/react";
-import Image from "next/image";
 import RichText from "@/components/RichText";
 import MediaRenderer from "@/components/MediaRenderer";
 import { useLocale } from "@/utils/clientLocaleUtils";
@@ -182,12 +181,12 @@ const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, index, context }) 
 
     const imageElement = hasImage && (
       <div className={`relative w-full overflow-hidden ${isCover ? '' : 'flex justify-center'}`} style={isCover ? { aspectRatio: aspectRatio.toString() } : {}}>
-        <Image
+        <img
           src={imageData.url}
           alt={imageData.alt || ""}
-          {...(isCover ? { fill: true } : { width: imageWidth, height: imageHeight })}
-          className={isCover ? 'object-cover' : 'object-contain max-h-[500px] sm:max-h-[600px] md:max-h-[800px] lg:max-h-[1000px] w-auto h-auto'}
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 100vw, 775px"
+          width={isCover ? undefined : imageWidth}
+          height={isCover ? undefined : imageHeight}
+          className={isCover ? 'absolute inset-0 w-full h-full object-cover' : 'object-contain max-h-[500px] sm:max-h-[600px] md:max-h-[800px] lg:max-h-[1000px] w-auto h-auto'}
         />
       </div>
     );

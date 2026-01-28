@@ -4,7 +4,6 @@ import React, { ReactNode, ReactElement, useRef } from 'react';
 import { ArticlePostDocumentData } from '@/prismicio-types';
 import { PrismicRichText } from '@prismicio/react';
 import { asImageSrc, isFilled } from '@prismicio/client';
-import Image from 'next/image';
 import type { SimpleLocale } from '@/i18n';
 import { getArticleHeroStrings } from '@/utils/articleHeroLocalization';
 import MemoizedAnimatedSubs from '@/animations/AnimatedSubs';
@@ -79,7 +78,7 @@ const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale }) => {
             {backgroundImageSrc && (
                 <>
                     <div className="absolute inset-0 z-10">
-                        <Image src={backgroundImageSrc} alt={data.article_main_image.alt || ''} fill priority className="object-cover object-center" sizes="100vw" quality={90} />
+                        <img src={backgroundImageSrc} alt={data.article_main_image.alt || ''} className="absolute inset-0 w-full h-full object-cover object-center" loading="eager" />
                         <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/70" aria-hidden="true" />
                     </div>
                 </>

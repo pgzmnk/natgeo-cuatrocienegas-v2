@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useRef } from 'react';
 import mapboxgl from 'mapbox-gl';
-import Image from 'next/image';
 import type { LocationData } from './types';
 
 interface MarkerTooltipProps {
@@ -67,14 +66,11 @@ const MarkerTooltip: React.FC<MarkerTooltipProps> = ({ map, selectedLocation }) 
         >
             <div className="bg-black/90 backdrop-blur-md rounded-lg border border-white/20 shadow-2xl overflow-hidden w-48 md:w-64">
                 <div className="relative w-full aspect-[4/3]">
-                    <Image
+                    <img
                         src={selectedLocation.imageUrl}
                         alt={selectedLocation.title}
-                        fill
-                        className="object-cover"
-                        sizes="(max-width: 768px) 192px, 256px"
+                        className="absolute inset-0 w-full h-full object-cover"
                         loading="lazy"
-                        unoptimized
                         onLoad={() => setImageLoaded(true)}
                         onError={() => setImageLoaded(false)}
                     />

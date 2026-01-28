@@ -3,7 +3,6 @@
 import { FC, useRef } from "react";
 import { Content, RichTextField, isFilled } from "@prismicio/client";
 import { SliceComponentProps } from "@prismicio/react";
-import { PrismicNextImage } from "@prismicio/next";
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -82,10 +81,10 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
     <section ref={containerRef} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="relative bg-black h-[300vh]" style={{ isolation: "isolate" }}>
       <div ref={pinRef} className="relative w-full h-dvh flex items-center justify-center">
         <div className="relative w-full md:w-3/4 max-h-full" style={{ aspectRatio }}>
-          <PrismicNextImage field={after_image} fill style={imageStyle} loading="eager" sizes={imageSizes} />
+          <img src={after_image.url || ''} alt={after_image.alt || ''} className="absolute inset-0 w-full h-full" style={imageStyle} loading="eager" />
 
           <div ref={beforeRef} className="absolute inset-0">
-            <PrismicNextImage field={before_image} fill style={imageStyle} loading="eager" sizes={imageSizes} />
+            <img src={before_image.url || ''} alt={before_image.alt || ''} className="absolute inset-0 w-full h-full" style={imageStyle} loading="eager" />
           </div>
 
           <div

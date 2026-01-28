@@ -1,7 +1,6 @@
 'use client';
 
 import { FC } from 'react';
-import Image from 'next/image';
 import { asText, isFilled } from '@prismicio/client';
 import TransitionLink from '@/animations/TransitionLink';
 import type { RichTextField, ImageField } from '@prismicio/client';
@@ -58,12 +57,10 @@ const ArticleNavigation: FC<ArticleNavigationProps> = ({
                 </span>
                 <div className="relative aspect-[16/9] w-1/2 overflow-hidden mb-6">
                   {isFilled.image(previous.image) && (
-                    <Image
+                    <img
                       src={previous.image.url}
                       alt={previous.image.alt || ''}
-                      fill
-                      className="object-cover transition-transform duration-700 group-hover:scale-105"
-                      sizes="(max-width: 768px) 50vw, 25vw"
+                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                   )}
                   <div className="absolute inset-0 bg-black/20 group-hover:bg-black/0 transition-colors duration-500" />
@@ -95,12 +92,10 @@ const ArticleNavigation: FC<ArticleNavigationProps> = ({
                 </span>
                 <div className="relative aspect-[16/9] w-1/2 overflow-hidden mb-6 md:ml-auto">
                   {isFilled.image(next.image) && (
-                    <Image
+                    <img
                       src={next.image.url}
                       alt={next.image.alt || ''}
-                      fill
-                      className="object-cover transition-transform duration-700 group-hover:scale-105"
-                      sizes="(max-width: 768px) 50vw, 25vw"
+                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                   )}
                   <div className="absolute inset-0 bg-black/20 group-hover:bg-black/0 transition-colors duration-500" />

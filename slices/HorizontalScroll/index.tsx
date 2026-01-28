@@ -3,7 +3,6 @@
 import { FC, useRef, useCallback, useState, useEffect, ReactNode } from 'react';
 import { Content, ImageField, RichTextField, LinkField, isFilled } from '@prismicio/client';
 import { SliceComponentProps } from '@prismicio/react';
-import { PrismicNextImage } from '@prismicio/next';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
@@ -347,7 +346,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
                 <div key={i} ref={el => { cardsRef.current[i] = el; }} className="absolute top-0 left-0 w-full h-full" style={{ opacity: 0 }}>
                   <div className={`bg-[#1a1a1a] rounded-2xl overflow-hidden w-full h-full flex flex-col ${!isActive ? 'cursor-pointer' : ''}`} onClick={!isActive ? () => onCardClick(i) : undefined}>
                     <div className="relative w-full flex-1 min-h-0 bg-black/30">
-                      {item.image?.url && <PrismicNextImage field={item.image} fill className={imageFit} sizes={`${cardWidth}px`} priority={i <= 2} fallbackAlt="" />}
+                      {item.image?.url && <img src={item.image.url} alt={item.image.alt || ''} className={`absolute inset-0 w-full h-full ${imageFit}`} loading={i <= 2 ? "eager" : "lazy"} />}
                     </div>
                     <div className="p-4 flex-shrink-0">
                       <div className={`mb-1 ${subFont} ${subWeight} text-sm line-clamp-1`}>

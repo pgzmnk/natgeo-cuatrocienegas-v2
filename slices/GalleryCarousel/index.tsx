@@ -3,7 +3,6 @@
 import { FC, useState, useRef, useEffect, useMemo } from "react";
 import { Content, ImageField } from "@prismicio/client";
 import { SliceComponentProps } from "@prismicio/react";
-import { PrismicNextImage } from "@prismicio/next";
 import { createPortal } from 'react-dom';
 import gsap from "gsap";
 import { useKeenSlider, KeenSliderInstance } from "keen-slider/react";
@@ -263,7 +262,7 @@ const GalleryCarousel: FC<GalleryCarouselProps> = ({ slice }) => {
               onPointerDown={handlePointerDown}
               onClick={e => handleClick(i % total, e.currentTarget, e)}
             >
-              <PrismicNextImage field={item.image} className="h-full w-auto object-cover" loading={i < 5 ? "eager" : "lazy"} fallbackAlt="" />
+              <img src={item.image.url || ''} alt={item.image.alt || ''} className="h-full w-auto object-cover" loading={i < 5 ? "eager" : "lazy"} />
               <button
                 className="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full transition-all duration-300"
                 onClick={e => { e.stopPropagation(); openModal(i % total, e.currentTarget.parentElement!); }}
@@ -295,7 +294,7 @@ const GalleryCarousel: FC<GalleryCarouselProps> = ({ slice }) => {
         <div className="fixed inset-0 z-[9999]">
           <div ref={bgRef} onClick={close} className="absolute inset-0 bg-black/95" />
           <div ref={imgRef} className="overflow-hidden">
-            <PrismicNextImage field={current.image} className="w-full h-full object-cover" loading="eager" fallbackAlt="" />
+            <img src={current.image.url || ''} alt={current.image.alt || ''} className="w-full h-full object-cover" loading="eager" />
           </div>
 
           {/* Close button */}

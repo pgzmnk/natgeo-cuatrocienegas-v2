@@ -3,7 +3,6 @@
 import { FC, ReactNode, ReactElement } from 'react';
 import { RichTextField, isFilled } from '@prismicio/client';
 import { PrismicRichText, JSXMapSerializer } from '@prismicio/react';
-import Image from 'next/image';
 import TransitionLink from '@/animations/TransitionLink';
 import MemoizedAnimatedSubs from '@/animations/AnimatedSubs';
 import {
@@ -257,7 +256,7 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
 
     image: ({ node }) => (
       <div className="my-6 sm:my-8 relative w-full" style={{ aspectRatio: '16/9' }}>
-        <Image src={node.url} alt={node.alt || ''} fill className="object-cover rounded-lg" sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 70vw" />
+        <img src={node.url} alt={node.alt || ''} className="absolute inset-0 w-full h-full object-cover rounded-lg" />
       </div>
     ),
 

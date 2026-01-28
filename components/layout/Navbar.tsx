@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react';
 import { motion, useScroll, useMotionValueEvent } from 'motion/react';
-import { PrismicNextImage } from '@prismicio/next';
 import TransitionLink from '@/animations/TransitionLink';
 import LanguageSwitch from '@/components/LanguageSwitch';
 import { PressableButton } from '@/components/PressableButton';
@@ -72,7 +71,7 @@ const Navbar: React.FC<NavbarProps> = ({ settings }) => {
                 <TransitionLink href={`/${locale}`} className={`flex items-center focus:outline-none ${isMapPage ? 'pointer-events-none select-none opacity-0' : ''} ${settings.data.site_logo?.url ? 'pointer-events-none opacity-0' : ''}`} aria-label={`${settings.data.site_title} - Home`} aria-hidden={settings.data.site_logo?.url ? true : undefined} tabIndex={settings.data.site_logo?.url ? -1 : undefined}>
                     {settings.data.site_logo?.url ? (
                         <div className="relative h-12 w-auto">
-                            <PrismicNextImage field={settings.data.site_logo} width={0} height={0} className="h-12 w-auto object-contain" priority unoptimized />
+                            <img src={settings.data.site_logo.url || ''} alt={settings.data.site_logo.alt || ''} className="h-12 w-auto object-contain" loading="eager" />
                         </div>
                     ) : (
                         <div className="text-2xl font-bold text-white">

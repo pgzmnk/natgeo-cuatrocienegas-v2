@@ -3,7 +3,6 @@
 import { FC, ReactNode, ReactElement } from "react";
 import { Content } from "@prismicio/client";
 import { SliceComponentProps } from "@prismicio/react";
-import Image from "next/image";
 import RichText from "@/components/RichText";
 import { JSXMapSerializer } from "@prismicio/react";
 import MemoizedAnimatedSubs from "@/animations/AnimatedSubs";
@@ -77,12 +76,10 @@ const TwoColumns: FC<TwoColumnsProps> = ({ slice, index, context }) => {
     ),
     image: ({ node }: { node: { url: string; alt?: string | null; dimensions?: { width: number; height: number } } }) => (
       <div className={`relative w-full overflow-hidden ${isOneColumn ? "aspect-[16/9]" : "aspect-[4/5]"}`}>
-        <Image
+        <img
           src={node.url}
           alt={node.alt || ""}
-          fill
-          className="object-cover"
-          sizes={isOneColumn ? "(max-width: 1024px) 100vw, 1550px" : "(max-width: 1024px) 100vw, 775px"}
+          className="absolute inset-0 w-full h-full object-cover"
         />
       </div>
     ),
