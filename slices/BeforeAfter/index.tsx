@@ -57,7 +57,7 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
     );
 
     if (dividerRef.current) {
-      tl.fromTo(dividerRef.current, { left: "0%" }, { left: "100%", duration: 1, ease: "power2.inOut" }, 0);
+      tl.fromTo(dividerRef.current, { left: "-2px" }, { left: "100%", duration: 1, ease: "power2.inOut" }, 0);
     }
 
     if (beforeLabelRef.current && afterLabelRef.current) {
@@ -81,7 +81,7 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
   return (
     <section ref={containerRef} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="relative bg-black h-[300vh]" style={{ isolation: "isolate" }}>
       <div ref={pinRef} className="relative w-full h-dvh flex items-center justify-center">
-        <div className="relative w-full md:w-3/4 max-h-full" style={{ aspectRatio }}>
+        <div className="relative w-full md:w-3/4 max-h-full overflow-hidden" style={{ aspectRatio }}>
           <PrismicNextImage field={after_image} fill style={imageStyle} loading="eager" sizes={imageSizes} />
 
           <div ref={beforeRef} className="absolute inset-0">
@@ -91,7 +91,7 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
           <div
             ref={dividerRef}
             className="absolute top-0 bottom-0 w-0.5 bg-white z-30 shadow-[0_0_8px_rgba(0,0,0,0.5)]"
-            style={{ left: "0%", transform: "translateX(-50%)" }}
+            style={{ left: "-2px" }}
           />
 
           <div ref={beforeLabelRef} className="absolute bottom-4 left-4 md:bottom-8 md:left-8 z-20 text-white drop-shadow-2xl space-y-1 md:space-y-2">
