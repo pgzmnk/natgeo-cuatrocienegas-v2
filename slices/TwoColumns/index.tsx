@@ -96,9 +96,9 @@ const TwoColumns: FC<TwoColumnsProps> = ({ slice, index, context }) => {
         id={sectionId}
         data-slice-type={slice.slice_type}
         data-slice-variation={slice.variation}
-        className="w-full px-4 py-12"
+        className="w-full py-8 sm:py-12 md:py-16 px-5 sm:px-8 md:px-12 lg:px-16"
       >
-        <div className="xl:max-w-[1550px] mx-auto">
+        <div className="max-w-[1100px] mx-auto">
           {hasContent && (
             <div className="w-full">
               <RichText
@@ -131,9 +131,9 @@ const TwoColumns: FC<TwoColumnsProps> = ({ slice, index, context }) => {
       id={sectionId}
       data-slice-type={slice.slice_type}
       data-slice-variation={slice.variation}
-      className="w-full px-4 py-12"
+      className="w-full py-8 sm:py-12 md:py-16 px-5 sm:px-8 md:px-12 lg:px-16"
     >
-      <div className="xl:max-w-[1550px] mx-auto">
+      <div className="max-w-[1100px] mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
           {hasLeftContent && (
             <div className={`flex flex-col ${leftOffset}`}>

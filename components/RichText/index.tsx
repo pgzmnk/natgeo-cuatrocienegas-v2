@@ -58,6 +58,7 @@ export interface RichTextConfig {
   preset?: TypographyPreset;
   responsive?: boolean;
   sizeMode?: 'article' | 'display';
+  headingMargins?: boolean;
 }
 
 export interface RichTextProps {
@@ -75,7 +76,8 @@ const defaultConfig: RichTextConfig = {
   headingFont: 'switzer',
   bodyFont: 'inter',
   responsive: true,
-  sizeMode: 'article'
+  sizeMode: 'article',
+  headingMargins: false,
 };
 
 const resolveFontClass = (font: string | undefined, fallback: FontFamily): string => {
@@ -114,7 +116,8 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
     maxWidth,
     headingFont,
     bodyFont,
-    sizeMode
+    sizeMode,
+    headingMargins
   } = mergedConfig;
 
   const headingFontClass = resolveFontClass(headingFont, 'switzer');
@@ -131,8 +134,17 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
       const isCentered = textAlign === 'center';
       const centerClass = isCentered ? 'mx-auto' : '';
       const effectiveMaxWidth = isCentered ? undefined : maxWidth;
-      const className = `${headingFontClass} font-medium ${textAlignClass} ${centerClass} leading-tight`;
-      const style = { fontSize: sizes[sizeKey], lineHeight: '1.1', color: textColor, maxWidth: effectiveMaxWidth };
+      const marginClasses = headingMargins ? ({
+        h1: 'first:mt-0 mt-10 sm:mt-14 mb-4 sm:mb-5',
+        h2: 'first:mt-0 mt-8 sm:mt-12 mb-3 sm:mb-5',
+        h3: 'first:mt-0 mt-6 sm:mt-10 mb-3 sm:mb-4',
+        h4: 'first:mt-0 mt-5 sm:mt-8 mb-2 sm:mb-3',
+        h5: 'first:mt-0 mt-4 sm:mt-6 mb-2 sm:mb-3',
+        h6: 'first:mt-0 mt-3 sm:mt-5 mb-1.5 sm:mb-2',
+      }[tag] || '') : '';
+      const headingLineHeight = headingMargins ? '1.2' : '1.1';
+      const className = `${headingFontClass} font-medium ${textAlignClass} ${centerClass} leading-tight ${marginClasses}`;
+      const style = { fontSize: sizes[sizeKey], lineHeight: headingLineHeight, color: textColor, maxWidth: effectiveMaxWidth };
       const Tag = tag;
 
       // If not animated or has inline elements (bold, italic, etc.), render directly to preserve formatting
@@ -161,8 +173,11 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
       const isCentered = textAlign === 'center';
       const centerClass = isCentered ? 'mx-auto' : '';
       const effectiveMaxWidth = isCentered ? undefined : maxWidth;
-      const className = `${bodyFontClass} mb-3 sm:mb-5 ${textAlignClass} ${centerClass} leading-relaxed`;
-      const style = { fontSize: sizes.body, lineHeight: '1.6', color: textColor, maxWidth: effectiveMaxWidth };
+      const spacingClass = headingMargins ? 'mb-5 sm:mb-6' : 'mb-3 sm:mb-5';
+      const bodyLineHeight = headingMargins ? '1.75' : '1.6';
+      const bodyFontSize = headingMargins ? 'clamp(1rem, 1vw + 0.25rem, 1.125rem)' : sizes.body;
+      const className = `${bodyFontClass} ${spacingClass} ${textAlignClass} ${centerClass} leading-relaxed`;
+      const style = { fontSize: bodyFontSize, lineHeight: bodyLineHeight, color: textColor, maxWidth: effectiveMaxWidth };
 
       // If not animated or has inline elements (bold, italic, etc.), render directly to preserve formatting
       if (!animated || hasInlineElements(children)) {
@@ -182,8 +197,10 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
     },
 
     listItem: ({ children }) => {
-      const className = `${bodyFontClass} mb-2 leading-relaxed`;
-      const style = { fontSize: sizes.body, color: textColor };
+      const listLineHeight = headingMargins ? '1.75' : '1.6';
+      const listFontSize = headingMargins ? 'clamp(1rem, 1vw + 0.25rem, 1.125rem)' : sizes.body;
+      const className = `${bodyFontClass} mb-2.5 leading-relaxed`;
+      const style = { fontSize: listFontSize, lineHeight: listLineHeight, color: textColor };
 
       // If not animated or has inline elements, render directly to preserve formatting
       if (!animated || hasInlineElements(children)) {
@@ -203,8 +220,10 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
     },
 
     oListItem: ({ children }) => {
-      const className = `${bodyFontClass} mb-2 leading-relaxed`;
-      const style = { fontSize: sizes.body, color: textColor };
+      const listLineHeight = headingMargins ? '1.75' : '1.6';
+      const listFontSize = headingMargins ? 'clamp(1rem, 1vw + 0.25rem, 1.125rem)' : sizes.body;
+      const className = `${bodyFontClass} mb-2.5 leading-relaxed`;
+      const style = { fontSize: listFontSize, lineHeight: listLineHeight, color: textColor };
 
       // If not animated or has inline elements, render directly to preserve formatting
       if (!animated || hasInlineElements(children)) {
@@ -236,27 +255,29 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
     ),
 
     em: ({ children }) => (
-      <em className="italic" style={{ fontStyle: 'italic', color: textColor, opacity: 0.9 }}>
+      <em className="italic" style={{ fontStyle: 'italic', color: textColor }}>
         {children}
       </em>
     ),
 
-    list: ({ children }) => (
-      <ul className="list-disc pl-4 sm:pl-6 mb-3 sm:mb-5 space-y-2">{children}</ul>
-    ),
+    list: ({ children }) => {
+      const listSpacing = headingMargins ? 'mb-5 sm:mb-6' : 'mb-3 sm:mb-5';
+      return <ul className={`list-disc pl-5 sm:pl-7 ${listSpacing} space-y-2.5`}>{children}</ul>;
+    },
 
-    oList: ({ children }) => (
-      <ol className="list-decimal pl-4 sm:pl-6 mb-3 sm:mb-5 space-y-2">{children}</ol>
-    ),
+    oList: ({ children }) => {
+      const listSpacing = headingMargins ? 'mb-5 sm:mb-6' : 'mb-3 sm:mb-5';
+      return <ol className={`list-decimal pl-5 sm:pl-7 ${listSpacing} space-y-2.5`}>{children}</ol>;
+    },
 
     embed: ({ node }) => (
-      <div className="my-6 sm:my-8 relative pb-[56.25%] h-0 overflow-hidden rounded-lg shadow-md">
+      <div className="my-8 sm:my-12 relative pb-[56.25%] h-0 overflow-hidden rounded-lg shadow-md">
         <iframe src={node.oembed.embed_url} className="absolute top-0 left-0 w-full h-full" frameBorder="0" allowFullScreen />
       </div>
     ),
 
     image: ({ node }) => (
-      <div className="my-6 sm:my-8 relative w-full" style={{ aspectRatio: '16/9' }}>
+      <div className="my-8 sm:my-12 relative w-full" style={{ aspectRatio: '16/9' }}>
         <Image src={node.url} alt={node.alt || ''} fill className="object-cover rounded-lg" sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 70vw" />
       </div>
     ),
