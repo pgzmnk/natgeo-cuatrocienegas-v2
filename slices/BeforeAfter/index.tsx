@@ -7,9 +7,9 @@ import { PrismicNextImage } from "@prismicio/next";
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import RichText from '@/components/RichText';
+import RichText from "@/components/RichText";
 
-if (typeof window !== 'undefined') gsap.registerPlugin(ScrollTrigger);
+if (typeof window !== "undefined") gsap.registerPlugin(ScrollTrigger);
 
 export type BeforeAfterProps = SliceComponentProps<Content.BeforeAfterSlice>;
 
@@ -19,6 +19,11 @@ type BeforeAfterPrimaryWithCaptions = Content.BeforeAfterSliceDefaultPrimary & {
   after_title?: RichTextField;
   after_subtitle?: RichTextField;
 };
+
+const imageStyle = { objectFit: "contain" as const, objectPosition: "center" };
+const imageSizes = "(max-width: 768px) 100vw, 75vw";
+const subtitleConfig = { textColor: "#FFFFFF", textAlign: "text-left" as const, animated: false, headingFont: "font-averia-serif-libre", bodyFont: "font-averia-serif-libre", maxWidth: "100%" };
+const titleConfig = { textColor: "#FFFFFF", textAlign: "text-left" as const, animated: false, headingFont: "font-bamba-bold", bodyFont: "font-bamba-bold", maxWidth: "100%" };
 
 const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
   const containerRef = useRef<HTMLElement>(null);
@@ -44,7 +49,8 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
       },
     });
 
-    tl.fromTo(beforeRef.current,
+    tl.fromTo(
+      beforeRef.current,
       { clipPath: "inset(0 0 0 0)" },
       { clipPath: "inset(0 0 0 100%)", duration: 1, ease: "power2.inOut" },
       0
@@ -59,54 +65,47 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
       tl.to(afterLabelRef.current, { opacity: 1, duration: 0.2 }, 0.5);
     }
 
-    return () => { tl.kill(); };
+    return () => tl.kill();
   }, { scope: containerRef, revertOnUpdate: true });
 
-  if (!isFilled.image(slice.primary.before_image) || !isFilled.image(slice.primary.after_image)) {
+  const { before_image, after_image } = slice.primary;
+
+  if (!isFilled.image(before_image) || !isFilled.image(after_image)) {
     return null;
   }
 
   const primary = slice.primary as unknown as BeforeAfterPrimaryWithCaptions;
+  const { width = 1, height = 1 } = after_image.dimensions || {};
+  const aspectRatio = width / height;
 
   return (
-    <section ref={containerRef} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="relative bg-black h-[300vh]" style={{ isolation: 'isolate' }}>
-      <div ref={pinRef} className="relative w-full h-dvh overflow-hidden">
-        {/* After image (bottom layer) */}
-        <PrismicNextImage field={slice.primary.after_image} fill className="object-contain md:object-cover" priority sizes="100vw" />
-        {/* Before image (top layer with clip) */}
-        <div ref={beforeRef} className="absolute inset-0">
-          <PrismicNextImage field={slice.primary.before_image} fill className="object-contain md:object-cover" priority sizes="100vw" />
+    <section ref={containerRef} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="relative bg-black h-[300vh]" style={{ isolation: "isolate" }}>
+      <div ref={pinRef} className="relative w-full h-dvh flex items-center justify-center">
+        <div className="relative w-full md:w-3/4 max-h-full" style={{ aspectRatio }}>
+          <PrismicNextImage field={after_image} fill style={imageStyle} loading="eager" sizes={imageSizes} />
+
+          <div ref={beforeRef} className="absolute inset-0">
+            <PrismicNextImage field={before_image} fill style={imageStyle} loading="eager" sizes={imageSizes} />
+          </div>
+
+          <div
+            ref={dividerRef}
+            className="absolute top-0 bottom-0 w-0.5 bg-white z-30 shadow-[0_0_8px_rgba(0,0,0,0.5)]"
+            style={{ left: "0%", transform: "translateX(-50%)" }}
+          />
+
+          <div ref={beforeLabelRef} className="absolute bottom-4 left-4 md:bottom-8 md:left-8 z-20 text-white drop-shadow-2xl space-y-1 md:space-y-2">
+            {isFilled.richText(primary.before_subtitle) && <RichText field={primary.before_subtitle} config={subtitleConfig} />}
+            {isFilled.richText(primary.before_title) && <RichText field={primary.before_title} config={titleConfig} />}
+          </div>
+
+          <div ref={afterLabelRef} className="absolute bottom-4 left-4 md:bottom-8 md:left-8 z-20 text-white drop-shadow-2xl space-y-1 md:space-y-2 opacity-0">
+            {isFilled.richText(primary.after_subtitle) && <RichText field={primary.after_subtitle} config={subtitleConfig} />}
+            {isFilled.richText(primary.after_title) && <RichText field={primary.after_title} config={titleConfig} />}
+          </div>
+
+          <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-black/20 pointer-events-none" />
         </div>
-
-        {/* Divider line */}
-        <div
-          ref={dividerRef}
-          className="absolute top-0 bottom-0 w-[2px] bg-white z-30 shadow-[0_0_8px_rgba(0,0,0,0.5)]"
-          style={{ left: '0%', transform: 'translateX(-50%)' }}
-        />
-
-        {/* Before label */}
-        <div ref={beforeLabelRef} className="absolute bottom-8 left-8 md:bottom-12 md:left-12 z-20 text-white drop-shadow-2xl space-y-2">
-          {isFilled.richText(primary.before_subtitle) && (
-            <RichText field={primary.before_subtitle} config={{ textColor: '#FFFFFF', textAlign: 'text-left', animated: false, headingFont: 'font-averia-serif-libre', bodyFont: 'font-averia-serif-libre', maxWidth: '100%' }} />
-          )}
-          {isFilled.richText(primary.before_title) && (
-            <RichText field={primary.before_title} config={{ textColor: '#FFFFFF', textAlign: 'text-left', animated: false, headingFont: 'font-bamba-bold', bodyFont: 'font-bamba-bold', maxWidth: '100%' }} />
-          )}
-        </div>
-
-        {/* After label */}
-        <div ref={afterLabelRef} className="absolute bottom-8 left-8 md:bottom-12 md:left-12 z-20 text-white drop-shadow-2xl space-y-2 opacity-0">
-          {isFilled.richText(primary.after_subtitle) && (
-            <RichText field={primary.after_subtitle} config={{ textColor: '#FFFFFF', textAlign: 'text-left', animated: false, headingFont: 'font-averia-serif-libre', bodyFont: 'font-averia-serif-libre', maxWidth: '100%' }} />
-          )}
-          {isFilled.richText(primary.after_title) && (
-            <RichText field={primary.after_title} config={{ textColor: '#FFFFFF', textAlign: 'text-left', animated: false, headingFont: 'font-bamba-bold', bodyFont: 'font-bamba-bold', maxWidth: '100%' }} />
-          )}
-        </div>
-
-        {/* Gradient overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-black/20 pointer-events-none" />
       </div>
     </section>
   );

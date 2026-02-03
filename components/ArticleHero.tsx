@@ -51,7 +51,6 @@ const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale }) => {
 
     // Parallax transforms - coordinated depth gradient
     // Elements at the bottom move more upward, creating depth separation
-    const wordsY = useTransform(scrollYProgress, [0, 1], [0, -30 * PARALLAX_MULTIPLIER]);      // Top: minimal motion
     const titleY = useTransform(scrollYProgress, [0, 1], [0, -60 * PARALLAX_MULTIPLIER]);      // Upper-middle: moderate motion
     const creditsY = useTransform(scrollYProgress, [0, 1], [0, -100 * PARALLAX_MULTIPLIER]);   // Lower-middle: more motion
     const subtitleY = useTransform(scrollYProgress, [0, 1], [0, -140 * PARALLAX_MULTIPLIER]);  // Bottom: maximum motion
@@ -88,29 +87,19 @@ const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale }) => {
 
 
             <div className="relative z-20 min-h-screen flex flex-col justify-center items-center px-4 sm:px-6 lg:px-8 text-center">
-                {/* Words by - positioned above title with same spacing as photograph_by below */}
-                {isFilled.keyText(data.words_by) && (
-                    <motion.div
-                        className="mb-6 sm:mb-8 lg:mb-12 text-center"
-                        style={{ color: headerFontColor, y: wordsY }}
-                    >
-                        <MemoizedAnimatedSubs phrase={strings.wordsBy} as="span" className="font-averia-serif-libre text-base font-normal tracking-wider uppercase block mb-1 sm:mb-2" style={{ opacity: 0.8, color: headerFontColor }} direction="center" once={true} delay={0.2} />
-                        <MemoizedAnimatedSubs phrase={data.words_by} as="div" className="font-body text-lg md:text-xl lg:text-2xl font-medium tracking-wide uppercase drop-shadow-md" style={{ opacity: 0.9, color: headerFontColor }} direction="center" once={true} delay={0.4} />
-                    </motion.div>
-                )}
                 {isFilled.richText(data.article_title) && (
                     <motion.div className="mb-6 sm:mb-8 lg:mb-12 max-w-7xl w-full" style={{ y: titleY }}>
                         <PrismicRichText
                             field={data.article_title}
                             components={{
                                 heading1: ({ children }) => (
-                                    <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as="h1" className="font-bamba-bold text-4xl sm:text-6xl md:text-7xl lg:text-8xl xl:text-9xl font-bold leading-none tracking-[0.4rem] drop-shadow-2xl mb-4" style={{ color: headerFontColor }} direction="center" once={true} />
+                                    <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as="h1" className="font-bamba-bold text-4xl sm:text-6xl md:text-7xl lg:text-8xl xl:text-9xl font-bold leading-none tracking-[0.4rem] drop-shadow-2xl mb-4" style={{ color: headerFontColor, fontFamily: 'var(--font-bamba-bold)' }} direction="center" once={true} />
                                 ),
                                 heading2: ({ children }) => (
-                                    <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as="h2" className="font-bamba-bold text-3xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-bold leading-none tracking-tight drop-shadow-2xl mb-4" style={{ color: headerFontColor }} direction="center" once={true} />
+                                    <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as="h2" className="font-bamba-bold text-3xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-bold leading-none tracking-tight drop-shadow-2xl mb-4" style={{ color: headerFontColor, fontFamily: 'var(--font-bamba-bold)' }} direction="center" once={true} />
                                 ),
                                 heading3: ({ children }) => (
-                                    <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as="h3" className="font-bamba-bold text-2xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-semibold leading-tight tracking-tight drop-shadow-2xl mb-4" style={{ color: headerFontColor }} direction="center" once={true} />
+                                    <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as="h3" className="font-bamba-bold text-2xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-semibold leading-tight tracking-tight drop-shadow-2xl mb-4" style={{ color: headerFontColor, fontFamily: 'var(--font-bamba-bold)' }} direction="center" once={true} />
                                 ),
                                 paragraph: ({ children }) => (
                                     <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as="p" className="font-averia-serif-libre text-xl sm:text-2xl md:text-3xl lg:text-4xl font-light italic leading-relaxed drop-shadow-lg mb-4" style={{ opacity: 0.9, color: headerFontColor }} direction="center" once={true} />
@@ -125,14 +114,14 @@ const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale }) => {
 
                     {isFilled.keyText(data.as_told_by) && (
                         <div style={{ color: headerFontColor }}>
-                            <MemoizedAnimatedSubs phrase={strings.asToldTo} as="span" className="font-averia-serif-libre text-sm font-normal tracking-wider uppercase block mb-1 sm:mb-2" style={{ opacity: 0.8, color: headerFontColor }} direction="center" once={true} delay={0.6} />
+                            <MemoizedAnimatedSubs phrase={strings.asToldBy} as="span" className="font-averia-serif-libre text-sm font-normal tracking-wider italic  mb-1 sm:mb-2" style={{ opacity: 0.8, color: headerFontColor }} direction="center" once={true} delay={0.6} />
                             <MemoizedAnimatedSubs phrase={data.as_told_by} as="div" className="font-body text-md md:text-lg lg:text-xl font-medium tracking-wide uppercase drop-shadow-md" style={{ opacity: 0.9, color: headerFontColor }} direction="center" once={true} delay={0.8} />
                         </div>
                     )}
 
                     {isFilled.keyText(data.photograph_by) && (
                         <div style={{ color: headerFontColor }}>
-                            <MemoizedAnimatedSubs phrase={strings.photographBy} as="span" className="font-averia-serif-libre text-base font-normal tracking-wider uppercase block mb-1 sm:mb-2" style={{ opacity: 0.8, color: headerFontColor }} direction="center" once={true} delay={1.0} />
+                            <MemoizedAnimatedSubs phrase={strings.photographBy} as="span" className="font-averia-serif-libre text-sm font-normal tracking-wider italic  mb-1 sm:mb-2" style={{ opacity: 0.8, color: headerFontColor }} direction="center" once={true} delay={1.0} />
                             <MemoizedAnimatedSubs phrase={data.photograph_by} as="div" className="font-body text-lg md:text-xl lg:text-2xl font-medium tracking-wide uppercase drop-shadow-md" style={{ opacity: 0.9, color: headerFontColor }} direction="center" once={true} delay={1.2} />
                         </div>
                     )}

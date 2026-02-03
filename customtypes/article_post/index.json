@@ -38,14 +38,7 @@
       "photograph_by": {
         "type": "Text",
         "config": {
-          "label": "Photograph by",
-          "placeholder": ""
-        }
-      },
-      "words_by": {
-        "type": "Text",
-        "config": {
-          "label": "Words By",
+          "label": "Photographs by",
           "placeholder": ""
         }
       },
@@ -72,6 +65,18 @@
           "default_value": false
         }
       },
+      "content_category": {
+        "type": "Select",
+        "config": {
+          "label": "Content Category",
+          "placeholder": "",
+          "default_value": "article",
+          "options": [
+            "article",
+            "gallery"
+          ]
+        }
+      },
       "name": {
         "type": "Text",
         "config": {
@@ -93,10 +98,10 @@
           "placeholder": "Please Enter Article Main Background Color"
         }
       },
-      "article_main_color": {
+      "article_main_font_color": {
         "type": "Color",
         "config": {
-          "label": "Article Main Color",
+          "label": "Article Main Font Color",
           "placeholder": ""
         }
       },
