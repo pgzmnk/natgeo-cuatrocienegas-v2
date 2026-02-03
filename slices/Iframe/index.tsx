@@ -15,9 +15,9 @@ const Iframe: FC<IframeProps> = ({ slice, index }) => {
       id={sectionId}
       data-slice-type={slice.slice_type}
       data-slice-variation={slice.variation}
-      className="w-full px-4 py-12"
+      className="w-full py-8 sm:py-12 md:py-16 px-5 sm:px-8 md:px-12 lg:px-16"
     >
-      <div className="xl:max-w-[1550px] mx-auto">
+      <div className="max-w-[1100px] mx-auto">
         <div className="relative w-full" style={{ height: "80vh" }}>
           <iframe
             src={iframeUrl}

@@ -1,7 +1,7 @@
 "use client";
 
-import { FC, useMemo } from "react";
-import { Content, isFilled, RichTextField } from "@prismicio/client";
+import { FC } from "react";
+import { Content, isFilled, RichTextField, RTNode } from "@prismicio/client";
 import { SliceComponentProps } from "@prismicio/react";
 import Image from "next/image";
 import RichText from "@/components/RichText";
@@ -95,7 +95,7 @@ const parseYouTubeTags = (field: RichTextField): ContentSegment[] => {
 
         // Extract text after the YouTube tag in the same paragraph and all blocks until next video
         const textAfterInBlock = block.text.replace(/<youtube>.*?<\/youtube>/i, '').trim();
-        const afterVideo: any[] = [];
+        const afterVideo: RTNode[] = [];
 
         if (textAfterInBlock) {
           afterVideo.push({
@@ -150,7 +150,7 @@ const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, index, context }) 
 
     // Parse RichText for YouTube tags
     const contentField = hasContent ? (slice.primary as { content: Content.ArticleGridBlockSliceOneColumnPrimary["content"] }).content : [];
-    const contentSegments = useMemo(() => parseYouTubeTags(contentField as RichTextField), [contentField]);
+    const contentSegments = parseYouTubeTags(contentField as RichTextField);
     const hasYouTubeInText = contentSegments.some(seg => seg.type === 'video' && isYouTubeUrl(seg.videoUrl));
 
     // If YouTube is in text, it takes priority over field video
@@ -165,7 +165,8 @@ const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, index, context }) 
       headingFont: 'switzer' as const,
       bodyFont: 'inter' as const,
       responsive: true,
-      maxWidth: '100%'
+      maxWidth: '100%',
+      headingMargins: true,
     };
 
     const contentElement = hasContent && !hasYouTubeInText ? (
@@ -212,8 +213,8 @@ const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, index, context }) 
     // Special layout for YouTube in text
     if (hasYouTubeInText) {
       return (
-        <section id={sectionId} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="w-full px-4 py-12">
-          <div className="xl:max-w-[1550px] mx-auto">
+        <section id={sectionId} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="w-full py-8 sm:py-12 md:py-16 px-5 sm:px-8 md:px-12 lg:px-16">
+          <div className="max-w-[1100px] mx-auto">
             {contentSegments.map((segment, segmentIndex) => {
               if (segment.type === 'text') {
                 return (
@@ -248,7 +249,7 @@ const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, index, context }) 
                   <div key={`video-${segmentIndex}`} className={segmentIndex > 0 ? 'mt-6 md:mt-8' : ''}>
                     {imageOnRight ? (
                       <div className="relative w-full">
-                        <div className="md:float-right md:w-[calc(50%-0.75rem)] md:ml-6 lg:w-[calc(50%-1rem)] lg:ml-8 xl:w-[calc(50%-1.5rem)] xl:ml-12 mb-6 md:mb-8 lg:mb-12">
+                        <div className="md:float-right md:w-[calc(42%-0.75rem)] md:ml-6 lg:w-[calc(42%-1rem)] lg:ml-8 xl:w-[calc(42%-1.5rem)] xl:ml-10 mb-6 md:mb-8 lg:mb-12">
                           {videoEl}
                         </div>
                         <div>
@@ -258,7 +259,7 @@ const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, index, context }) 
                       </div>
                     ) : (
                       <div className="relative w-full">
-                        <div className="md:float-left md:w-[calc(50%-0.75rem)] md:mr-6 lg:w-[calc(50%-1rem)] lg:mr-8 xl:w-[calc(50%-1.5rem)] xl:mr-12 mb-6 md:mb-8 lg:mb-12">
+                        <div className="md:float-left md:w-[calc(42%-0.75rem)] md:mr-6 lg:w-[calc(42%-1rem)] lg:mr-8 xl:w-[calc(42%-1.5rem)] xl:mr-10 mb-6 md:mb-8 lg:mb-12">
                           {videoEl}
                         </div>
                         <div>
@@ -279,12 +280,12 @@ const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, index, context }) 
     // Special layout for image with text wrapping (reusing YouTube video logic)
     if (hasImage && hasContent) {
       return (
-        <section id={sectionId} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="w-full px-4 py-12">
-          <div className="xl:max-w-[1550px] mx-auto">
+        <section id={sectionId} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="w-full py-8 sm:py-12 md:py-16 px-5 sm:px-8 md:px-12 lg:px-16">
+          <div className="max-w-[1100px] mx-auto">
             <div className="relative w-full">
               {imageOnRight ? (
                 <>
-                  <div className="md:float-right md:w-[calc(50%-0.75rem)] md:ml-6 lg:w-[calc(50%-1rem)] lg:ml-8 xl:w-[calc(50%-1.5rem)] xl:ml-12 mb-6 md:mb-8 lg:mb-12">
+                  <div className="md:float-right md:w-[calc(42%-0.75rem)] md:ml-6 lg:w-[calc(42%-1rem)] lg:ml-8 xl:w-[calc(42%-1.5rem)] xl:ml-10 mb-6 md:mb-8 lg:mb-12">
                     {imageElement}
                   </div>
                   <div>
@@ -294,7 +295,7 @@ const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, index, context }) 
                 </>
               ) : (
                 <>
-                  <div className="md:float-left md:w-[calc(50%-0.75rem)] md:mr-6 lg:w-[calc(50%-1rem)] lg:mr-8 xl:w-[calc(50%-1.5rem)] xl:mr-12 mb-6 md:mb-8 lg:mb-12">
+                  <div className="md:float-left md:w-[calc(42%-0.75rem)] md:mr-6 lg:w-[calc(42%-1rem)] lg:mr-8 xl:w-[calc(42%-1.5rem)] xl:mr-10 mb-6 md:mb-8 lg:mb-12">
                     {imageElement}
                   </div>
                   <div>
@@ -310,8 +311,8 @@ const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, index, context }) 
     }
 
     return (
-      <section id={sectionId} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="w-full px-4 py-12">
-        <div className="xl:max-w-[1550px] mx-auto">
+      <section id={sectionId} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="w-full py-8 sm:py-12 md:py-16 px-5 sm:px-8 md:px-12 lg:px-16">
+        <div className={`mx-auto ${hasMedia ? 'max-w-[1100px]' : 'max-w-[720px]'}`}>
           {hasMedia ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 lg:gap-12 items-start">
               {imageOnRight ? (
@@ -352,8 +353,8 @@ const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, index, context }) 
   const rightAlignment = (slice.primary.right_column_text_alignment || 'left') as TextAlignment;
 
   return (
-    <section id={sectionId} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="w-full px-4 py-12">
-      <div className="xl:max-w-[1550px] mx-auto">
+    <section id={sectionId} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="w-full py-8 sm:py-12 md:py-16 px-5 sm:px-8 md:px-12 lg:px-16">
+      <div className="max-w-[1100px] mx-auto">
         <div className={hasBothColumns ? "grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 lg:gap-12" : "w-full"}>
           {hasLeftContent && (
             <div className="w-full">
@@ -367,7 +368,8 @@ const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, index, context }) 
                   headingFont: 'switzer',
                   bodyFont: 'inter',
                   responsive: true,
-                  maxWidth: '100%'
+                  maxWidth: '100%',
+                  headingMargins: true,
                 }}
               />
             </div>
@@ -384,7 +386,8 @@ const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, index, context }) 
                   headingFont: 'switzer',
                   bodyFont: 'inter',
                   responsive: true,
-                  maxWidth: '100%'
+                  maxWidth: '100%',
+                  headingMargins: true,
                 }}
               />
             </div>
