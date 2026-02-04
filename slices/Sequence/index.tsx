@@ -167,16 +167,15 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   const navigate = useCallback((to: number, from: number) => {
     killActiveTl();
 
-    if (from >= 0 && from < txtRefs.current.length) {
-      const el = txtRefs.current[from];
-      if (el) gsap.killTweensOf(el);
-      if (lines.current[from]?.length) gsap.killTweensOf(lines.current[from]);
-    }
-    if (to >= 0 && to < txtRefs.current.length) {
-      const el = txtRefs.current[to];
-      if (el) gsap.killTweensOf(el);
-      if (lines.current[to]?.length) gsap.killTweensOf(lines.current[to]);
-    }
+    // Clean all elements to ensure consistent state after rapid navigation
+    txtRefs.current.forEach((el, i) => {
+      if (!el) return;
+      gsap.killTweensOf(el);
+      if (lines.current[i]?.length) gsap.killTweensOf(lines.current[i]);
+      if (i !== from && i !== to) {
+        gsap.set(el, { opacity: 0, visibility: 'hidden', zIndex: 0 });
+      }
+    });
     gsap.killTweensOf(frame.current);
 
     const dir = to > from ? 1 : -1;
@@ -196,12 +195,14 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     if (to >= 0 && to < txtRefs.current.length) {
       const el = txtRefs.current[to], ln = lines.current[to];
       if (el && ln?.length) {
-        activeTl.current.set(el, { visibility: 'visible', zIndex: 1 }, TIMING.exit);
-        activeTl.current.to(el, { opacity: 1, duration: 0.3 }, TIMING.exit);
+        // Set visibility immediately so it survives timeline kills during rapid scrolling
+        gsap.set(el, { visibility: 'visible', zIndex: 1 });
+        // Entry starts when exit fade completes (TIMING.fade) — no dead time, no visual overlap
+        activeTl.current.fromTo(el, { opacity: 0 }, { opacity: 1, duration: TIMING.fade }, TIMING.fade);
         activeTl.current.fromTo(ln,
           { yPercent: dir > 0 ? 110 : -110 },
           { yPercent: 0, duration: TIMING.entry, stagger: 0.08, ease: EASE.out },
-          TIMING.exit
+          TIMING.fade
         );
       }
 
@@ -243,14 +244,17 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     const ln = lines.current[idx];
     activeTl.current = gsap.timeline();
     if (el && ln?.length) {
-      activeTl.current.set(el, { visibility: 'visible', zIndex: 1 }, 0);
-      activeTl.current.to(el, { opacity: 1, duration: TIMING.fade }, 0);
+      gsap.set(el, { visibility: 'visible', zIndex: 1 });
+      activeTl.current.fromTo(el, { opacity: 0 }, { opacity: 1, duration: TIMING.fade }, 0);
       activeTl.current.to(ln, { yPercent: 0, duration: TIMING.entry, stagger: 0.06, ease: EASE.out }, 0.1);
     }
   }, [sections, totalFrames, updateFrame, killActiveTl]);
 
   const fadeOut = useCallback((direction: 'forward' | 'backward', currentIdx: number, done: () => void) => {
     killActiveTl();
+
+    // When exiting backward from the first item, skip animation — there's no content before it
+    if (direction === 'backward' && currentIdx <= 0) { done(); return; }
 
     const el = txtRefs.current[currentIdx];
     const ln = lines.current[currentIdx];
