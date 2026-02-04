@@ -30,8 +30,6 @@ const SmoothScroller = () => {
             wheelMultiplier: isTablet ? 0.8 : 1,
             touchMultiplier: isTablet ? 1 : 1.2,
             smoothWheel: true,
-            syncTouch: true,
-            syncTouchLerp: 0.075,
             lerp: isTablet ? 0.12 : 0.1
         });
         (window as WindowWithLenis).lenis = lenisRef.current;
