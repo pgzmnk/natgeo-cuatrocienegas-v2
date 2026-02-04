@@ -1,13 +1,12 @@
 'use client';
 
-import { FC, useRef, useState, useMemo, useEffect, useLayoutEffect, useCallback } from "react";
+import { FC, useRef, useState, useMemo, useEffect, useLayoutEffect, useCallback, useId } from "react";
 import { Content, RichTextField, isFilled } from "@prismicio/client";
 import { SliceComponentProps } from "@prismicio/react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import { useGSAP } from "@gsap/react";
-import { createSplitTextWithMask, cleanupSplitText, SplitTextInstance } from '@/utils/splitTextUtils';
 import { Icon } from '@iconify/react';
 import { getSequenceStrings } from '@/utils/sequenceLocalization';
 import { SimpleLocale } from '@/i18n';
@@ -38,9 +37,8 @@ interface ImageData { id: number; url: string; filename: string; bucketImagePath
 
 // EASING CONFIG: Change these values to modify animation curves
 // Options: 'none' (linear), 'power1', 'power2', 'power3', 'power4', 'expo', 'circ'
-// const EASE = { in: 'power2.in', out: 'power2.out', inOut: 'power2.inOut' };
-const EASE = { in: 'linear.in', out: 'linear.out', inOut: 'linear.inOut' };
-const TIMING = { exit: 0.6, entry: 0.8, fade: 0.4 };
+const EASE = { in: 'power2.in', out: 'power3.out', fade: 'power2.out', inOut: 'power2.inOut' };
+const TIMING = { exit: 0.5, entry: 0.7, fade: 0.4, stagger: 0.05 };
 const POSITIONS = { left: "text-left max-w-2xl mr-auto", center: "text-center max-w-5xl mx-auto", right: "text-right max-w-2xl ml-auto" };
 const BACKGROUNDS = { transparent: "", color: "backdrop-blur-sm", glassmorphism: "bg-white/10 backdrop-blur-xl border border-white/20 shadow-2xl" };
 const ALIGNS = { left: 'text-left' as const, center: 'text-center' as const, right: 'text-right' as const };
@@ -53,10 +51,11 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   const innerRef = useRef<HTMLDivElement>(null);
   const imgRefs = useRef<HTMLDivElement[]>([]);
   const txtRefs = useRef<HTMLDivElement[]>([]);
-  const splits = useRef<SplitTextInstance[]>([]);
-  const lines = useRef<HTMLElement[][]>([]);
-  const frame = useRef({ current: 0, last: 0 });
+  const frame = useRef({ current: 0 });
   const activeTl = useRef<gsap.core.Timeline | null>(null);
+  const instanceId = useId();
+  const splits = useRef<{ lines: HTMLElement[]; revert: () => void }[]>([]);
+  const lines = useRef<HTMLElement[][]>([]);
   const bucketPath = slice.primary.s3_bucket_url as string || '';
   const showIndicator = slice.primary.show_scroll_indicator ?? true;
   const bgType = slice.primary.background_type as string || 'color';
@@ -68,7 +67,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [locale] = useState<SimpleLocale>(() => typeof window === 'undefined' ? 'en' : document.documentElement.lang.startsWith('es') ? 'es' : 'en');
-  const [indicatorVisible, setIndicatorVisible] = useState(true);
+  const indicatorRef = useRef<HTMLDivElement>(null);
   const loadCount = useRef(0);
   const loadTotal = useRef(0);
 
@@ -160,109 +159,113 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
 
   const updateFrame = useCallback((f: number) => {
     const clamped = Math.round(Math.max(0, Math.min(totalFrames - 1, f)));
-    frame.current.last = clamped;
     imgRefs.current.forEach((el, i) => el && gsap.set(el, { opacity: i === clamped ? 1 : 0 }));
   }, [totalFrames]);
 
-  const navigate = useCallback((to: number, from: number) => {
-    killActiveTl();
+  const sectionFrame = useCallback((s: TextSection) =>
+    Math.floor(((s.startPercentage + s.endPercentage) / 200) * (totalFrames - 1))
+  , [totalFrames]);
 
-    // Clean all elements to ensure consistent state after rapid navigation
+  const resetTexts = useCallback((keep: number[] = [], yDir = '100%') => {
     txtRefs.current.forEach((el, i) => {
       if (!el) return;
       gsap.killTweensOf(el);
       if (lines.current[i]?.length) gsap.killTweensOf(lines.current[i]);
-      if (i !== from && i !== to) {
+      if (!keep.includes(i)) {
         gsap.set(el, { opacity: 0, visibility: 'hidden', zIndex: 0 });
+        if (lines.current[i]?.length) gsap.set(lines.current[i], { y: yDir });
       }
     });
+  }, []);
+
+  const navigate = useCallback((to: number, from: number) => {
+    killActiveTl();
+    resetTexts([from, to]);
     gsap.killTweensOf(frame.current);
 
     const dir = to > from ? 1 : -1;
     activeTl.current = gsap.timeline();
 
-    if (from >= 0 && from < txtRefs.current.length && lines.current[from]?.length) {
-      activeTl.current.to(lines.current[from], {
-        yPercent: dir > 0 ? -110 : 110,
-        duration: TIMING.exit,
-        ease: EASE.in,
-        stagger: 0.04
-      }, 0);
+    if (from >= 0 && from < txtRefs.current.length && txtRefs.current[from]) {
+      const fromLn = lines.current[from];
+      if (fromLn?.length) {
+        activeTl.current.to(fromLn, {
+          y: dir > 0 ? '-100%' : '100%',
+          duration: TIMING.exit, stagger: TIMING.stagger, ease: EASE.in,
+        }, 0);
+      }
       activeTl.current.to(txtRefs.current[from], { opacity: 0, duration: TIMING.fade }, 0);
       activeTl.current.set(txtRefs.current[from], { visibility: 'hidden', zIndex: 0 }, TIMING.exit);
     }
 
-    if (to >= 0 && to < txtRefs.current.length) {
-      const el = txtRefs.current[to], ln = lines.current[to];
-      if (el && ln?.length) {
-        // Set visibility immediately so it survives timeline kills during rapid scrolling
-        gsap.set(el, { visibility: 'visible', zIndex: 1 });
-        // Entry starts when exit fade completes (TIMING.fade) — no dead time, no visual overlap
-        activeTl.current.fromTo(el, { opacity: 0 }, { opacity: 1, duration: TIMING.fade }, TIMING.fade);
-        activeTl.current.fromTo(ln,
-          { yPercent: dir > 0 ? 110 : -110 },
-          { yPercent: 0, duration: TIMING.entry, stagger: 0.08, ease: EASE.out },
-          TIMING.fade
+    if (to >= 0 && to < txtRefs.current.length && txtRefs.current[to]) {
+      const el = txtRefs.current[to];
+      const toLn = lines.current[to];
+      activeTl.current.set(el, { visibility: 'visible', zIndex: 1 }, TIMING.exit * 0.5);
+      activeTl.current.to(el, { opacity: 1, duration: TIMING.fade, ease: EASE.fade }, TIMING.exit * 0.5);
+      if (toLn?.length) {
+        activeTl.current.fromTo(toLn,
+          { y: '100%' },
+          { y: '0%', duration: TIMING.entry, stagger: TIMING.stagger, ease: EASE.out },
+          TIMING.exit * 0.5
         );
       }
 
       const s = sections[to];
       if (s) {
-        const targetFrame = Math.floor(((s.startPercentage + s.endPercentage) / 200) * (totalFrames - 1));
         activeTl.current.to(frame.current, {
-          current: targetFrame,
-          duration: 1,
-          ease: EASE.inOut,
+          current: sectionFrame(s), duration: 1, ease: EASE.inOut,
           onUpdate: () => updateFrame(frame.current.current)
         }, 0);
       }
     }
-  }, [sections, totalFrames, updateFrame, killActiveTl]);
+  }, [sections, sectionFrame, updateFrame, killActiveTl, resetTexts]);
 
   const fadeIn = useCallback((from: 'top' | 'bottom') => {
     killActiveTl();
 
     const idx = from === 'top' ? 0 : sections.length - 1;
-    setIndicatorVisible(idx === 0);
+    if (indicatorRef.current) gsap.set(indicatorRef.current, { autoAlpha: idx === 0 ? 1 : 0 });
     const s = sections[idx];
 
-    txtRefs.current.forEach((el, i) => {
-      if (!el) return;
-      gsap.killTweensOf(el);
-      if (lines.current[i]?.length) gsap.killTweensOf(lines.current[i]);
-      gsap.set(el, { opacity: 0, visibility: 'hidden', zIndex: 0 });
-      if (lines.current[i]?.length) gsap.set(lines.current[i], { yPercent: from === 'top' ? 110 : -110 });
-    });
+    resetTexts([], from === 'top' ? '100%' : '-100%');
 
     if (s) {
       gsap.killTweensOf(frame.current);
-      frame.current.current = Math.floor(((s.startPercentage + s.endPercentage) / 200) * (totalFrames - 1));
+      frame.current.current = sectionFrame(s);
       updateFrame(frame.current.current);
     }
 
     const el = txtRefs.current[idx];
     const ln = lines.current[idx];
     activeTl.current = gsap.timeline();
-    if (el && ln?.length) {
-      gsap.set(el, { visibility: 'visible', zIndex: 1 });
-      activeTl.current.fromTo(el, { opacity: 0 }, { opacity: 1, duration: TIMING.fade }, 0);
-      activeTl.current.to(ln, { yPercent: 0, duration: TIMING.entry, stagger: 0.06, ease: EASE.out }, 0.1);
+    if (el) {
+      gsap.set(el, { visibility: 'visible', zIndex: 1, opacity: 0 });
+      if (ln?.length) gsap.set(ln, { y: '100%' });
+      activeTl.current.to(el, { opacity: 1, duration: TIMING.fade, ease: EASE.fade }, 0);
+      if (ln?.length) {
+        activeTl.current.to(ln, { y: '0%', duration: TIMING.entry, stagger: TIMING.stagger, ease: EASE.out }, 0.05);
+      }
     }
-  }, [sections, totalFrames, updateFrame, killActiveTl]);
+  }, [sections, sectionFrame, updateFrame, killActiveTl, resetTexts]);
 
   const fadeOut = useCallback((direction: 'forward' | 'backward', currentIdx: number, done: () => void) => {
     killActiveTl();
 
-    // When exiting backward from the first item, skip animation — there's no content before it
     if (direction === 'backward' && currentIdx <= 0) { done(); return; }
 
     const el = txtRefs.current[currentIdx];
     const ln = lines.current[currentIdx];
-    const yOut = direction === 'forward' ? -110 : 110;
+    const fwd = direction === 'forward';
 
     activeTl.current = gsap.timeline({ onComplete: done });
-    if (el && ln?.length) {
-      activeTl.current.to(ln, { yPercent: yOut, duration: TIMING.exit, stagger: 0.04, ease: EASE.in }, 0);
+    if (el) {
+      if (ln?.length) {
+        activeTl.current.to(ln, {
+          y: fwd ? '-100%' : '100%',
+          duration: TIMING.exit, stagger: TIMING.stagger, ease: EASE.in,
+        }, 0);
+      }
       activeTl.current.to(el, { opacity: 0, duration: TIMING.fade }, 0);
     }
   }, [killActiveTl]);
@@ -271,7 +274,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     containerRef, innerRef,
     totalItems: sections.length,
     onNavigate: (idx) => {
-      setIndicatorVisible(idx === 0);
+      if (indicatorRef.current) gsap.set(indicatorRef.current, { autoAlpha: idx === 0 ? 1 : 0 });
       navigate(idx, currentIndex.current);
       setCurrentIndex(idx);
     },
@@ -280,35 +283,51 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     enabled: ready && snapping && sections.length > 0,
   });
 
-  useGSAP(() => {
-    if (!ready || !snapping) return;
+  useEffect(() => {
+    if (!ready || !snapping || !containerRef.current || !innerRef.current) return;
 
-    const els = Array.from(innerRef.current?.querySelectorAll<HTMLDivElement>('.text-section-item') || []);
-    txtRefs.current = els;
-    splits.current = [];
-    lines.current = [];
+    const gsapCtx = gsap.context(() => {
+      const els = Array.from(innerRef.current!.querySelectorAll<HTMLDivElement>('.text-section-item'));
+      txtRefs.current = els;
+      splits.current = [];
+      lines.current = [];
 
-    els.forEach((el, i) => {
-      gsap.set(el, { autoAlpha: 0, visibility: 'hidden', zIndex: 0 });
-      el.querySelectorAll('.split-line-mask').forEach(m => m.remove());
-
-      const allLines: HTMLElement[] = [];
-      el.querySelectorAll('h1, h2, h3, h4, h5, h6, p').forEach(txt => {
-        const split = createSplitTextWithMask(txt as HTMLElement);
-        splits.current.push(split);
-        allLines.push(...split.lines);
+      els.forEach((el, i) => {
+        const allLines: HTMLElement[] = [];
+        el.querySelectorAll('h1, h2, h3, h4, h5, h6, p').forEach(txt => {
+          const split = new SplitText(txt, {
+            type: 'lines',
+            mask: 'lines',
+            linesClass: `seq-line-${instanceId.replace(/:/g, '')}-++`
+          }) as unknown as { lines: HTMLElement[]; revert: () => void };
+          splits.current.push(split);
+          allLines.push(...split.lines);
+        });
+        lines.current[i] = allLines;
+        gsap.set(allLines, { y: '100%' });
+        gsap.set(el, { opacity: 0, visibility: 'hidden', zIndex: 0 });
       });
 
-      lines.current[i] = allLines;
-      gsap.set(allLines, { yPercent: 110 });
-    });
+      imgRefs.current.forEach((el, j) => el && gsap.set(el, { opacity: j === 0 ? 1 : 0 }));
 
-    const initFrame = 0;
-    imgRefs.current.forEach((el, i) => el && gsap.set(el, { opacity: i === initFrame ? 1 : 0 }));
-    ScrollTrigger.refresh();
+      // Show first item — fadeIn fires before this effect, so we must reveal it here
+      const firstEl = els[0];
+      if (firstEl) {
+        gsap.set(firstEl, { opacity: 1, visibility: 'visible', zIndex: 1 });
+        if (lines.current[0]?.length) gsap.set(lines.current[0], { y: '0%' });
+      }
 
-    return () => cleanupSplitText(containerRef.current!, splits.current);
-  }, { scope: containerRef, dependencies: [ready, snapping] });
+      ScrollTrigger.refresh();
+    }, containerRef);
+
+    return () => {
+      killActiveTl();
+      splits.current.forEach(s => s?.revert?.());
+      splits.current = [];
+      lines.current = [];
+      gsapCtx.revert();
+    };
+  }, [ready, snapping, killActiveTl, instanceId]);
 
   useGSAP(() => {
     if (!ready || snapping) return;
@@ -375,8 +394,8 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
           </div>
         )}
 
-        {showIndicator && loaded && !error && sections.length > 0 && indicatorVisible && (
-          <div className="absolute bottom-16 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+        {showIndicator && loaded && !error && sections.length > 0 && (
+          <div ref={indicatorRef} className="absolute bottom-16 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
             <div className="flex flex-col items-center gap-2">
               <Icon icon="material-symbols:swipe-up-rounded" className="text-white animate-bounce md:hidden" width="32" height="32" />
               <Icon icon="guidance:down-arrow" className="text-white animate-bounce hidden md:block" width="32" height="32" />
