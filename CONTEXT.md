@@ -177,7 +177,17 @@ Priority test cases:
 
 ## Per-issue context files
 
-Each Linear issue has a corresponding `CONTEXT-[NAT-XX].md` file written at the time the issue is scoped. Read the issue-specific context file before starting work on that issue.
+Each Linear issue has a corresponding context file written at the time the issue is scoped. These live in `CONTEXT-ISSUES/` and follow the naming pattern `NAT-XX-[slug].md`.
+
+**Pattern for agents:**
+1. Read `CONTEXT.md` first (this file) for stack, architecture, and what not to touch
+2. Read the issue-specific context file: `CONTEXT-ISSUES/NAT-XX-[slug].md` before starting work on that issue
+
+**Example:**
+- Issue NAT-7 (Map Overview slice) → `CONTEXT-ISSUES/NAT-7-map-overview.md`
+- Issue NAT-8 (future) → `CONTEXT-ISSUES/NAT-8-[slug].md`
+
+Context files are written by humans to scope the work and explain decisions, keeping agents' context windows clean and focused.
 
 ---
 
