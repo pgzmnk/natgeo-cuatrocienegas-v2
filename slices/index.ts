@@ -14,4 +14,5 @@ export const components = {
     two_columns: dynamic(() => import('./TwoColumns')),
     gallery_carousel: dynamic(() => import('./GalleryCarousel')),
     iframe: dynamic(() => import('./Iframe')),
+    map_overview: dynamic(() => import('./MapOverview')),
 };

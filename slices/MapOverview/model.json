@@ -1,0 +1,52 @@
+{
+  "id": "map_overview",
+  "type": "SharedSlice",
+  "name": "MapOverview",
+  "description": "50/50 split layout with interactive Mapbox map and word-by-word scroll reveal text",
+  "variations": [
+    {
+      "id": "default",
+      "name": "Default",
+      "docURL": "...",
+      "version": "initial",
+      "description": "Interactive map on the left, text reveal on the right",
+      "imageUrl": "",
+      "primary": {
+        "heading": {
+          "type": "StructuredText",
+          "config": {
+            "label": "Heading",
+            "placeholder": "Enter a heading",
+            "allowTargetBlank": false,
+            "single": "heading1,heading2,heading3"
+          }
+        },
+        "body": {
+          "type": "StructuredText",
+          "config": {
+            "label": "Body",
+            "placeholder": "Enter body text",
+            "allowTargetBlank": true,
+            "multi": "paragraph,strong,em,hyperlink"
+          }
+        },
+        "cta_label": {
+          "type": "Text",
+          "config": {
+            "label": "CTA Label",
+            "placeholder": "e.g. Explore the map"
+          }
+        },
+        "cta_link": {
+          "type": "Link",
+          "config": {
+            "label": "CTA Link",
+            "placeholder": "Link to /map",
+            "allowTargetBlank": false
+          }
+        }
+      },
+      "items": {}
+    }
+  ]
+}
