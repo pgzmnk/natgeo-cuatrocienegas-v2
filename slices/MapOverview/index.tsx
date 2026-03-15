@@ -162,7 +162,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
         trigger: containerRef.current,
         start: "top top",
         // 200% = 2 extra viewport heights of scroll travel
-        end: "+=200%",
+        end: "+=600%",
         pin: true,
         scrub: 1,
         animation: tl,
