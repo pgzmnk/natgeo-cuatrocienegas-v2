@@ -48,7 +48,7 @@ Use the existing `model.json` files in other slices as reference for structure. 
 
 ## Data flow
 
-Articles are fetched server-side in `app/[lang]/[[...slug]]/page.tsx` for the HOME document type. The slice will need article location data to render markers.
+Articles are fetched server-side in `app/[lang]/[[...slug]]/page.tsx` for the HOME document type. The slice will need article location data to render markers. That said, so the site loads without waiting for n+1, load an empty map first with a red pin at 26.9842547,-102.0857609. 
 
 **Pattern to follow — how the full map does it:**
 - `app/[lang]/map/page.tsx` fetches `article_post` documents and passes them to `Map3DClient` as `articles` prop
