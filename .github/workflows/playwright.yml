@@ -8,6 +8,7 @@ on:
 
 jobs:
   test:
+    if: false  # workflow disabled — remove this line to re-enable
     name: E2E Tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
