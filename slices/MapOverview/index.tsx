@@ -67,7 +67,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
       container: mapContainerRef.current,
       style: "mapbox://styles/pliniofused/cmgihmkc4002t01qnauk54yxg",
       center: CUATRO_CIENEGAS_CENTER,
-      zoom: DEFAULT_ZOOM,
+      zoom: 1,
       scrollZoom: false,
     });
 
@@ -75,6 +75,12 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
 
     map.on("load", () => {
       setMapLoaded(true);
+      map.flyTo({
+        center: CUATRO_CIENEGAS_CENTER,
+        zoom: DEFAULT_ZOOM,
+        duration: 5000,
+        easing: (t) => 1 - Math.pow(1 - t, 3),
+      });
     });
 
     mapRef.current = map;
