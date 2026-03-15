@@ -48,6 +48,9 @@ const ALIGNS = { left: 'text-left' as const, center: 'text-center' as const, rig
 const getImageUrl = (path: string) => `/api/image?bucketPath=${encodeURIComponent(path)}`;
 
 const Sequence: FC<SequenceProps> = ({ slice, context }) => {
+  const [isLightweight] = useState(() =>
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('mode') === 'lightweight'
+  );
   const mainColor = (context as { mainColor?: string })?.mainColor || '#FFFFFF';
   const containerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
@@ -105,7 +108,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   useEffect(() => {
     if (!images.length) return;
     loadCount.current = 0;
-    loadTotal.current = Math.min(images.length, 20);
+    loadTotal.current = isLightweight ? 1 : Math.min(images.length, 20);
 
     const onLoad = () => {
       loadCount.current++;
@@ -159,10 +162,11 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   }, []);
 
   const updateFrame = useCallback((f: number) => {
+    if (isLightweight) return;
     const clamped = Math.round(Math.max(0, Math.min(totalFrames - 1, f)));
     frame.current.last = clamped;
     imgRefs.current.forEach((el, i) => el && gsap.set(el, { opacity: i === clamped ? 1 : 0 }));
-  }, [totalFrames]);
+  }, [totalFrames, isLightweight]);
 
   const navigate = useCallback((to: number, from: number) => {
     killActiveTl();
@@ -320,7 +324,13 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     return () => st.kill();
   }, { scope: containerRef, dependencies: [ready, snapping, totalFrames] });
 
-  const loading = !loaded && !error;
+  const loading = !loaded && !error && !isLightweight;
+
+  const skipToLightweight = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('mode', 'lightweight');
+    window.location.href = url.toString();
+  };
 
   return (
     <section ref={containerRef} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="relative w-full" style={{ height: '200vh', backgroundColor: bgColor, isolation: 'isolate' }}>
@@ -332,7 +342,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
         )}
 
         <div className="absolute inset-0 w-full h-full z-10">
-          {images.map((img, i) => (
+          {(isLightweight ? images.slice(0, 1) : images).map((img, i) => (
             <div key={img.id} ref={el => { if (el) imgRefs.current[i] = el; }} className="sequence-image absolute inset-0 w-full h-full opacity-0">
               <Image src={getImageUrl(img.bucketImagePath)} alt={img.filename} fill className="object-cover" priority={i === 0} quality={90} sizes="100vw" />
             </div>
@@ -353,6 +363,14 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
                 <div className="h-full bg-white rounded-full transition-all duration-300 ease-out" style={{ width: `${progress}%` }} />
               </div>
               <p className="text-white/70 text-sm font-inter mt-4 text-center">{progress < 100 ? `${progress}%` : 'Initializing...'}</p>
+              <div className="mt-8 flex justify-center">
+                <button
+                  onClick={skipToLightweight}
+                  className="text-white/50 hover:text-white/90 text-xs font-inter tracking-widest uppercase transition-colors duration-200 border border-white/20 hover:border-white/50 rounded-full px-5 py-2"
+                >
+                  Skip — fast mode
+                </button>
+              </div>
             </div>
           </div>
         )}

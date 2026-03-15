@@ -269,13 +269,12 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
     done();
   }, [killAllTweens]);
 
-  const { currentIndex, setCurrentIndex, setAnimating } = usePinnedScroll({
+  const { currentIndex, setCurrentIndex } = usePinnedScroll({
     containerRef,
     innerRef,
     totalItems: count,
     onNavigate: (idx) => {
-      setAnimating(true);
-      goTo(idx, true, () => setAnimating(false), isMobile);
+      goTo(idx, true, () => {}, isMobile);
       setCurrentIndex(idx);
     },
     onFadeIn: fadeIn,
@@ -286,8 +285,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
   const onCardClick = (idx: number) => {
     if (currentIndex.current === idx) return;
-    setAnimating(true);
-    goTo(idx, true, () => setAnimating(false), isMobile);
+    goTo(idx, true, () => {}, isMobile);
     setCurrentIndex(idx);
   };
 

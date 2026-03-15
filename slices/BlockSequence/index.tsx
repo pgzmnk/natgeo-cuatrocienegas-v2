@@ -117,13 +117,12 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
     done();
   }, [killTl]);
 
-  const { currentIndex, setAnimating, setCurrentIndex } = usePinnedScroll({
+  const { currentIndex, setCurrentIndex } = usePinnedScroll({
     containerRef,
     innerRef,
     totalItems: count,
     onNavigate: (idx) => {
-      setAnimating(true);
-      transition(currentIndex.current, idx, () => setAnimating(false));
+      transition(currentIndex.current, idx, () => {});
       setCurrentIndex(idx);
     },
     onFadeIn: fadeIn,
