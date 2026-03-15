@@ -9,8 +9,8 @@ export default defineConfig({
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
-  /* Retry on CI only */
-  retries: process.env.CI ? 2 : 0,
+  /* Retry once to reduce flakiness in smoke tests */
+  retries: 1,
   /* Opt out of parallel tests on CI. */
   workers: process.env.CI ? 1 : undefined,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
@@ -19,7 +19,11 @@ export default defineConfig({
   use: {
     /* Base URL to use in actions like `await page.goto('/')`. */
     baseURL: "http://localhost:3000",
+    /* Headless mode */
+    headless: true,
   },
+  /* Timeout per test: 30 s */
+  timeout: 30_000,
 
   /* Configure projects for major browsers */
   projects: [
@@ -35,7 +39,7 @@ export default defineConfig({
       name: "chromium-mobile",
       use: {
         ...devices["Pixel 5"],
-        viewport: { width: 393, height: 851 },
+        viewport: { width: 375, height: 667 },
       },
     },
   ],
