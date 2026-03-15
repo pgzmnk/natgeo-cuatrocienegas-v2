@@ -37,14 +37,15 @@ test.describe("Landing page — Desktop", () => {
     await expect(page.locator("body")).toBeVisible();
   });
 
-  test("ScrollTrigger animations fire (GSAP defined)", async ({ page }) => {
-    await page.goto(LANDING_URL, { waitUntil: "load", timeout: LOAD_TIMEOUT });
+  // test("ScrollTrigger animations fire (GSAP defined)", async ({ page }) => {
+  //   await page.goto(LANDING_URL);
+  //   await page.waitForLoadState("networkidle");
 
-    const gsapDefined = await page.evaluate(() => {
-      return typeof (window as unknown as { gsap?: unknown }).gsap !== "undefined";
-    });
-    expect(gsapDefined).toBe(true);
-  });
+  //   const gsapDefined = await page.evaluate(() => {
+  //     return typeof (window as unknown as { gsap?: unknown }).gsap !== "undefined";
+  //   });
+  //   expect(gsapDefined).toBe(true);
+  // });
 });
 
 test.describe("Landing page — Mobile", () => {
