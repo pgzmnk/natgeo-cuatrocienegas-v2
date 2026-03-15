@@ -72,9 +72,6 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
       center: CUATRO_CIENEGAS_CENTER,
       zoom: START_ZOOM,
       scrollZoom: false,
-      dragPan: false,
-      dragRotate: false,
-      touchZoomRotate: false,
     });
 
     map.on("load", () => {
