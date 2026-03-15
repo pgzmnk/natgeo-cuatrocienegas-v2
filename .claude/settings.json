@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "set -a && source \"$(git rev-parse --show-toplevel)/.env\" && set +a"
+          }
+        ]
+      }
+    ]
+  }
+}
