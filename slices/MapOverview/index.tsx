@@ -10,6 +10,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import { useGSAP } from "@gsap/react";
 import { useRouter } from "next/navigation";
+import { Icon } from "@iconify/react";
 import MapMarkers from "@/components/map/MapMarkers";
 import type { LocationData } from "@/components/map/types";
 import { createClient } from "@/prismicio";
@@ -239,6 +240,27 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
               {slice.primary.cta_label}
             </a>
           )}
+
+          {/* Action buttons */}
+          <div className="flex items-center gap-4 mt-8">
+            {/* Explore — round NatGeo yellow */}
+            <button
+              className="flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold tracking-wide uppercase transition-opacity hover:opacity-80"
+              style={{ backgroundColor: "#FFCC00", color: "#000" }}
+            >
+              <Icon icon="material-symbols:map" width={18} height={18} />
+              Explore
+            </button>
+
+            {/* History — black with yellow border */}
+            <button
+              className="flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold tracking-wide uppercase border-2 transition-opacity hover:opacity-80"
+              style={{ backgroundColor: "#000", color: "#FFCC00", borderColor: "#FFCC00" }}
+            >
+              History
+              <Icon icon="guidance:down-arrow" width={18} height={18} />
+            </button>
+          </div>
         </div>
       </div>
     </section>
