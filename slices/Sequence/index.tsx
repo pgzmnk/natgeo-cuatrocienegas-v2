@@ -1,7 +1,6 @@
 'use client';
 
 import { FC, useRef, useState, useMemo, useEffect, useLayoutEffect, useCallback } from "react";
-import { useSearchParams } from "next/navigation";
 import { Content, RichTextField, isFilled } from "@prismicio/client";
 import { SliceComponentProps } from "@prismicio/react";
 import { gsap } from "gsap";
@@ -49,8 +48,9 @@ const ALIGNS = { left: 'text-left' as const, center: 'text-center' as const, rig
 const getImageUrl = (path: string) => `/api/image?bucketPath=${encodeURIComponent(path)}`;
 
 const Sequence: FC<SequenceProps> = ({ slice, context }) => {
-  const searchParams = useSearchParams();
-  const isLightweight = searchParams.get('mode') === 'lightweight';
+  const [isLightweight] = useState(() =>
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('mode') === 'lightweight'
+  );
   const mainColor = (context as { mainColor?: string })?.mainColor || '#FFFFFF';
   const containerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
