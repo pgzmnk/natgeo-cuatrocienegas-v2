@@ -30,7 +30,12 @@ export default defineConfig({
         ...devices["Desktop Chrome"],
         viewport: { width: 1920, height: 1080 },
         launchOptions: {
-          args: ["--use-gl=swiftshader"],
+          args: [
+            "--use-gl=swiftshader",
+            "--enable-webgl",
+            "--ignore-gpu-blocklist",
+            "--disable-gpu-sandbox",
+          ],
         },
       },
     },
@@ -41,7 +46,12 @@ export default defineConfig({
         ...devices["Pixel 5"],
         viewport: { width: 393, height: 851 },
         launchOptions: {
-          args: ["--use-gl=swiftshader"],
+          args: [
+            "--use-gl=swiftshader",
+            "--enable-webgl",
+            "--ignore-gpu-blocklist",
+            "--disable-gpu-sandbox",
+          ],
         },
       },
     },
