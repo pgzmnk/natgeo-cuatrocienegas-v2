@@ -6,7 +6,7 @@
 
 ## What this is
 
-An interactive scrollytelling site about the Cuatro Ciénegas ecosystem in Mexico, built for National Geographic. It combines a scroll-driven narrative (images, text, animations) with a 3D photogrammetry map and article deep-dives.
+An interactive scrollytelling site about the Cuatro Ciénegas ecosystem in Mexico, built for National Geographic. It combines a scroll-driven narrative (images, text, animations) with a 3D photogrammetry mapbox map and article deep-dives.
 
 Live: `cienegas.org`
 Repo: `github.com/pgzmnk/natgeo-cuatrocienegas-v2`
@@ -82,20 +82,44 @@ public/
 ### Slices (Prismic)
 All registered in `slices/index.ts`. Each slice is an isolated React component in `slices/[SliceName]/index.tsx`.
 
-**Slices that exist:**
-- `Sequence` — frame-by-frame image animation with GSAP scroll snap. Most complex slice. Has known scroll issues.
-- `HorizontalScroll` — horizontal scroll section
-- `BlockSequence` — simpler scroll-based block reveal
-- `BeforeAfter` — image comparison slider
-- `MediaScale` — media with scroll-driven scale
-- `MediaOverlay` — media with text overlay
-- `ArticleHeaderBlock` — article section header
-- `ArticleGridBlock` — grid of article cards
-- `TwoColumns` — two-column layout
-- `GalleryCarousel` — image carousel (keen-slider)
-- `Iframe` — iframe embed
+**Slices that exist (with Prismic schema fields and types):**
 
-**Key rule:** Slices are intentionally isolated from each other. Minimal cross-slice component reuse by design. Do not introduce shared state between slices.
+- **`Sequence`** — frame-by-frame image animation with GSAP scroll snap. Most complex slice. Has known scroll issues.  
+  **Primary:** `s3_bucket_url` (Text), `end_fade_out` (Boolean), `background_type` (Select: color | image), `background_color` (Color), `background_image` (Image), `show_scroll_indicator` (Boolean), `text_items` (Group, repeat): `start_percentage` / `end_percentage` (Number), `subtitle` / `title` / `description` (StructuredText), `horizontal_position` (Select: left | center | right), `y_position` (Number), `text_color` (Color), `text_size` (Select: small | medium | large), `background_type` (Select: transparent | color | glassmorphism), `background_color` (Color).
+
+- **`HorizontalScroll`** — horizontal scroll section.  
+  **Primary:** `timeline` (Group, repeat): `article` (Link → document `article_post`), `section_id` (Text), `year` (Text), `year_subtitle` (StructuredText), `year_subtitle_alignment` / `year_subtitle_font_family` / `year_subtitle_font_weight` (Select), `description` (StructuredText), `description_alignment` / `description_font_family` / `description_font_weight` (Select), `image` (Image), `image_fit` (Select: cover | contain).
+
+- **`BlockSequence`** — simpler scroll-based block reveal. Three variations: **Default** (color bg), **Media Background**, **Embed Background**.  
+  **Primary (all):** `phrase` (Group, repeat): `phrase` (StructuredText), `text_alignment` (Select), `font_family` / `font_weight` (Select), `text_color` (Color). Default adds `background_color` (Color); Media adds `background_media` (Link → media Image/Video); Embed adds `background_embed_url` (Text).
+
+- **`BeforeAfter`** — image comparison slider.  
+  **Primary:** `before_image` / `after_image` (Image), `before_title` / `before_subtitle` / `after_title` / `after_subtitle` (StructuredText).
+
+- **`MediaScale`** — media with scroll-driven scale. Two variations: **Media (Image/Video)**, **Embed (YouTube/Vimeo)**.  
+  **Primary:** `media` (Link → media Image/Video) or `embed_url` (Text), `center_phrase` (StructuredText), `media_title` / `media_subtitle` (Text).
+
+- **`MediaOverlay`** — media with text overlay.  
+  **Primary:** `section_id` (Text), `media` (Link → media Image/Video), `content` (StructuredText), `text_position` (Select: bottom-left | center), `text_color` (Color), `overlay_opacity` (Select: none | light | medium | dark).
+
+- **`ArticleHeaderBlock`** — article section header.  
+  **Primary:** `section_id` (Text), `content` (StructuredText), `text_alignment` (Select: left | center | right), `text_color` (Color).
+
+- **`ArticleGridBlock`** — grid of article cards. Two variations: **Default** (two columns), **One Column**.  
+  **Primary (Default):** `section_id` (Text), `left_column_content` / `right_column_content` (StructuredText), `left_column_text_alignment` / `right_column_text_alignment` (Select), `text_color` (Color).  
+  **Primary (One Column):** `section_id` (Text), `content` (StructuredText), `text_alignment` (Select), `image` (Image), `video_url` (Text), `image_display` (Select: cover | contain), `image_on_right` (Boolean), `text_color` (Color).
+
+- **`TwoColumns`** — two-column layout. Two variations: **Default** (staggered), **One Column**.  
+  **Primary (Default):** `section_id` (Text), `left_content` / `right_content` (StructuredText), `text_color` (Color), `reverse_order` (Boolean).  
+  **Primary (One Column):** `section_id` (Text), `content` (StructuredText), `text_color` (Color).
+
+- **`GalleryCarousel`** — image carousel (keen-slider).  
+  **Primary:** `images` (Group, repeat): `image` (Image).
+
+- **`Iframe`** — iframe embed.  
+  **Primary:** `section_id` (Text), `url` (Link, allowText).
+
+**Key rule:** Slices are intentionally isolated from each other. Minimal cross-slice component reuse by design. Do not introduce shared state between slices. Do not change slices schema unless specifically instructed and be conservative if you do. 
 
 ### Styling conventions
 - Global theme tokens: `app/globals.css` → `@theme { --color-*, --font-* }`
