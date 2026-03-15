@@ -1,1 +1,1 @@
-See `CLAUDE.md` at the repo root for agent instructions.
+See `CONTEXT.md` for all agent instructions, stack details, and architecture decisions.
