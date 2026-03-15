@@ -198,18 +198,19 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
       </div>
 
       {/* Right: Text */}
-      <div className="w-1/2 h-full bg-black text-white flex flex-col justify-center px-16 py-24">
+      <div className="w-1/2 h-full bg-black flex flex-col justify-center px-16 py-24">
         <div ref={textRef}>
           {isFilled.richText(slice.primary.heading) && (
             <div className="mb-6">
               <RichText
                 field={slice.primary.heading}
                 config={{
-                  textColor: "var(--color-white)",
+                  textColor: "var(--color-pink)",
                   animated: false,
                   maxWidth: "100%",
                   headingFont: "bamba",
                   bodyFont: "averia",
+                  sizeMode: "display",
                 }}
               />
             </div>
@@ -219,11 +220,12 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
               <RichText
                 field={slice.primary.body}
                 config={{
-                  textColor: "var(--color-white)",
+                  textColor: "var(--color-pink)",
                   animated: false,
                   maxWidth: "100%",
                   headingFont: "bamba",
                   bodyFont: "averia",
+                  sizeMode: "display",
                 }}
               />
             </div>
@@ -231,8 +233,8 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
           {slice.primary.cta_label && ctaLink && (
             <a
               href={ctaLink}
-              className="inline-block px-6 py-3 border border-current text-sm font-medium tracking-wide uppercase transition-colors hover:bg-white hover:text-black"
-              style={{ color: "var(--color-turquoise, #0dcdc8)" }}
+              className="inline-block px-6 py-3 border border-current text-sm font-medium tracking-wide uppercase transition-colors"
+              style={{ color: "var(--color-pink)" }}
             >
               {slice.primary.cta_label}
             </a>
