@@ -208,31 +208,34 @@ const MapOverview: React.FC<MapOverviewProps> = ({ slice }) => {
 
                 {/* RIGHT: Scroll-animated text panel */}
                 <div className="w-1/2 bg-black text-white flex flex-col justify-center px-16 py-24">
-                    {prismic.isFilled.richText(primary.heading) && (
-                        <h2 className="text-heading text-white mb-8">
-                            <PrismicRichText
-                                field={primary.heading}
-                                components={{
-                                    heading1: ({ children }) => <>{children}</>,
-                                    heading2: ({ children }) => <>{children}</>,
-                                    heading3: ({ children }) => <>{children}</>,
-                                }}
-                            />
-                        </h2>
-                    )}
+                    {/* textRef wraps both heading and body so all words participate in the scroll reveal */}
+                    <div ref={textRef}>
+                        {prismic.isFilled.richText(primary.heading) && (
+                            <h2 className="text-heading text-white mb-8">
+                                <PrismicRichText
+                                    field={primary.heading}
+                                    components={{
+                                        heading1: ({ children }) => <>{children}</>,
+                                        heading2: ({ children }) => <>{children}</>,
+                                        heading3: ({ children }) => <>{children}</>,
+                                    }}
+                                />
+                            </h2>
+                        )}
 
-                    {prismic.isFilled.richText(primary.body) && (
-                        <div ref={textRef} className="text-body text-white mb-10">
-                            <PrismicRichText
-                                field={primary.body}
-                                components={{
-                                    paragraph: ({ children }) => (
-                                        <p className="mb-4">{children}</p>
-                                    ),
-                                }}
-                            />
-                        </div>
-                    )}
+                        {prismic.isFilled.richText(primary.body) && (
+                            <div className="text-body text-white mb-10">
+                                <PrismicRichText
+                                    field={primary.body}
+                                    components={{
+                                        paragraph: ({ children }) => (
+                                            <p className="mb-4">{children}</p>
+                                        ),
+                                    }}
+                                />
+                            </div>
+                        )}
+                    </div>
 
                     {primary.cta_label && (
                         <a
