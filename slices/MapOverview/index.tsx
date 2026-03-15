@@ -77,7 +77,15 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
       touchZoomRotate: false,
     });
 
-    map.on("load", () => setMapLoaded(true));
+    map.on("load", () => {
+      // Hide star/sky layers present in the custom style at low zooms
+      map.getStyle().layers.forEach((layer) => {
+        if (/star|sky|atmosphere/i.test(layer.id)) {
+          map.setLayoutProperty(layer.id, "visibility", "none");
+        }
+      });
+      setMapLoaded(true);
+    });
     mapRef.current = map;
 
     return () => {
