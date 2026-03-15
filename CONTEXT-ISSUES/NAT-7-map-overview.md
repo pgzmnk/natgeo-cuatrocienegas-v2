@@ -7,12 +7,18 @@
 
 ## What to build
 
-A new full-viewport section on the homepage — the **2nd slice in the scroll order** — with a 50/50 split layout:
+A new section on the homepage — the **2nd slice in the scroll order** — taller than the viewport to give the scroll animation room to breathe (`min-h-[200vh]`).
 
-- **Left 50%:** Interactive Mapbox flat map (no Three.js, no 3D tiles) showing article location markers
-- **Right 50%:** Black background with a text block that reveals **word by word, scrubbed to scroll position** via GSAP ScrollTrigger
+**Desktop (≥ md):** 50/50 split layout:
+- **Left 50%:** Interactive Mapbox flat map (no Three.js, no 3D tiles) showing article location markers. Sticky — stays fixed while the right panel scrolls.
+- **Right 50%:** Black background with heading + body text that reveals **line by line, scrubbed to scroll position** via GSAP ScrollTrigger. CTA button is static below the text — not animated.
 
-The section is scroll-triggered: as the user scrolls through it, text progressively reveals. The map is interactive (pan, zoom, marker clicks) at all times.
+**Mobile (< md):** Stacked layout:
+- Map fills the full width at the top (fixed height, e.g. `h-[50vh]`)
+- Text block stacks below the map — black background, same animation applies
+- No overlay of text on top of the map on mobile
+
+The map is interactive (pan, zoom, marker clicks) at all times on both layouts.
 
 ---
 
@@ -215,25 +221,58 @@ scrollTrigger: { start: "top 80%", end: "center 30%", scrub: 1 }
 scrollTrigger: { start: "top 50%", end: "bottom 20%", scrub: 1 }
 ```
 
+**The CTA button is NOT animated.** It sits statically below the body text and is always visible at full opacity. It does not participate in the scroll animation in any way.
+
 ---
 
 ## Layout
 
+### Desktop (≥ md)
+
 ```
-<section> // full viewport height, flex row
-  <div class="w-1/2 h-screen sticky top-0">   // LEFT: map
+<section class="relative flex min-h-[200vh]">
+
+  {/* LEFT: sticky map — stays fixed while right panel scrolls */}
+  <div class="hidden md:block w-1/2 h-screen sticky top-0">
     // Mapbox container div, full height
     // MapMarkers rendered inside (returns null, side-effects only)
   </div>
-  <div class="w-1/2 bg-black text-white flex flex-col justify-center px-16 py-24">  // RIGHT: text
-    // heading (text-heading utility class from globals.css)
-    // body paragraph (text-body utility class)
-    // CTA button → links to /map
+
+  {/* RIGHT: scrolling text panel */}
+  <div class="w-full md:w-1/2 bg-black text-white flex flex-col justify-center px-16 py-24">
+    // heading — animated (text-heading utility class)
+    // body — animated (text-body utility class)
+    // CTA button — static, always visible, NOT animated
   </div>
+
 </section>
 ```
 
-- Use `sticky top-0` on the left panel so the map stays fixed while the right panel scrolls
+### Mobile (< md)
+
+```
+<section class="flex flex-col">
+
+  {/* TOP: map, fixed height */}
+  <div class="w-full h-[50vh]">
+    // Mapbox container
+  </div>
+
+  {/* BOTTOM: text block stacked below map */}
+  <div class="w-full bg-black text-white flex flex-col justify-center px-8 py-16 min-h-screen">
+    // heading — animated
+    // body — animated
+    // CTA button — static
+  </div>
+
+</section>
+```
+
+**No text-over-map overlay on mobile.** Text is strictly below the map in DOM order and visually.
+
+### Shared rules
+- The section uses `min-h-[200vh]` (desktop) so the right panel has enough scroll height for the scrubbed animation to play across the full text
+- `sticky top-0` on the left map panel keeps it in view while the right panel scrolls past it
 - Use theme tokens from `globals.css` — `text-heading`, `text-body`, `--color-turquoise` for accent, `--color-white` for text
 - Do **not** hardcode font sizes or colors inline — reference CSS variables
 
@@ -252,10 +291,15 @@ scrollTrigger: { start: "top 50%", end: "bottom 20%", scrub: 1 }
 ## Done looks like
 
 - [ ] New `MapOverview` slice renders on the homepage as the 2nd section
+- [ ] Section is `min-h-[200vh]` — enough scroll travel for the animation to play fully
+- [ ] **Desktop:** 50/50 split, map sticky left, text scrolls right
+- [ ] **Mobile:** map on top (`h-[50vh]`), text block stacked below — no text overlaid on map
 - [ ] Left panel: Mapbox flat map, article markers visible, interactive (pan/zoom/click)
 - [ ] Marker click navigates to the correct article URL
-- [ ] Right panel: text reveals word by word as user scrolls through the section
 - [ ] Map scroll zoom disabled — page scroll is not hijacked
+- [ ] Right panel: heading lines reveal first, body lines reveal second, both scrubbed to scroll
+- [ ] CTA button is static below the body text — always visible, not animated
+- [ ] Animation applies on mobile (stacked layout) as well as desktop
 - [ ] Uses `text-heading` / `text-body` utility classes, no hardcoded font sizes
 - [ ] Mapbox token read from `process.env.NEXT_PUBLIC_MAPBOX_TOKEN` (not hardcoded)
 - [ ] Slice registered in `slices/index.ts` and visible in Slice Machine
