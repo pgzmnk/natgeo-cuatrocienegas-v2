@@ -40,8 +40,14 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
   const [locations, setLocations] = useState<LocationData[]>([]);
   const [selectedLocation, setSelectedLocation] = useState<LocationData | null>(null);
   const [markersVisible, setMarkersVisible] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const router = useRouter();
   const { locale } = useLocale();
+
+  // Delay GSAP/ScrollTrigger init until after React finishes hydrating.
+  // Without this, useGSAP (useLayoutEffect) fires during hydration and
+  // GSAP's pin spacer shifts the DOM, breaking hydration of subsequent slices.
+  useEffect(() => setMounted(true), []);
 
   // Fetch article locations
   useEffect(() => {
@@ -138,7 +144,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
   //   - show markers only once zoom reaches DEFAULT_ZOOM
   useGSAP(
     () => {
-      if (!textRef.current || !containerRef.current) return;
+      if (!mounted || !textRef.current || !containerRef.current) return;
 
       const split = new SplitText(textRef.current, { type: "words" });
       gsap.set(split.words, { opacity: 0 });
@@ -185,7 +191,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
 
       return () => { split.revert(); };
     },
-    { scope: containerRef }
+    { scope: containerRef, dependencies: [mounted] }
   );
 
   const ctaLink = isFilled.link(slice.primary.cta_link)
