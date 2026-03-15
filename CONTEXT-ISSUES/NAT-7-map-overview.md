@@ -99,41 +99,120 @@ Marker click: on click, navigate to the article URL (`location.url`) using Next.
 
 ## Text animation (right panel)
 
-**Word-by-word reveal scrubbed to scroll position.**
+**Smooth line-by-line reveal scrubbed to scroll position.**
 
-Use GSAP `SplitText` with `type: "words"` + `ScrollTrigger` scrub. Do NOT use `AnimatedText.tsx` (it is a one-shot trigger on enter, not scrubbed).
+This implements the "Smooth Text Reveal on Scroll" technique (reference: https://www.youtube.com/watch?v=Eb_AZQiXZmw).
 
-Pattern:
+The visual effect: each line of text slides upward from behind an invisible mask, as if emerging from below a clipping edge. This is achieved by:
+1. Splitting text into **lines** (not words)
+2. Wrapping each line in an `overflow: hidden` container — this is the mask
+3. Animating each line's **`y` position** from `"100%"` (fully below the mask) to `"0%"` (fully visible)
+
+**Why not opacity-only:** A pure opacity fade is flat. The `y` + `overflow: hidden` technique gives a physical "reveal from below" feel that reads as deliberate and editorial, matching the NatGeo tone.
+
+Do NOT use `AnimatedText.tsx` (it is a one-shot trigger on enter, not scrubbed).
+
+### Step-by-step implementation
+
+**1. Split text into lines and build overflow wrappers:**
+```ts
+const split = new SplitText(textRef.current, { type: "lines" });
+
+// Wrap each line in an overflow:hidden container — this is the mask
+split.lines.forEach((line) => {
+    const wrapper = document.createElement("div");
+    wrapper.style.overflow = "hidden";
+    line.parentNode!.insertBefore(wrapper, line);
+    wrapper.appendChild(line);
+});
+```
+
+**Why manual wrapping:** GSAP's `linesClass` adds a class to the line element itself, not a parent wrapper. For the mask to work, `overflow: hidden` must be on the *parent* of the animated element. Manual DOM insertion is the correct approach here.
+
+**2. Set initial state and animate with ScrollTrigger scrub:**
+```ts
+gsap.set(split.lines, { y: "100%" });
+
+const tl = gsap.timeline({
+    scrollTrigger: {
+        trigger: containerRef.current,
+        start: "top 75%",
+        end: "bottom 25%",
+        scrub: 1,
+    },
+});
+
+tl.to(split.lines, {
+    y: "0%",
+    stagger: 0.08,
+    ease: "none",
+});
+```
+
+**3. Full `useGSAP` block with cleanup:**
 ```ts
 useGSAP(() => {
-    if (!textRef.current) return;
+    if (!textRef.current || !containerRef.current) return;
 
-    const split = new SplitText(textRef.current, { type: "words" });
+    const split = new SplitText(textRef.current, { type: "lines" });
 
-    gsap.set(split.words, { opacity: 0 });
+    // Build overflow:hidden wrappers so y-translate is masked per line
+    split.lines.forEach((line) => {
+        const wrapper = document.createElement("div");
+        wrapper.style.overflow = "hidden";
+        line.parentNode!.insertBefore(wrapper, line);
+        wrapper.appendChild(line);
+    });
 
-    const st = ScrollTrigger.create({
-        trigger: containerRef.current,
-        start: "top center",
-        end: "bottom center",
-        scrub: 1,
-        animation: gsap.to(split.words, {
-            opacity: 1,
-            stagger: 0.05,
-            ease: "none",
-        }),
+    gsap.set(split.lines, { y: "100%" });
+
+    const tl = gsap.timeline({
+        scrollTrigger: {
+            trigger: containerRef.current,
+            start: "top 75%",
+            end: "bottom 25%",
+            scrub: 1,
+        },
+    });
+
+    tl.to(split.lines, {
+        y: "0%",
+        stagger: 0.08,
+        ease: "none",
     });
 
     return () => {
-        st.kill();
+        tl.kill();
         split.revert();
     };
 }, { scope: containerRef });
 ```
 
-Register plugins at the top of the file:
+**4. Register plugins at the top of the file:**
 ```ts
-if (typeof window !== 'undefined') gsap.registerPlugin(ScrollTrigger, SplitText);
+if (typeof window !== "undefined") gsap.registerPlugin(ScrollTrigger, SplitText);
+```
+
+### Tuning notes
+
+| Parameter | Default | Notes |
+|---|---|---|
+| `start` | `"top 75%"` | When top of section hits 75% of viewport — adjust if section is tall |
+| `end` | `"bottom 25%"` | Full reveal completes before section exits viewport |
+| `scrub` | `1` | Lag of 1s behind scroll finger — feels smooth, not snappy |
+| `stagger` | `0.08` | 80ms between lines; increase for more dramatic cascade |
+| `ease` | `"none"` | Linear is correct for scrubbed animations; easing feels wrong when scrubbing |
+
+### What to animate
+
+Apply the animation to **both** the `heading` and `body` rich text elements. Use separate `SplitText` instances per element. The heading lines should fully reveal before the body lines begin — achieve this by offsetting their scroll trigger `start` values:
+
+```ts
+// heading reveals first (earlier start)
+scrollTrigger: { start: "top 80%", end: "center 30%", scrub: 1 }
+
+// body reveals second (later start)
+scrollTrigger: { start: "top 50%", end: "bottom 20%", scrub: 1 }
 ```
 
 ---
