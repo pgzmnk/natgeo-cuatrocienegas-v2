@@ -1,6 +1,7 @@
 'use client';
 
 import { FC, useRef, useState, useMemo, useEffect, useLayoutEffect, useCallback } from "react";
+import { useSearchParams } from "next/navigation";
 import { Content, RichTextField, isFilled } from "@prismicio/client";
 import { SliceComponentProps } from "@prismicio/react";
 import { gsap } from "gsap";
@@ -48,6 +49,8 @@ const ALIGNS = { left: 'text-left' as const, center: 'text-center' as const, rig
 const getImageUrl = (path: string) => `/api/image?bucketPath=${encodeURIComponent(path)}`;
 
 const Sequence: FC<SequenceProps> = ({ slice, context }) => {
+  const searchParams = useSearchParams();
+  const isLightweight = searchParams.get('mode') === 'lightweight';
   const mainColor = (context as { mainColor?: string })?.mainColor || '#FFFFFF';
   const containerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
@@ -105,7 +108,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   useEffect(() => {
     if (!images.length) return;
     loadCount.current = 0;
-    loadTotal.current = Math.min(images.length, 20);
+    loadTotal.current = isLightweight ? 1 : Math.min(images.length, 20);
 
     const onLoad = () => {
       loadCount.current++;
@@ -159,10 +162,11 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   }, []);
 
   const updateFrame = useCallback((f: number) => {
+    if (isLightweight) return;
     const clamped = Math.round(Math.max(0, Math.min(totalFrames - 1, f)));
     frame.current.last = clamped;
     imgRefs.current.forEach((el, i) => el && gsap.set(el, { opacity: i === clamped ? 1 : 0 }));
-  }, [totalFrames]);
+  }, [totalFrames, isLightweight]);
 
   const navigate = useCallback((to: number, from: number) => {
     killActiveTl();
@@ -332,7 +336,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
         )}
 
         <div className="absolute inset-0 w-full h-full z-10">
-          {images.map((img, i) => (
+          {(isLightweight ? images.slice(0, 1) : images).map((img, i) => (
             <div key={img.id} ref={el => { if (el) imgRefs.current[i] = el; }} className="sequence-image absolute inset-0 w-full h-full opacity-0">
               <Image src={getImageUrl(img.bucketImagePath)} alt={img.filename} fill className="object-cover" priority={i === 0} quality={90} sizes="100vw" />
             </div>
