@@ -35,6 +35,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
   const textRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markersShownRef = useRef(false);
+  const scrollTriggerRef = useRef<ScrollTrigger | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
   const [locations, setLocations] = useState<LocationData[]>([]);
   const [selectedLocation, setSelectedLocation] = useState<LocationData | null>(null);
@@ -116,6 +117,20 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
     [router]
   );
 
+  const handleExplore = useCallback(() => {
+    router.push(`/${locale}/map`);
+  }, [router, locale]);
+
+  const handleHistory = useCallback(() => {
+    const end = scrollTriggerRef.current?.end ?? 0;
+    const lenis = (window as unknown as { lenis?: { scrollTo: (target: number) => void } }).lenis;
+    if (lenis) {
+      lenis.scrollTo(end);
+    } else {
+      window.scrollTo({ top: end, behavior: "smooth" });
+    }
+  }, []);
+
   // Scroll-driven zoom + text reveal
   // ScrollTrigger pins the section and uses scroll progress (0→1) to:
   //   - setZoom from START_ZOOM (1) to DEFAULT_ZOOM (10)
@@ -159,10 +174,9 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
         0
       );
 
-      ScrollTrigger.create({
+      scrollTriggerRef.current = ScrollTrigger.create({
         trigger: containerRef.current,
         start: "top top",
-        // 200% = 2 extra viewport heights of scroll travel
         end: "+=600%",
         pin: true,
         scrub: 1,
@@ -245,7 +259,8 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
           <div className="flex items-center gap-4 mt-8">
             {/* Explore — round NatGeo yellow */}
             <button
-              className="flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold tracking-wide uppercase transition-opacity hover:opacity-80"
+              onClick={handleExplore}
+              className="font-bamba-bold flex items-center gap-2 rounded-full px-6 py-3 text-sm tracking-wide uppercase transition-opacity hover:opacity-80"
               style={{ backgroundColor: "#FFCC00", color: "#000" }}
             >
               <Icon icon="material-symbols:map" width={18} height={18} />
@@ -254,7 +269,8 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
 
             {/* History — black with yellow border */}
             <button
-              className="flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold tracking-wide uppercase border-2 transition-opacity hover:opacity-80"
+              onClick={handleHistory}
+              className="font-bamba-bold flex items-center gap-2 rounded-full px-6 py-3 text-sm tracking-wide uppercase border-2 transition-opacity hover:opacity-80"
               style={{ backgroundColor: "#000", color: "#FFCC00", borderColor: "#FFCC00" }}
             >
               History
