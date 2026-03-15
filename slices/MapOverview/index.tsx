@@ -134,7 +134,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
           value: DEFAULT_ZOOM,
           ease: "none",
           onUpdate() {
-            mapRef.current?.setZoom(zoomProxy.value);
+            mapRef.current?.jumpTo({ zoom: zoomProxy.value, center: CUATRO_CIENEGAS_CENTER });
 
             // Reveal markers only at the very end
             if (zoomProxy.value >= DEFAULT_ZOOM - 0.3 && !markersShownRef.current) {
