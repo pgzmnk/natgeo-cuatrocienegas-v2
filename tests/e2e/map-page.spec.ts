@@ -14,13 +14,10 @@ test.describe("Map page — Desktop", () => {
 
   test("article markers render", async ({ page }) => {
     await page.goto(MAP_URL);
-    await page.locator("canvas.mapboxgl-canvas").waitFor({ state: "visible", timeout: 30000 });
+    // Wait for at least one marker to appear in the DOM (geojson fetch + Mapbox render)
+    await page.locator(".mapboxgl-marker").first().waitFor({ state: "attached", timeout: 60000 });
 
-    // Allow time for markers to load
-    await page.waitForTimeout(3000);
-
-    const markers = page.locator(".mapboxgl-marker");
-    const count = await markers.count();
+    const count = await page.locator(".mapboxgl-marker").count();
     expect(count).toBeGreaterThan(0);
   });
 
@@ -55,12 +52,9 @@ test.describe("Map page — Mobile", () => {
 
   test("article markers render", async ({ page }) => {
     await page.goto(MAP_URL);
-    await page.locator("canvas.mapboxgl-canvas").waitFor({ state: "visible", timeout: 30000 });
+    await page.locator(".mapboxgl-marker").first().waitFor({ state: "attached", timeout: 60000 });
 
-    await page.waitForTimeout(3000);
-
-    const markers = page.locator(".mapboxgl-marker");
-    const count = await markers.count();
+    const count = await page.locator(".mapboxgl-marker").count();
     expect(count).toBeGreaterThan(0);
   });
 });
