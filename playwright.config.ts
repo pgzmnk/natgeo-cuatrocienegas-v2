@@ -1,46 +1,52 @@
 import { defineConfig, devices } from "@playwright/test";
+import os from "os";
 
-/**
- * See https://playwright.dev/docs/test-configuration.
- */
+// Match mapbox-gl-js's own test config:
+// https://github.com/mapbox/mapbox-gl-js/blob/main/vitest.config.render.chromium.ts
+const isArmMac = os.platform() === "darwin" && os.arch() === "arm64";
+const angleBackend = isArmMac ? "--use-angle=metal" : "--use-angle=gl";
+
+const chromiumArgs = [
+  angleBackend,
+  "--disable-background-networking",
+  "--disable-background-timer-throttling",
+  "--disable-backgrounding-occluded-windows",
+  "--disable-features=CalculateNativeWinOcclusion",
+  "--disable-renderer-backgrounding",
+  ...(process.env.CI ? ["--ignore-gpu-blocklist"] : []),
+];
+
 export default defineConfig({
   testDir: "./tests/e2e",
-  /* Run tests in files in parallel */
   fullyParallel: true,
-  /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
-  /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
-  /* Opt out of parallel tests on CI. */
   workers: process.env.CI ? 1 : undefined,
-  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: "html",
-  /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
+  timeout: 90_000,
   use: {
-    /* Base URL to use in actions like `await page.goto('/')`. */
     baseURL: "http://localhost:3000",
   },
 
-  /* Configure projects for major browsers */
   projects: [
     {
       name: "chromium-desktop",
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 1920, height: 1080 },
+        launchOptions: { args: chromiumArgs },
       },
     },
-
     {
       name: "chromium-mobile",
       use: {
         ...devices["Pixel 5"],
         viewport: { width: 393, height: 851 },
+        launchOptions: { args: chromiumArgs },
       },
     },
   ],
 
-  /* Run your local dev server before starting the tests */
   webServer: {
     command: "npm run dev",
     url: "http://localhost:3000",
