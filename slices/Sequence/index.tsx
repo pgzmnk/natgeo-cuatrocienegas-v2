@@ -324,7 +324,13 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     return () => st.kill();
   }, { scope: containerRef, dependencies: [ready, snapping, totalFrames] });
 
-  const loading = !loaded && !error;
+  const loading = !loaded && !error && !isLightweight;
+
+  const skipToLightweight = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('mode', 'lightweight');
+    window.location.href = url.toString();
+  };
 
   return (
     <section ref={containerRef} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="relative w-full" style={{ height: '200vh', backgroundColor: bgColor, isolation: 'isolate' }}>
@@ -357,6 +363,14 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
                 <div className="h-full bg-white rounded-full transition-all duration-300 ease-out" style={{ width: `${progress}%` }} />
               </div>
               <p className="text-white/70 text-sm font-inter mt-4 text-center">{progress < 100 ? `${progress}%` : 'Initializing...'}</p>
+              <div className="mt-8 flex justify-center">
+                <button
+                  onClick={skipToLightweight}
+                  className="text-white/50 hover:text-white/90 text-xs font-inter tracking-widest uppercase transition-colors duration-200 border border-white/20 hover:border-white/50 rounded-full px-5 py-2"
+                >
+                  Skip — fast mode
+                </button>
+              </div>
             </div>
           </div>
         )}
