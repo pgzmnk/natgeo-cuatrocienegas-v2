@@ -182,10 +182,10 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
       ref={containerRef}
       data-slice-type={slice.slice_type}
       data-slice-variation={slice.variation}
-      className="flex flex-row w-full h-screen"
+      className="relative w-full h-screen"
     >
-      {/* Left: Map */}
-      <div className="w-1/2 h-full">
+      {/* Map — full screen on mobile, left half on desktop */}
+      <div className="absolute inset-0 md:relative md:inset-auto md:float-left md:w-1/2 md:h-full">
         <div ref={mapContainerRef} className="w-full h-full" />
         {mapLoaded && mapRef.current && markersVisible && (
           <MapMarkers
@@ -197,8 +197,8 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
         )}
       </div>
 
-      {/* Right: Text */}
-      <div className="w-1/2 h-full bg-black flex flex-col justify-center px-16 py-24">
+      {/* Text — bottom overlay on mobile, right half on desktop */}
+      <div className="absolute bottom-0 left-0 right-0 md:absolute md:inset-y-0 md:right-0 md:left-1/2 bg-black/80 md:bg-black flex flex-col justify-end md:justify-center px-6 md:px-16 py-8 md:py-24">
         <div ref={textRef}>
           {isFilled.richText(slice.primary.heading) && (
             <div className="mb-6">
