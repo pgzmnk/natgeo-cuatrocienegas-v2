@@ -6,6 +6,16 @@ if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then
   exit 0
 fi
 
+# Load .env into the session environment
+if [ -f "$CLAUDE_PROJECT_DIR/.env" ]; then
+  echo "Loading .env..."
+  while IFS= read -r line || [ -n "$line" ]; do
+    # Skip comments and empty lines
+    [[ "$line" =~ ^#.*$ || -z "$line" ]] && continue
+    echo "export $line" >> "$CLAUDE_ENV_FILE"
+  done < "$CLAUDE_PROJECT_DIR/.env"
+fi
+
 # Install gh CLI if not present
 if ! command -v gh &> /dev/null; then
   echo "Installing gh CLI..."
