@@ -65,7 +65,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
 
     const map = new mapboxgl.Map({
       container: mapContainerRef.current,
-      style: "mapbox://styles/mapbox/dark-v11",
+      style: "mapbox://styles/pliniofused/cmgihmkc4002t01qnauk54yxg",
       center: CUATRO_CIENEGAS_CENTER,
       zoom: DEFAULT_ZOOM,
       scrollZoom: false,
