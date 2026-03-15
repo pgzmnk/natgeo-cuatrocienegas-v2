@@ -1,7 +1,7 @@
 "use client";
 
-import { FC, useRef, useEffect, useState, useCallback } from "react";
-import { Content, asText, asLink, isFilled } from "@prismicio/client";
+import { FC, useRef, useEffect, useCallback } from "react";
+import { Content, asLink, isFilled } from "@prismicio/client";
 import { SliceComponentProps } from "@prismicio/react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
@@ -17,6 +17,7 @@ import { articlesToLocations } from "@/utils/articleToLocation";
 import { getFullLocale, getSimpleLocale } from "@/i18n";
 import { useLocale } from "@/utils/clientLocaleUtils";
 import RichText from "@/components/RichText";
+import { useState } from "react";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger, SplitText);
@@ -32,11 +33,21 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
+  const hasAnimatedRef = useRef(false);
   const [mapLoaded, setMapLoaded] = useState(false);
   const [locations, setLocations] = useState<LocationData[]>([]);
   const [selectedLocation, setSelectedLocation] = useState<LocationData | null>(null);
   const router = useRouter();
   const { locale } = useLocale();
+
+  // Enable scroll snapping on the page while this slice is mounted
+  useEffect(() => {
+    const html = document.documentElement;
+    html.style.scrollSnapType = "y mandatory";
+    return () => {
+      html.style.scrollSnapType = "";
+    };
+  }, []);
 
   // Fetch article locations
   useEffect(() => {
@@ -57,7 +68,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
     fetchLocations();
   }, [locale]);
 
-  // Init Mapbox
+  // Init Mapbox — start at zoom 1, flyTo fires on snap (see ScrollTrigger below)
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
 
@@ -72,16 +83,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
     });
 
     map.addControl(new mapboxgl.NavigationControl(), "top-right");
-
-    map.on("load", () => {
-      setMapLoaded(true);
-      map.flyTo({
-        center: CUATRO_CIENEGAS_CENTER,
-        zoom: DEFAULT_ZOOM,
-        duration: 5000,
-        easing: (t) => 1 - Math.pow(1 - t, 3),
-      });
-    });
+    map.on("load", () => setMapLoaded(true));
 
     mapRef.current = map;
 
@@ -94,7 +96,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
   // Default red pin when no articles loaded yet
   useEffect(() => {
     if (!mapLoaded || !mapRef.current) return;
-    if (locations.length > 0) return; // markers handled by MapMarkers
+    if (locations.length > 0) return;
 
     const el = document.createElement("div");
     el.style.width = "16px";
@@ -108,9 +110,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
       .setLngLat(CUATRO_CIENEGAS_CENTER)
       .addTo(mapRef.current);
 
-    return () => {
-      marker.remove();
-    };
+    return () => { marker.remove(); };
   }, [mapLoaded, locations.length]);
 
   const handleMarkerClick = useCallback(
@@ -121,7 +121,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
     [router]
   );
 
-  // GSAP word-by-word scroll reveal
+  // Fire both animations once the slice is fully snapped into view
   useGSAP(
     () => {
       if (!textRef.current || !containerRef.current) return;
@@ -129,22 +129,31 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
       const split = new SplitText(textRef.current, { type: "words" });
       gsap.set(split.words, { opacity: 0 });
 
-      const st = ScrollTrigger.create({
+      const tl = gsap.timeline({ paused: true });
+      tl.to(split.words, { opacity: 1, stagger: 0.05, ease: "power2.out", duration: 0.4 });
+
+      ScrollTrigger.create({
         trigger: containerRef.current,
-        start: "top center",
-        end: "bottom center",
-        scrub: 1,
-        animation: gsap.to(split.words, {
-          opacity: 1,
-          stagger: 0.05,
-          ease: "none",
-        }),
+        // "top top" = section top aligns with viewport top
+        // which equals fully snapped for a 100vh section
+        start: "top top",
+        once: true,
+        onEnter: () => {
+          if (hasAnimatedRef.current) return;
+          hasAnimatedRef.current = true;
+
+          tl.play();
+
+          mapRef.current?.flyTo({
+            center: CUATRO_CIENEGAS_CENTER,
+            zoom: DEFAULT_ZOOM,
+            duration: 5000,
+            easing: (t) => 1 - Math.pow(1 - t, 3),
+          });
+        },
       });
 
-      return () => {
-        st.kill();
-        split.revert();
-      };
+      return () => { split.revert(); };
     },
     { scope: containerRef }
   );
@@ -158,10 +167,10 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
       ref={containerRef}
       data-slice-type={slice.slice_type}
       data-slice-variation={slice.variation}
-      className="flex flex-row w-full min-h-screen"
+      className="flex flex-row w-full h-screen snap-start"
     >
       {/* Left: Map */}
-      <div className="w-1/2 h-screen sticky top-0">
+      <div className="w-1/2 h-full">
         <div ref={mapContainerRef} className="w-full h-full" />
         {mapLoaded && mapRef.current && (
           <MapMarkers
@@ -174,7 +183,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
       </div>
 
       {/* Right: Text */}
-      <div className="w-1/2 bg-black text-white flex flex-col justify-center px-16 py-24 min-h-screen">
+      <div className="w-1/2 h-full bg-black text-white flex flex-col justify-center px-16 py-24">
         <div ref={textRef}>
           {isFilled.richText(slice.primary.heading) && (
             <div className="mb-6">
