@@ -16,6 +16,21 @@ interface ArticleSidebarProps {
     lang: SimpleLocale;
 }
 
+const HamburgerIcon = () => (
+    <svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <line x1="1" y1="1" x2="17" y2="1" />
+        <line x1="1" y1="7" x2="17" y2="7" />
+        <line x1="1" y1="13" x2="17" y2="13" />
+    </svg>
+);
+
+const CloseIcon = () => (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <line x1="2" y1="2" x2="14" y2="14" />
+        <line x1="14" y1="2" x2="2" y2="14" />
+    </svg>
+);
+
 const ArticleSidebar: React.FC<ArticleSidebarProps> = ({
     articles,
     selectedArticle,
@@ -26,34 +41,53 @@ const ArticleSidebar: React.FC<ArticleSidebarProps> = ({
     lang
 }) => {
     const scrollContainer = useRef<HTMLDivElement>(null);
-    const [isMinimized, setIsMinimized] = useState(false);
+    // isHoverOpen: transient — true only while mouse is inside the sidebar
+    // isClickOpen: persistent — stays true until clicked again
+    const [isHoverOpen, setIsHoverOpen] = useState(false);
+    const [isClickOpen, setIsClickOpen] = useState(false);
+
+    const isOpen = isHoverOpen || isClickOpen;
 
     const section = getLocalizedSection("articles", lang);
 
-    // Handle toggle minimize
-    const handleToggleMinimize = () => {
-        if (!isMinimized) {
-            // When minimizing, clear the selection
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+
+    const handleMouseEnterSidebar = () => {
+        if (!isMobile) {
+            onMapInteraction(false);
+            setIsHoverOpen(true);
+        }
+    };
+
+    const handleMouseLeaveSidebar = () => {
+        if (!isMobile) {
+            onMapInteraction(true);
+            setIsHoverOpen(false);
+        }
+    };
+
+    // Click toggles the pinned-open state
+    const handleToggleClick = () => {
+        if (isClickOpen) {
             onClearSelection();
         }
-        setIsMinimized(!isMinimized);
+        setIsClickOpen(prev => !prev);
     };
 
     // Handle article selection
     const handleSelectArticle = (article: ArticlePostDocument) => {
-        // If minimized, expand first
-        if (isMinimized) {
-            setIsMinimized(false);
+        if (!isOpen) {
+            setIsClickOpen(true);
         }
         onSelectArticle(article);
     };
 
-    // Auto-expand when an article is selected (e.g., from map marker click)
+    // Auto-pin open when an article is selected from the map (e.g. marker click)
     useEffect(() => {
-        if (selectedArticle && isMinimized) {
-            setIsMinimized(false);
+        if (selectedArticle) {
+            setIsClickOpen(true);
         }
-    }, [selectedArticle, isMinimized]);
+    }, [selectedArticle]);
 
     // Add custom scrollbar styles
     useEffect(() => {
@@ -87,40 +121,33 @@ const ArticleSidebar: React.FC<ArticleSidebarProps> = ({
         };
     }, []);
 
-    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-
     return (
         <div
-            className={`absolute bottom-0 left-0 right-0 md:left-6 md:top-6 md:bottom-auto md:right-auto md:w-80 bg-black/80 backdrop-blur-md rounded-t-xl md:rounded-xl border-t border-white/10 md:border shadow-2xl flex flex-col z-[10000] transition-all duration-300 ${isMinimized
-                ? 'h-auto'
-                : 'h-1/3 landscape:h-[60%] md:h-96 md:landscape:h-96'
+            className={`absolute bottom-0 left-0 right-0 md:left-6 md:top-6 md:bottom-auto md:right-auto bg-black/80 backdrop-blur-md rounded-t-xl md:rounded-xl border-t border-white/10 md:border shadow-2xl flex flex-col z-[10000] transition-all duration-300 ${isOpen
+                ? 'h-1/3 landscape:h-[60%] md:h-96 md:landscape:h-96 md:w-80'
+                : 'h-auto md:w-auto'
                 }`}
-            onMouseEnter={() => !isMobile && onMapInteraction(false)}
-            onMouseLeave={() => !isMobile && onMapInteraction(true)}
+            onMouseEnter={handleMouseEnterSidebar}
+            onMouseLeave={handleMouseLeaveSidebar}
         >
-            <div className={`p-3 md:p-4 flex-shrink-0 flex items-center justify-between ${isMinimized ? '' : 'border-b border-white/10'
-                }`}>
-                <h2 className="font-poppins text-lg md:text-xl font-bold text-[var(--color-pink)]">Cuatro Ciénegas</h2>
-                <div className="bg-white/20 backdrop-blur-md rounded-xl border border-white/30 shadow-lg shadow-white/10">
+            <div className={`p-2 flex-shrink-0 flex items-center gap-3 ${isOpen ? 'border-b border-white/10' : ''}`}>
+                <div className="bg-white/20 backdrop-blur-md rounded-xl border border-white/30 shadow-lg shadow-white/10 flex-shrink-0">
                     <button
-                        onClick={handleToggleMinimize}
+                        onClick={handleToggleClick}
                         className="flex items-center justify-center w-12 h-12 text-white rounded-xl hover:bg-white/10 transition-all duration-200 cursor-pointer"
-                        aria-label={isMinimized ? "Expand list" : "Collapse list"}
+                        aria-label={isClickOpen ? "Collapse list" : "Expand list"}
                         type="button"
                     >
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            className={`w-5 h-5 transition-transform duration-200 pointer-events-none ${isMinimized ? 'rotate-180' : ''}`}
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                        >
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                        </svg>
+                        {isClickOpen ? <CloseIcon /> : <HamburgerIcon />}
                     </button>
                 </div>
+                {isOpen && (
+                    <span className="font-poppins text-sm font-semibold text-white whitespace-nowrap">
+                        Articles
+                    </span>
+                )}
             </div>
-            {!isMinimized && (
+            {isOpen && (
                 <div
                     ref={scrollContainer}
                     className="flex-1 overflow-y-auto p-3 md:p-4 custom-scrollbar min-h-0 relative transition-all duration-300 opacity-100 z-10"
@@ -147,7 +174,7 @@ const ArticleSidebar: React.FC<ArticleSidebarProps> = ({
                                 onSelect={handleSelectArticle}
                                 onOpenDrawer={onOpenDrawer}
                                 scrollContainer={scrollContainer}
-                                isMinimized={isMinimized}
+                                isMinimized={!isOpen}
                                 articleUrl={`/${lang}/${section}/${article.uid}`}
                             />
                         ))}
@@ -157,15 +184,13 @@ const ArticleSidebar: React.FC<ArticleSidebarProps> = ({
                 </div>
             )}
             {/* Legend at bottom */}
-            {!isMinimized && (
+            {isOpen && (
                 <div className="flex-shrink-0 border-t border-white/20 pt-3 md:pt-4 px-3 md:px-4 pb-3 md:pb-4 relative z-0 pointer-events-auto">
                     <div className="flex flex-row gap-2.5 md:gap-4">
-                        {/* Article locations */}
                         <div className="flex items-center gap-2.5">
                             <div className="flex-shrink-0 w-6 h-6 rounded-full bg-[#FFCC00] border-2 border-white shadow-sm"></div>
                             <span className="font-poppins text-[10px] md:text-xs text-white/50">Story Locations</span>
                         </div>
-                        {/* Road line */}
                         <div className="flex items-center gap-2.5">
                             <svg className="flex-shrink-0 w-8 h-2" viewBox="0 0 32 8" preserveAspectRatio="none">
                                 <line

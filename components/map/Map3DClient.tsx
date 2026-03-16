@@ -527,11 +527,9 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
             ? new URLSearchParams(window.location.search).get('debug') === 'true'
             : false
     );
-    const [articleSlug, setArticleSlug] = useState<string | null>(() =>
-        typeof window !== 'undefined'
-            ? new URLSearchParams(window.location.search).get('article')
-            : null
-    );
+    // null on both server and client — avoids SSR/hydration mismatch.
+    // The initial ?article= URL param is read in a useEffect (after hydration).
+    const [articleSlug, setArticleSlug] = useState<string | null>(null);
 
     const mapContainer = useRef<HTMLDivElement | null>(null);
     const map = useRef<mapboxgl.Map | null>(null);
@@ -691,13 +689,14 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
         setArticleSlug(null);
     }, [stopOrbit]);
 
-    // Sync article slug from browser back/forward navigation
+    // Sync article slug from browser back/forward navigation.
+    // Also reads the initial ?article= param after hydration (deep-link support).
     useEffect(() => {
-        const onPopState = () => {
+        const readSlug = () =>
             setArticleSlug(new URLSearchParams(window.location.search).get('article'));
-        };
-        window.addEventListener('popstate', onPopState);
-        return () => window.removeEventListener('popstate', onPopState);
+        readSlug(); // run once on mount to handle ?article= deep links
+        window.addEventListener('popstate', readSlug);
+        return () => window.removeEventListener('popstate', readSlug);
     }, []);
 
     // Sync URL param → selectedArticle/selectedLocation state
@@ -733,8 +732,15 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
         setHoveredLocation(null);
     }, []);
 
-    const handleMapInteraction = useCallback(() => {
-        // Handle map interaction state if needed
+    const handleMapInteraction = useCallback((enabled: boolean) => {
+        if (!map.current) return;
+        if (enabled) {
+            map.current.scrollZoom.enable();
+            map.current.dragPan.enable();
+        } else {
+            map.current.scrollZoom.disable();
+            map.current.dragPan.disable();
+        }
     }, []);
 
     const handleClearSelection = useCallback(() => {
