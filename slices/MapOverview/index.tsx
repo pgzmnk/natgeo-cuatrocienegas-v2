@@ -21,8 +21,8 @@ if (typeof window !== "undefined") gsap.registerPlugin(ScrollTrigger, SplitText)
 // Compile-time only type alias — no runtime import of mapbox-gl
 type MapboxModule = Awaited<typeof import("mapbox-gl")>["default"];
 
-const CUATRO_CIENEGAS_CENTER: [number, number] = [-102.0857609, 26.9842547];
-const DEFAULT_ZOOM = 10;
+const CUATRO_CIENEGAS_CENTER: [number, number] = [-102.113834, 26.875622];
+const DEFAULT_ZOOM = 13;
 const START_ZOOM = 1;
 
 export type MapOverviewProps = SliceComponentProps<Content.MapOverviewSlice>;
@@ -69,6 +69,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
   const mapRef = useRef<any>(null);
   const mapboxRef = useRef<MapboxModule | null>(null);
   const scrollTriggerRef = useRef<ScrollTrigger | null>(null);
+  const rotationFrameRef = useRef<number | null>(null);
   // Separate refs so default beacon and article markers can be toggled independently
   const defaultPinRef = useRef<HTMLDivElement | null>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -152,9 +153,24 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
             // before the zoom-in animation completes
             let pendingShow = false;
 
+            const startRotation = () => {
+              const rotate = () => {
+                map.setBearing((map.getBearing() + 0.03) % 360);
+                rotationFrameRef.current = requestAnimationFrame(rotate);
+              };
+              rotationFrameRef.current = requestAnimationFrame(rotate);
+            };
+
+            const stopRotation = () => {
+              if (rotationFrameRef.current !== null) {
+                cancelAnimationFrame(rotationFrameRef.current);
+                rotationFrameRef.current = null;
+              }
+            };
+
             const st = ScrollTrigger.create({
               trigger: triggerEl,
-              start: "top 65%",
+              start: "top 30%",
               end: "bottom 40%",
 
               onEnter: () => {
@@ -162,25 +178,31 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
                 map.flyTo({
                   center: CUATRO_CIENEGAS_CENTER,
                   zoom: DEFAULT_ZOOM,
+                  // bearing: 45, // Tilt map 45 degrees yaw
+                  pitch: 65,   // Tilt map 45 degrees pitch
                   duration: 3000,
                   essential: true,
                 });
-                // Show article markers once the native fly-in completes
+                // Show article markers and begin rotation once the native fly-in completes
                 map.once("moveend", () => {
                   if (pendingShow) {
                     pendingShow = false;
                     setMarkersVisible(true);
+                    startRotation();
                   }
                 });
               },
 
               onLeaveBack: () => {
-                // Cancel pending marker reveal and immediately hide them
+                // Cancel pending marker reveal, stop rotation, and immediately hide markers
                 pendingShow = false;
+                stopRotation();
                 setMarkersVisible(false);
                 map.flyTo({
                   center: CUATRO_CIENEGAS_CENTER,
                   zoom: START_ZOOM,
+                  pitch: 0,
+                  bearing: 0,
                   duration: 2000,
                   essential: true,
                 });
@@ -189,6 +211,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
               // Re-entering from below (user scrolled past, then back up) — markers already visible
               onEnterBack: () => {
                 setMarkersVisible(true);
+                startRotation();
               },
             });
 
@@ -209,6 +232,10 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
       observer.disconnect();
       scrollTriggerRef.current?.kill();
       scrollTriggerRef.current = null;
+      if (rotationFrameRef.current !== null) {
+        cancelAnimationFrame(rotationFrameRef.current);
+        rotationFrameRef.current = null;
+      }
       mapRef.current?.remove();
       mapRef.current = null;
       mapboxRef.current = null;
@@ -279,6 +306,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
   // Wait for fonts + frames before SplitText runs — avoids split on unstyled text
   const ready = useHydrationReady(true);
 
+
   // Effect 5: GSAP text animation — completely independent of Mapbox init
   useGSAP(
     () => {
@@ -302,11 +330,12 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
         gsap.set(bodySplit.words, { color: "#000000", opacity: 0 });
       }
 
+
       if (headingSplit || bodySplit) {
         const tl = gsap.timeline({
           scrollTrigger: {
             trigger: headingRef.current ?? containerRef.current,
-            start: "top 65%",
+            start: "top 60%",
             end: "bottom 40%",
             scrub: 1,
           },
@@ -346,13 +375,21 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
   const handleHistory = () => {
     if (typeof window === "undefined") return;
     const win = window as unknown as WindowWithLenis;
-    const endPos = scrollTriggerRef.current?.end;
-    if (endPos !== undefined && win.lenis) {
-      win.lenis.scrollTo(endPos);
-    } else if (win.lenis) {
-      win.lenis.scrollTo("bottom");
+    const nextSlice = containerRef.current?.nextElementSibling as HTMLElement | null;
+
+    if (nextSlice) {
+      const scrollTarget = nextSlice.getBoundingClientRect().top + window.scrollY;
+      if (win.lenis) {
+        win.lenis.scrollTo(scrollTarget);
+      } else {
+        window.scrollTo({ top: scrollTarget, behavior: "smooth" });
+      }
     } else {
-      window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+      if (win.lenis) {
+        win.lenis.scrollTo("bottom");
+      } else {
+        window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+      }
     }
   };
 
@@ -363,7 +400,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
       ref={containerRef}
       data-slice-type={slice.slice_type}
       data-slice-variation={slice.variation}
-      className="relative flex flex-col md:flex-row min-h-[200vh] overflow-hidden"
+      className="relative flex flex-col md:flex-row overflow-hidden"
     >
       {/* Map panel — top on mobile, sticky left on desktop */}
       <div className="w-full h-[50vh] md:w-1/2 md:h-screen md:sticky md:top-0 shrink-0">
@@ -414,19 +451,21 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
           <button
             onClick={handleExplore}
             aria-label="Explore the map"
-            className="font-bamba-bold rounded-full w-16 h-16 flex items-center justify-center shrink-0"
+            className="font-bamba-bold rounded-full px-6 h-12 flex items-center gap-2 shrink-0 cursor-pointer"
             style={{ backgroundColor: "#FFCC00", color: "#000" }}
           >
-            <Icon icon="material-symbols:map" width={24} />
+            <Icon icon="material-symbols:map" width={20} />
+            <span>Navigate the landscape</span>
           </button>
 
           <button
             onClick={handleHistory}
             aria-label="Continue scrolling"
-            className="font-bamba-bold rounded-full w-16 h-16 flex items-center justify-center shrink-0 border-2"
+            className="font-bamba-bold rounded-full px-6 h-12 flex items-center gap-2 shrink-0 border-2 cursor-pointer"
             style={{ backgroundColor: "#000", borderColor: "#FFCC00", color: "#FFCC00" }}
           >
-            <Icon icon="guidance:down-arrow" width={24} />
+            <Icon icon="guidance:down-arrow" width={20} />
+            <span>How did we get here?</span>
           </button>
         </div>
       </div>
