@@ -3,10 +3,10 @@
 import { FC, useRef, useState, useEffect } from "react";
 import { Content, isFilled } from "@prismicio/client";
 import { SliceComponentProps } from "@prismicio/react";
-import { useGSAP } from "@gsap/react";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { SplitText } from "gsap/SplitText";
+// import { useGSAP } from "@gsap/react";
+// import { gsap } from "gsap";
+// import { ScrollTrigger } from "gsap/ScrollTrigger";
+// import { SplitText } from "gsap/SplitText";
 import { useRouter } from "next/navigation";
 import { Icon } from "@iconify/react";
 import { useLocale } from "@/utils/clientLocaleUtils";
@@ -15,13 +15,14 @@ import { createClient } from "@/prismicio";
 import { articlesToLocations } from "@/utils/articleToLocation";
 import type { LocationData } from "@/components/map/types";
 import RichText from "@/components/RichText";
-// Type-only import — no runtime cost, safe for SSR
-import type mapboxgl from "mapbox-gl";
 
-if (typeof window !== "undefined") gsap.registerPlugin(ScrollTrigger, SplitText);
+// if (typeof window !== "undefined") gsap.registerPlugin(ScrollTrigger, SplitText);
+
+// Compile-time only type alias — no runtime import of mapbox-gl
+type MapboxModule = Awaited<typeof import("mapbox-gl")>["default"];
 
 const CUATRO_CIENEGAS_CENTER: [number, number] = [-102.0857609, 26.9842547];
-const DEFAULT_ZOOM = 10;
+// const DEFAULT_ZOOM = 10;  // re-enable with GSAP zoom animation
 const START_ZOOM = 1;
 
 export type MapOverviewProps = SliceComponentProps<Content.MapOverviewSlice>;
@@ -33,30 +34,23 @@ interface WindowWithLenis extends Window {
 const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
   const containerRef = useRef<HTMLElement>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
-  const headingRef = useRef<HTMLDivElement>(null);
-  const bodyRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<mapboxgl.Map | null>(null);
-  const scrollTriggerRef = useRef<ScrollTrigger | null>(null);
-  const zoomProxy = useRef({ value: START_ZOOM });
+  // const headingRef = useRef<HTMLDivElement>(null);  // re-enable with GSAP
+  // const bodyRef = useRef<HTMLDivElement>(null);     // re-enable with GSAP
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const mapRef = useRef<any>(null);
+  const mapboxRef = useRef<MapboxModule | null>(null);
+  // const scrollTriggerRef = useRef<ScrollTrigger | null>(null);
+  // const zoomProxy = useRef({ value: START_ZOOM });
 
-  // Store the mapboxgl namespace after dynamic import
-  const [MapboxGL, setMapboxGL] = useState<typeof mapboxgl | null>(null);
   const [locations, setLocations] = useState<LocationData[]>([]);
-  const [markersVisible, setMarkersVisible] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [markersVisible, setMarkersVisible] = useState(false);  // toggled by GSAP zoom when re-enabled
   const [selectedLocation, setSelectedLocation] = useState<LocationData | null>(null);
 
   const { locale } = useLocale();
   const router = useRouter();
 
-  // Effect 1: Load MapboxGL dynamically — never at module level
-  useEffect(() => {
-    import("mapbox-gl").then((m) => {
-      m.default.accessToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN!;
-      setMapboxGL(m.default as typeof mapboxgl);
-    });
-  }, []);
-
-  // Effect 2: Fetch article locations client-side
+  // Effect 1: Fetch article locations client-side
   useEffect(() => {
     const fetchLocations = async () => {
       try {
@@ -74,201 +68,152 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
     fetchLocations();
   }, [locale]);
 
-  // Effect 3: Mapbox map initialization — gated on MapboxGL state
+  // Effect 2: Init Mapbox only when the section scrolls near the viewport
   useEffect(() => {
-    if (!MapboxGL || !mapContainerRef.current) return;
+    const container = mapContainerRef.current;
+    if (!container) return;
 
-    let map: mapboxgl.Map | null = null;
+    const observer = new IntersectionObserver(
+      async ([entry]) => {
+        if (!entry.isIntersecting || mapRef.current) return;
 
-    try {
-      map = new MapboxGL.Map({
-        container: mapContainerRef.current,
-        style: "mapbox://styles/pliniofused/cmgihmkc4002t01qnauk54yxg",
-        center: CUATRO_CIENEGAS_CENTER,
-        zoom: START_ZOOM,
-        scrollZoom: false,
-        attributionControl: false,
-      });
+        observer.disconnect();
 
-      map.on("load", () => {
-        if (!map) return;
-        // Hide star/sky/atmosphere layers that appear at low zooms
-        ["star", "sky", "atmosphere"].forEach((layer) => {
-          try {
-            if (map!.getLayer(layer)) {
-              map!.setLayoutProperty(layer, "visibility", "none");
-            }
-          } catch {
-            // layer may not exist in this style
-          }
-        });
-      });
+        // Dynamic import — keeps mapbox-gl out of the SSR bundle entirely,
+        // same pattern as Sequence which never imports browser-only libs at module level.
+        const [mapboxgl] = await Promise.all([
+          import("mapbox-gl").then((m) => m.default),
+          import("mapbox-gl/dist/mapbox-gl.css" as string),
+        ]) as [MapboxModule, unknown];
 
-      mapRef.current = map;
-    } catch {
-      // fail silently — crash is not acceptable, map not rendering is
-    }
+        mapboxRef.current = mapboxgl;
+        mapboxgl.accessToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN!;
 
-    return () => {
-      mapRef.current = null;
-      map?.remove();
-    };
-  }, [MapboxGL]);
-
-  // Effect 4: Add article markers when locations and map are ready
-  useEffect(() => {
-    if (!MapboxGL || !mapRef.current) return;
-    const map = mapRef.current;
-    const markers: mapboxgl.Marker[] = [];
-
-    const addMarkers = () => {
-      if (locations.length === 0) {
-        // Default pin at center while locations are loading
-        const el = document.createElement("div");
-        el.style.cssText =
-          "width:16px;height:16px;background:#FF0000;border-radius:50%;display:none;";
-        const m = new MapboxGL.Marker({ element: el })
-          .setLngLat(CUATRO_CIENEGAS_CENTER)
-          .addTo(map);
-        markers.push(m);
-      } else {
-        locations.forEach((loc) => {
-          if (!loc.enabled) return;
-          const el = document.createElement("div");
-          el.style.cssText =
-            "width:16px;height:16px;background:#FF0000;border-radius:50%;cursor:pointer;display:none;";
-          const m = new MapboxGL.Marker({ element: el })
-            .setLngLat(loc.coordinates)
-            .addTo(map);
-          el.addEventListener("click", () => {
-            setSelectedLocation(loc);
-            router.push(loc.url);
+        try {
+          const map = new mapboxgl.Map({
+            container,
+            style: "mapbox://styles/pliniofused/cmgihmkc4002t01qnauk54yxg",
+            center: CUATRO_CIENEGAS_CENTER,
+            zoom: START_ZOOM,
+            scrollZoom: false,
+            attributionControl: false,
           });
-          markers.push(m);
-        });
-      }
 
-      // Sync visibility with current markersVisible state
-      markers.forEach((m) => {
-        m.getElement().style.display = markersVisible ? "" : "none";
-      });
-    };
+          map.on("load", () => {
+            // Hide star/sky/atmosphere layers that appear at low zooms
+            ["star", "sky", "atmosphere"].forEach((layer) => {
+              try {
+                if (map.getLayer(layer)) {
+                  map.setLayoutProperty(layer, "visibility", "none");
+                }
+              } catch {
+                // layer may not exist in this style
+              }
+            });
 
-    if (map.isStyleLoaded()) {
-      addMarkers();
-    } else {
-      map.once("load", addMarkers);
-    }
+            // Add markers once map style is loaded
+            const locs = locationsRef.current;
+            if (locs.length === 0) {
+              addDefaultPin(mapboxgl, map);
+            } else {
+              addArticleMarkers(mapboxgl, map, locs);
+            }
+          });
+
+          mapRef.current = map;
+        } catch {
+          // fail silently — crash is not acceptable, map not rendering is
+        }
+      },
+      { rootMargin: "200px" }
+    );
+
+    observer.observe(container);
 
     return () => {
-      markers.forEach((m) => m.remove());
+      observer.disconnect();
+      mapRef.current?.remove();
+      mapRef.current = null;
+      mapboxRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [MapboxGL, locations]);
+  }, []);
 
-  // Effect 5: Sync marker visibility
+  // Keep a stable ref to locations so the IntersectionObserver callback can read latest value
+  const locationsRef = useRef<LocationData[]>([]);
+  useEffect(() => {
+    locationsRef.current = locations;
+  }, [locations]);
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const addDefaultPin = (mapboxgl: MapboxModule, map: any) => {
+    const el = document.createElement("div");
+    el.style.cssText = "width:16px;height:16px;background:#FF0000;border-radius:50%;display:none;";
+    new mapboxgl.Marker({ element: el }).setLngLat(CUATRO_CIENEGAS_CENTER).addTo(map);
+  };
+
+  const addArticleMarkers = (
+    mapboxgl: MapboxModule,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    map: any,
+    locs: LocationData[]
+  ) => {
+    locs.forEach((loc) => {
+      if (!loc.enabled) return;
+      const el = document.createElement("div");
+      el.style.cssText =
+        "width:16px;height:16px;background:#FF0000;border-radius:50%;cursor:pointer;display:none;";
+      new mapboxgl.Marker({ element: el }).setLngLat(loc.coordinates).addTo(map);
+      el.addEventListener("click", () => {
+        setSelectedLocation(loc);
+        router.push(loc.url);
+      });
+    });
+  };
+
+  // Effect 3: Add/refresh article markers when locations arrive after map is already loaded
+  useEffect(() => {
+    if (!mapRef.current || !mapboxRef.current || locations.length === 0) return;
+    const map = mapRef.current;
+    if (!map.isStyleLoaded()) return;
+    addArticleMarkers(mapboxRef.current, map, locations);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locations]);
+
+  // Effect 4: Sync marker visibility
   useEffect(() => {
     if (!mapRef.current) return;
-    const markerEls = mapRef.current
-      .getContainer()
-      ?.querySelectorAll<HTMLElement>("[style*='border-radius:50%']");
+    const markerEls = (mapRef.current.getContainer() as HTMLElement | null)
+      ?.querySelectorAll("[style*='border-radius:50%']") as NodeListOf<HTMLElement> | undefined;
     markerEls?.forEach((el) => {
       el.style.display = markersVisible ? "" : "none";
     });
   }, [markersVisible]);
 
-  // GSAP scroll animation — completely independent of Mapbox init
-  useGSAP(
-    () => {
-      if (!containerRef.current) return;
-
-      // Zoom proxy animation — pins the section for 600% scroll travel
-      const zoomTween = gsap.to(zoomProxy.current, {
-        value: DEFAULT_ZOOM,
-        ease: "none",
-        onUpdate: () => {
-          if (mapRef.current) {
-            mapRef.current.jumpTo({
-              center: CUATRO_CIENEGAS_CENTER,
-              zoom: zoomProxy.current.value,
-            });
-          }
-          if (zoomProxy.current.value >= DEFAULT_ZOOM - 0.3) {
-            setMarkersVisible(true);
-          }
-        },
-      });
-
-      const st = ScrollTrigger.create({
-        trigger: containerRef.current,
-        start: "top top",
-        end: "+=600%",
-        pin: true,
-        scrub: 1,
-        animation: zoomTween,
-      });
-      scrollTriggerRef.current = st;
-
-      // Heading text reveal — scrubbed, heading reveals first
-      if (headingRef.current) {
-        const headingSplit = new SplitText(headingRef.current, { type: "lines" });
-        headingSplit.lines.forEach((line) => {
-          const wrapper = document.createElement("div");
-          wrapper.style.overflow = "hidden";
-          line.parentNode!.insertBefore(wrapper, line);
-          wrapper.appendChild(line);
-        });
-        gsap.set(headingSplit.lines, { y: "100%" });
-
-        const headingTl = gsap.timeline({
-          scrollTrigger: {
-            trigger: containerRef.current,
-            start: "top 80%",
-            end: "center 30%",
-            scrub: 1,
-          },
-        });
-        headingTl.to(headingSplit.lines, { y: "0%", stagger: 0.08, ease: "none" });
-      }
-
-      // Body text reveal — scrubbed, body reveals second
-      if (bodyRef.current) {
-        const bodySplit = new SplitText(bodyRef.current, { type: "lines" });
-        bodySplit.lines.forEach((line) => {
-          const wrapper = document.createElement("div");
-          wrapper.style.overflow = "hidden";
-          line.parentNode!.insertBefore(wrapper, line);
-          wrapper.appendChild(line);
-        });
-        gsap.set(bodySplit.lines, { y: "100%" });
-
-        const bodyTl = gsap.timeline({
-          scrollTrigger: {
-            trigger: containerRef.current,
-            start: "top 50%",
-            end: "bottom 20%",
-            scrub: 1,
-          },
-        });
-        bodyTl.to(bodySplit.lines, { y: "0%", stagger: 0.08, ease: "none" });
-      }
-    },
-    { scope: containerRef }
-  );
+  // TODO: re-enable GSAP scroll animation once slice renders without errors
+  // useGSAP(
+  //   () => {
+  //     if (!containerRef.current) return;
+  //     const zoomTween = gsap.to(zoomProxy.current, { ... });
+  //     const st = ScrollTrigger.create({ trigger: containerRef.current, pin: true, end: "+=600%", ... });
+  //     scrollTriggerRef.current = st;
+  //     // SplitText heading + body reveals ...
+  //   },
+  //   { scope: containerRef }
+  // );
 
   const handleExplore = () => {
     router.push(`/${locale}/map`);
   };
 
   const handleHistory = () => {
+    // TODO: scroll to scrollTriggerRef.current?.end once GSAP is re-enabled
     if (typeof window === "undefined") return;
-    const endPos = scrollTriggerRef.current?.end;
-    if (endPos === undefined) return;
     const win = window as unknown as WindowWithLenis;
     if (win.lenis) {
-      win.lenis.scrollTo(endPos);
+      win.lenis.scrollTo("bottom");
     } else {
-      window.scrollTo({ top: endPos, behavior: "smooth" });
+      window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
     }
   };
 
@@ -290,7 +235,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
       {/* Text panel — below on mobile, scrolling right on desktop */}
       <div className="w-full md:w-1/2 bg-black text-white flex flex-col justify-center px-8 md:px-16 py-16 md:py-24 min-h-screen">
         {isFilled.richText(slice.primary.heading) && (
-          <div ref={headingRef} className="text-heading mb-8">
+          <div className="text-heading mb-8">{/* ref={headingRef} — re-enable with GSAP */}
             <RichText
               field={slice.primary.heading}
               config={{
@@ -306,7 +251,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
         )}
 
         {isFilled.richText(slice.primary.body) && (
-          <div ref={bodyRef} className="text-body mb-12">
+          <div className="text-body mb-12">{/* ref={bodyRef} — re-enable with GSAP */}
             <RichText
               field={slice.primary.body}
               config={{

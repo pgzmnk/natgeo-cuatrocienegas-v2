@@ -22,7 +22,6 @@
 }
 
 @import "tailwindcss";
-@import 'mapbox-gl/dist/mapbox-gl.css';
 
 /* Minimal custom utilities */
 @utility text-display {
