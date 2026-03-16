@@ -295,7 +295,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
           <h2
             ref={headingRef}
             className="font-bamba-bold text-4xl md:text-6xl mb-8 leading-tight"
-            style={{ color: "var(--color-pink)" }}
+            style={{ color: "#000000" }}
           >
             {asText(slice.primary.heading)}
           </h2>
