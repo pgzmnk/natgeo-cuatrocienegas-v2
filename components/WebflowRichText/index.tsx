@@ -1,0 +1,46 @@
+import { getWebflowArticleBySlug } from "@/lib/webflow";
+import type { SimpleLocale } from "@/i18n";
+
+interface Props {
+  slug: string;
+  locale: SimpleLocale;
+  textColor?: string;
+  backgroundColor?: string;
+}
+
+export default async function WebflowRichText({
+  slug,
+  locale,
+  textColor = "#ffffff",
+  backgroundColor,
+}: Props) {
+  let article = null;
+
+  try {
+    article = await getWebflowArticleBySlug(slug);
+  } catch {
+    // Webflow fetch failed — fall through to empty state
+  }
+
+  // TODO: use article.fieldData.sp for locale === "es" once Spanish content is ready
+  const html = article?.fieldData.en;
+
+  if (!html) {
+    return (
+      <div
+        className="webflow-richtext webflow-richtext--empty"
+        style={{ color: textColor }}
+      >
+        <p>Content coming soon.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="webflow-richtext"
+      style={{ color: textColor, backgroundColor }}
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  );
+}
