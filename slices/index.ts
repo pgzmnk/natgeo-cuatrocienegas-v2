@@ -7,6 +7,7 @@ export const components = {
     sequence: dynamic(() => import('./Sequence')),
     block_sequence: dynamic(() => import('./BlockSequence')),
     before_after: dynamic(() => import('./BeforeAfter')),
+    map_overview: dynamic(() => import('./MapOverview')),
     media_scale: dynamic(() => import('./MediaScale')),
     media_overlay: dynamic(() => import('./MediaOverlay')),
     article_header_block: dynamic(() => import('./ArticleHeaderBlock')),

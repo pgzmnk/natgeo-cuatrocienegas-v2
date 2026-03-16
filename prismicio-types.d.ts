@@ -306,7 +306,8 @@ type HomePageDocumentDataSlicesSlice =
   | BeforeAfterSlice
   | HorizontalScrollSlice
   | BlockSequenceSlice
-  | SequenceSlice;
+  | SequenceSlice
+  | MapOverviewSlice;
 
 /**
  * Content for Home Page documents
@@ -1832,6 +1833,81 @@ type IframeSliceVariation = IframeSliceDefault;
 export type IframeSlice = prismic.SharedSlice<"iframe", IframeSliceVariation>;
 
 /**
+ * Primary content in *MapOverview → Default → Primary*
+ */
+export interface MapOverviewSliceDefaultPrimary {
+  /**
+   * Heading field in *MapOverview → Default → Primary*
+   *
+   * - **Field Type**: Rich Text
+   * - **Placeholder**: Section heading
+   * - **API ID Path**: map_overview.default.primary.heading
+   * - **Documentation**: https://prismic.io/docs/fields/rich-text-title
+   */
+  heading: prismic.RichTextField;
+
+  /**
+   * Body field in *MapOverview → Default → Primary*
+   *
+   * - **Field Type**: Rich Text
+   * - **Placeholder**: Section body text
+   * - **API ID Path**: map_overview.default.primary.body
+   * - **Documentation**: https://prismic.io/docs/fields/rich-text-title
+   */
+  body: prismic.RichTextField;
+
+  /**
+   * CTA Label field in *MapOverview → Default → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: e.g. Discover more
+   * - **API ID Path**: map_overview.default.primary.cta_label
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  cta_label: prismic.KeyTextField;
+
+  /**
+   * CTA Link field in *MapOverview → Default → Primary*
+   *
+   * - **Field Type**: Link
+   * - **Placeholder**: *None*
+   * - **API ID Path**: map_overview.default.primary.cta_link
+   * - **Documentation**: https://prismic.io/docs/fields/link
+   */
+  cta_link: prismic.LinkField;
+}
+
+/**
+ * Default variation for MapOverview Slice
+ *
+ * - **API ID**: `default`
+ * - **Description**: Default
+ * - **Documentation**: https://prismic.io/docs/slices
+ */
+export type MapOverviewSliceDefault = prismic.SharedSliceVariation<
+  "default",
+  Simplify<MapOverviewSliceDefaultPrimary>,
+  never
+>;
+
+/**
+ * Slice variation for *MapOverview*
+ */
+type MapOverviewSliceVariation = MapOverviewSliceDefault;
+
+/**
+ * MapOverview Shared Slice
+ *
+ * - **API ID**: `map_overview`
+ * - **Description**: Interactive map with article markers and scroll-animated text panel
+ * - **Documentation**: https://prismic.io/docs/slices
+ */
+export type MapOverviewSlice = prismic.SharedSlice<
+  "map_overview",
+  MapOverviewSliceVariation
+>;
+
+/**
  * Primary content in *MediaOverlay → Default → Primary*
  */
 export interface MediaOverlaySliceDefaultPrimary {
@@ -2516,6 +2592,10 @@ declare module "@prismicio/client" {
       IframeSliceDefaultPrimary,
       IframeSliceVariation,
       IframeSliceDefault,
+      MapOverviewSlice,
+      MapOverviewSliceDefaultPrimary,
+      MapOverviewSliceVariation,
+      MapOverviewSliceDefault,
       MediaOverlaySlice,
       MediaOverlaySliceDefaultPrimary,
       MediaOverlaySliceVariation,

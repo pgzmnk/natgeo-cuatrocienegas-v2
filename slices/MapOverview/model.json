@@ -1,0 +1,52 @@
+{
+  "id": "map_overview",
+  "type": "SharedSlice",
+  "name": "Map Overview",
+  "description": "Interactive map with article markers and scroll-animated text panel",
+  "variations": [
+    {
+      "id": "default",
+      "name": "Default",
+      "docURL": "...",
+      "version": "initial",
+      "description": "Map on left, animated text on right",
+      "imageUrl": "",
+      "primary": {
+        "heading": {
+          "type": "StructuredText",
+          "config": {
+            "label": "Heading",
+            "placeholder": "Section heading",
+            "allowTargetBlank": false,
+            "single": "heading1,heading2,heading3"
+          }
+        },
+        "body": {
+          "type": "StructuredText",
+          "config": {
+            "label": "Body",
+            "placeholder": "Section body text",
+            "allowTargetBlank": true,
+            "multi": "paragraph,strong,em,hyperlink"
+          }
+        },
+        "cta_label": {
+          "type": "Text",
+          "config": {
+            "label": "CTA Label",
+            "placeholder": "e.g. Discover more"
+          }
+        },
+        "cta_link": {
+          "type": "Link",
+          "config": {
+            "label": "CTA Link",
+            "placeholder": "Link for the CTA button",
+            "allowText": false
+          }
+        }
+      },
+      "items": {}
+    }
+  ]
+}
