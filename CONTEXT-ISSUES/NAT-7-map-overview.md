@@ -292,6 +292,104 @@ const handleMarkerClick = (location: LocationData) => {
 
 ---
 
+## CRITICAL: Mapbox must be dynamically imported — never at module level
+
+A previous bug broke the entire site by importing `mapbox-gl` at module level
+in a homepage slice. It fires before `SmoothScrolling.tsx` initialises
+Lenis+GSAP, corrupting scroll. `Map3DClient.tsx` imports it at the top level
+and is safe only because it lives on a separate lazy-loaded route.
+
+**The MapOverview slice is on the homepage. Use dynamic import only:**
+
+```ts
+const [MapboxGL, setMapboxGL] = useState<typeof import('mapbox-gl') | null>(null);
+
+useEffect(() => {
+  import('mapbox-gl').then((m) => {
+    m.default.accessToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN!;
+    setMapboxGL(m.default);
+  });
+}, []);
+```
+
+Gate map initialisation on `MapboxGL !== null`. Do NOT `import mapboxgl from 'mapbox-gl'` at the top of the file.
+
+**CSS:** The static `import "mapbox-gl/dist/mapbox-gl.css"` also cannot be used
+here. Add it to `app/globals.css` instead:
+```css
+@import 'mapbox-gl/dist/mapbox-gl.css';
+```
+
+---
+
+## CRITICAL: GSAP text animation must be completely independent of Mapbox
+
+The `useGSAP` block that handles SplitText + ScrollTrigger for the text panel
+**must never be inside, nested in, or gated on the Mapbox load `useEffect`**.
+They are two separate, independent effects.
+
+If you wrap the GSAP animation inside the Mapbox effect (or add a mapbox-ready
+check), the text animation only initialises after the map loads — text will not
+animate on scroll and the smoke test scroll will break.
+
+Correct structure (two independent effects):
+```ts
+// Effect 1: Mapbox init — gated on MapboxGL state
+useEffect(() => {
+  if (!MapboxGL || !mapContainer.current) return;
+  // init map ...
+}, [MapboxGL]);
+
+// Effect 2: GSAP text animation — completely independent
+useGSAP(() => {
+  if (!textRef.current) return;
+  // SplitText + ScrollTrigger ...
+}, { scope: containerRef });
+```
+
+---
+
+## Smoke tests that must still pass
+
+`tests/e2e/landing-page.spec.ts` already exists (NAT-14) and must not regress:
+
+- Asserts `page.locator("[data-slice-type]")` elements are visible — Prismic
+  automatically adds `data-slice-type="map_overview"` to the outer wrapper;
+  no extra work needed, but the component must render without crashing.
+- Scrolls the full page via `window.lenis.scrollTo(document.body.scrollHeight)`.
+  If Mapbox `init` throws an unhandled error, the test will fail. Wrap map
+  initialisation in try/catch and fail silently — map not rendering is
+  acceptable, a crash is not.
+
+Run tests with `npx playwright test tests/e2e/landing-page.spec.ts` to verify.
+
+---
+
+## Utility and import paths
+
+```ts
+import { useLocale }          from "@/utils/clientLocaleUtils";  // returns { locale: SimpleLocale }
+import { getFullLocale }      from "@/i18n";                     // SimpleLocale → FullLocale (e.g. "en" → "en-us")
+import { getSimpleLocale }    from "@/i18n";                     // FullLocale → SimpleLocale
+import { articlesToLocations } from "@/utils/articleToLocation"; // ArticlePostDocument[] → LocationData[]
+import { createClient }       from "@/prismicio";                // Prismic client
+import type { LocationData }  from "@/components/map/types";
+```
+
+**Data fetch pattern for a client component** (locale is `SimpleLocale` here):
+```ts
+const { locale } = useLocale();                       // "en" | "es"
+const fullLocale = getFullLocale(locale);              // "en-us" | "es-mx"
+
+const articles = await client.getAllByType("article_post", {
+  lang: fullLocale,
+  orderings: { field: "my.article_post.idx", direction: "asc" },
+});
+const locations = articlesToLocations(articles, locale); // pass SimpleLocale
+```
+
+---
+
 ## What NOT to touch
 
 - `Map3DClient.tsx` — do not import or modify
@@ -320,3 +418,7 @@ const handleMarkerClick = (location: LocationData) => {
 - [ ] Slice registered in `slices/index.ts` and visible in Slice Machine
 - [ ] No console errors from Mapbox, GSAP, or ScrollTrigger
 - [ ] Does not regress `/map` route or `Sequence` slice above it
+- [ ] `mapbox-gl` is imported dynamically inside `useEffect` — never at module level
+- [ ] GSAP text animation `useGSAP` is a separate, independent effect from the Mapbox init effect
+- [ ] `app/globals.css` has `@import 'mapbox-gl/dist/mapbox-gl.css'` (not a static component import)
+- [ ] `tests/e2e/landing-page.spec.ts` passes (all sections render, scroll does not crash)
