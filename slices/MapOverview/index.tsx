@@ -335,9 +335,10 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
         const tl = gsap.timeline({
           scrollTrigger: {
             trigger: headingRef.current ?? containerRef.current,
-            start: "top 60%",
-            end: "bottom 40%",
-            scrub: 1,
+            start: "top 70%",
+            end: "bottom 60%",
+            scrub: 0.1,
+            markers: true,
           },
         });
 
@@ -400,19 +401,19 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
       ref={containerRef}
       data-slice-type={slice.slice_type}
       data-slice-variation={slice.variation}
-      className="relative flex flex-col md:flex-row overflow-hidden"
+      className="relative h-[100svh] md:flex md:flex-row overflow-hidden"
     >
-      {/* Map panel — top on mobile, sticky left on desktop */}
-      <div className="w-full h-[50vh] md:w-1/2 md:h-screen md:sticky md:top-0 shrink-0">
+      {/* Map panel — fills full section on mobile, sticky left on desktop */}
+      <div className="absolute inset-0 md:sticky md:inset-auto md:top-0 md:w-1/2 md:h-screen md:shrink-0 md:[position:sticky]">
         <div ref={mapContainerRef} className="w-full h-full" />
       </div>
 
-      {/* Text panel — below on mobile, scrolling right on desktop */}
-      <div className="w-full md:w-1/2 bg-black text-white flex flex-col justify-start px-8 md:px-16 pt-16 md:pt-24 pb-16 md:pb-24 min-h-screen overflow-hidden">
+      {/* Text panel — overlaps map from bottom on mobile (65%), scrolling right on desktop */}
+      <div className="absolute bottom-0 left-0 right-0 h-[65%] overflow-hidden md:relative md:inset-auto md:h-full md:overflow-visible w-full md:w-1/2 bg-gradient-to-t from-black from-40% to-transparent md:bg-none md:bg-black text-white flex flex-col justify-end md:justify-center px-8 md:px-20 pb-8 md:pb-0 pt-0">
         {isFilled.richText(slice.primary.heading) && (
           <h2
             ref={headingRef}
-            className="font-bamba-bold text-4xl md:text-6xl mb-8 leading-tight"
+            className="font-bamba-bold text-4xl md:text-6xl mb-5 md:mb-8 leading-tight"
             style={{ color: "#000000" }}
           >
             {asText(slice.primary.heading)}
@@ -422,7 +423,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
         {isFilled.richText(slice.primary.body) && (
           <p
             ref={bodyRef}
-            className="font-averia text-lg md:text-xl mb-12 leading-relaxed"
+            className="font-averia text-lg md:text-2xl mb-8 md:mb-12 leading-relaxed"
             style={{ color: "var(--color-pink)" }}
           >
             {slice.primary.body.map((block, index) => (
@@ -436,22 +437,22 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
 
         {/* CTA button — static, always visible, NOT animated */}
         {slice.primary.cta_label && isFilled.link(slice.primary.cta_link) && (
-          <div className="mb-8">
+          <div className="mb-5 md:mb-8">
             <a
               href={(slice.primary.cta_link as { url?: string }).url || "#"}
-              className="font-bamba-bold inline-block px-8 py-4 border border-white text-white hover:bg-white hover:text-black transition-colors duration-200"
+              className="font-bamba-bold inline-block px-6 md:px-8 py-3 md:py-4 border border-white text-white hover:bg-white hover:text-black transition-colors duration-200"
             >
               {slice.primary.cta_label}
             </a>
           </div>
         )}
 
-        {/* Action buttons */}
-        <div className="flex gap-4">
+        {/* Action buttons — stack vertically on narrow screens */}
+        <div className="flex flex-col sm:flex-row gap-3">
           <button
             onClick={handleExplore}
             aria-label="Explore the map"
-            className="font-bamba-bold rounded-full px-6 h-12 flex items-center gap-2 shrink-0 cursor-pointer"
+            className="font-bamba-bold rounded-full px-6 h-12 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
             style={{ backgroundColor: "#FFCC00", color: "#000" }}
           >
             <Icon icon="material-symbols:map" width={20} />
@@ -461,7 +462,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
           <button
             onClick={handleHistory}
             aria-label="Continue scrolling"
-            className="font-bamba-bold rounded-full px-6 h-12 flex items-center gap-2 shrink-0 border-2 cursor-pointer"
+            className="font-bamba-bold rounded-full px-6 h-12 flex items-center justify-center gap-2 border-2 cursor-pointer whitespace-nowrap"
             style={{ backgroundColor: "#000", borderColor: "#FFCC00", color: "#FFCC00" }}
           >
             <Icon icon="guidance:down-arrow" width={20} />
