@@ -338,7 +338,6 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
             start: "top 70%",
             end: "bottom 60%",
             scrub: 0.1,
-            markers: true,
           },
         });
 
