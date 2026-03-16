@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useRef, useState, useMemo, useCallback } from "react";
-import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { ThreejsSceneLayer, Tileset } from "mapbox-3d-tiles";
@@ -523,11 +522,16 @@ interface Map3DClientProps {
 }
 
 export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
-    const searchParams = useSearchParams();
-    const router = useRouter();
-    const pathname = usePathname();
-    const isDebugMode = searchParams.get('debug') === 'true';
-    const articleSlug = searchParams.get('article');
+    const [isDebugMode] = useState(() =>
+        typeof window !== 'undefined'
+            ? new URLSearchParams(window.location.search).get('debug') === 'true'
+            : false
+    );
+    const [articleSlug, setArticleSlug] = useState<string | null>(() =>
+        typeof window !== 'undefined'
+            ? new URLSearchParams(window.location.search).get('article')
+            : null
+    );
 
     const mapContainer = useRef<HTMLDivElement | null>(null);
     const map = useRef<mapboxgl.Map | null>(null);
@@ -546,6 +550,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
     const [mapReady, setMapReady] = useState(false);
     const [selectedArticle, setSelectedArticle] = useState<ArticlePostDocument | null>(null);
     const [selectedLocation, setSelectedLocation] = useState<LocationData | null>(null);
+    const [hoveredLocation, setHoveredLocation] = useState<LocationData | null>(null);
 
     // Clipping control state
     const [clippingEnabled, setClippingEnabled] = useState(true);
@@ -667,10 +672,11 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
         orbitRef.current = requestAnimationFrame(frame);
     }, [stopOrbit]);
 
-    // Open/close drawer via URL param
+    // Open/close drawer via URL param (using pushState to avoid Next.js Suspense remounts)
     const openDrawer = useCallback((slug: string) => {
-        router.push(`${pathname}?article=${slug}`, { scroll: false });
-    }, [router, pathname]);
+        window.history.pushState({}, '', `${window.location.pathname}?article=${slug}`);
+        setArticleSlug(slug);
+    }, []);
 
     const closeDrawer = useCallback(() => {
         stopOrbit();
@@ -681,8 +687,18 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
             });
             preOpenCameraRef.current = null;
         }
-        router.push(pathname, { scroll: false });
-    }, [router, pathname, stopOrbit]);
+        window.history.pushState({}, '', window.location.pathname);
+        setArticleSlug(null);
+    }, [stopOrbit]);
+
+    // Sync article slug from browser back/forward navigation
+    useEffect(() => {
+        const onPopState = () => {
+            setArticleSlug(new URLSearchParams(window.location.search).get('article'));
+        };
+        window.addEventListener('popstate', onPopState);
+        return () => window.removeEventListener('popstate', onPopState);
+    }, []);
 
     // Sync URL param → selectedArticle/selectedLocation state
     useEffect(() => {
@@ -708,6 +724,14 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
     const handleLocationSelect = useCallback((location: LocationData) => {
         openDrawer(location.uid);
     }, [openDrawer]);
+
+    const handleMarkerHover = useCallback((location: LocationData) => {
+        setHoveredLocation(location);
+    }, []);
+
+    const handleMarkerLeave = useCallback(() => {
+        setHoveredLocation(null);
+    }, []);
 
     const handleMapInteraction = useCallback(() => {
         // Handle map interaction state if needed
@@ -998,7 +1022,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
 
         map.current.flyTo({
             center: selectedLocation.coordinates,
-            zoom: 17,
+            zoom: 18,
             pitch: 75,
             bearing: -30,
             duration: 1500,
@@ -1157,6 +1181,8 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
                             articles={locations}
                             selectedLocation={selectedLocation}
                             onMarkerClick={handleLocationSelect}
+                            onMarkerHover={handleMarkerHover}
+                            onMarkerLeave={handleMarkerLeave}
                         />
                     )}
                     {/* Pegman for street view style placement */}
@@ -1171,11 +1197,11 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
                     )}
                 </div>
 
-                {/* Marker Tooltip - shows image when article is selected */}
+                {/* Marker Tooltip - shows image on hover only */}
                 {mapReady && (
                     <MarkerTooltip
                         map={map.current}
-                        selectedLocation={selectedLocation}
+                        selectedLocation={hoveredLocation}
                     />
                 )}
 

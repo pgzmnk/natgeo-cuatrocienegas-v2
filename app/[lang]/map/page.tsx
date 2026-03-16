@@ -1,6 +1,5 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { asImageSrc } from "@prismicio/client";
 import { createClient } from "@/prismicio";
 import { getFullLocale, SimpleLocale } from "@/i18n";
@@ -30,9 +29,7 @@ export default async function MapPage({ params: paramsPromise }: PageProps) {
         });
 
         return (
-            <Suspense fallback={null}>
-                <Map3DClient articles={articles} lang={lang as SimpleLocale} />
-            </Suspense>
+            <Map3DClient articles={articles} lang={lang as SimpleLocale} />
         );
     } catch (error) {
         console.error("Failed to fetch articles:", error);

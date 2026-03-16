@@ -57,7 +57,7 @@ const MarkerTooltip: React.FC<MarkerTooltipProps> = ({ map, selectedLocation }) 
     return (
         <div
             ref={tooltipRef}
-            className="absolute pointer-events-none z-[10001] transition-opacity duration-200"
+            className="absolute pointer-events-none z-[10001]"
             style={{
                 left: `${position.x}px`,
                 top: `${position.y}px`,

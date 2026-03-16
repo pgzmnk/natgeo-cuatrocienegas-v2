@@ -9,6 +9,8 @@ interface MapMarkersProps {
     articles: LocationData[];
     selectedLocation: LocationData | null;
     onMarkerClick: (location: LocationData) => void;
+    onMarkerHover?: (location: LocationData) => void;
+    onMarkerLeave?: () => void;
 }
 
 const createMarkerElement = (location: LocationData, isSelected: boolean): HTMLDivElement => {
@@ -71,9 +73,10 @@ const createMarkerElement = (location: LocationData, isSelected: boolean): HTMLD
     return el;
 };
 
-const MapMarkers: React.FC<MapMarkersProps> = ({ map, articles, selectedLocation, onMarkerClick }) => {
+const MapMarkers: React.FC<MapMarkersProps> = ({ map, articles, selectedLocation, onMarkerClick, onMarkerHover, onMarkerLeave }) => {
     useEffect(() => {
-        if (!map || articles.length === 0) return;
+        // Guard: map may have been removed (getCanvasContainer is deleted on map.remove())
+        if (!map || !map.getCanvasContainer() || articles.length === 0) return;
 
         const markers: mapboxgl.Marker[] = [];
 
@@ -83,6 +86,14 @@ const MapMarkers: React.FC<MapMarkersProps> = ({ map, articles, selectedLocation
 
             el.addEventListener('click', () => {
                 onMarkerClick(location);
+            });
+
+            el.addEventListener('mouseenter', () => {
+                onMarkerHover?.(location);
+            });
+
+            el.addEventListener('mouseleave', () => {
+                onMarkerLeave?.();
             });
 
             const marker = new mapboxgl.Marker({
@@ -98,7 +109,7 @@ const MapMarkers: React.FC<MapMarkersProps> = ({ map, articles, selectedLocation
         return () => {
             markers.forEach(marker => marker.remove());
         };
-    }, [map, articles, selectedLocation, onMarkerClick]);
+    }, [map, articles, selectedLocation, onMarkerClick, onMarkerHover, onMarkerLeave]);
 
     return null;
 };

@@ -14,24 +14,52 @@ interface ArticleDrawerContentProps {
     scrollContainerRef: React.RefObject<HTMLElement>;
 }
 
-type FetchState =
-    | { status: 'loading' }
-    | { status: 'success'; article: ArticlePostDocument }
-    | { status: 'notfound' }
-    | { status: 'error' };
 
-const GraphPaperSkeleton = () => (
-    <div
-        className="w-full h-full min-h-[80vh]"
-        style={{
-            backgroundImage: `
-                linear-gradient(to right, rgba(180,160,120,0.15) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(180,160,120,0.15) 1px, transparent 1px)
-            `,
-            backgroundSize: '24px 24px',
-            backgroundColor: '#f5f0e8',
-        }}
-    />
+const GlassSkeleton = () => (
+    <>
+        <style>{`
+            @keyframes glass-shimmer {
+                0%   { background-position: -200% 0; }
+                100% { background-position:  200% 0; }
+            }
+            .glass-shimmer-bar {
+                background: linear-gradient(
+                    90deg,
+                    rgba(200,185,160,0.0) 25%,
+                    rgba(200,185,160,0.45) 50%,
+                    rgba(200,185,160,0.0) 75%
+                );
+                background-size: 200% 100%;
+                animation: glass-shimmer 1.8s ease-in-out infinite;
+                border-radius: 6px;
+            }
+        `}</style>
+        <div
+            style={{
+                width: '100%',
+                minHeight: '100vh',
+                backdropFilter: 'blur(24px)',
+                WebkitBackdropFilter: 'blur(24px)',
+                background: 'rgba(245, 240, 232, 0.35)',
+                padding: '32px 24px',
+                boxSizing: 'border-box',
+            }}
+        >
+            {/* Hero image placeholder */}
+            <div className="glass-shimmer-bar" style={{ height: '180px', marginBottom: '28px' }} />
+            {/* Title */}
+            <div className="glass-shimmer-bar" style={{ height: '22px', width: '70%', marginBottom: '12px' }} />
+            <div className="glass-shimmer-bar" style={{ height: '22px', width: '45%', marginBottom: '28px' }} />
+            {/* Body lines */}
+            {[95, 88, 76, 92, 65, 82, 55].map((w, i) => (
+                <div
+                    key={i}
+                    className="glass-shimmer-bar"
+                    style={{ height: '13px', width: `${w}%`, marginBottom: '10px' }}
+                />
+            ))}
+        </div>
+    </>
 );
 
 const NotFoundState = () => (
@@ -48,24 +76,29 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
     lang,
     scrollContainerRef,
 }) => {
-    const [fetchState, setFetchState] = useState<FetchState>({ status: 'loading' });
+    // stale: last successfully loaded article (kept visible while loading a new one)
+    const [staleArticle, setStaleArticle] = useState<ArticlePostDocument | null>(null);
+    const [status, setStatus] = useState<'loading' | 'success' | 'notfound' | 'error'>('loading');
 
     useEffect(() => {
         let cancelled = false;
 
+        setStatus('loading');
+
         (async () => {
-            if (!cancelled) setFetchState({ status: 'loading' });
             try {
                 const client = createClient();
                 const fullLocale = getFullLocale(lang);
                 const article = await client.getByUID('article_post', slug, { lang: fullLocale });
-                if (!cancelled) setFetchState({ status: 'success', article: article as ArticlePostDocument });
+                if (cancelled) return;
+                setStaleArticle(article as ArticlePostDocument);
+                setStatus('success');
             } catch (e: unknown) {
                 if (cancelled) return;
                 if (e && typeof e === 'object' && 'type' in e && (e as { type: string }).type === 'NotFound') {
-                    setFetchState({ status: 'notfound' });
+                    setStatus('notfound');
                 } else {
-                    setFetchState({ status: 'error' });
+                    setStatus('error');
                 }
             }
         })();
@@ -73,14 +106,19 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
         return () => { cancelled = true; };
     }, [slug, lang]);
 
-    if (fetchState.status === 'loading') return <GraphPaperSkeleton />;
-    if (fetchState.status === 'notfound') return <NotFoundState />;
-    if (fetchState.status === 'error') return <NotFoundState />;
+    // First load — nothing to show yet, show glass skeleton
+    if (status === 'loading' && !staleArticle) return <GlassSkeleton />;
+    if (status === 'notfound') return <NotFoundState />;
+    if (status === 'error' && !staleArticle) return <NotFoundState />;
 
-    const { article } = fetchState;
+    const article = staleArticle!;
 
     return (
-        <div>
+        <div style={{
+            background: '#f5f0e8',
+            opacity: status === 'loading' ? 0.55 : 1,
+            transition: 'opacity 0.15s',
+        }}>
             <ArticleHero
                 data={article.data}
                 locale={lang}
