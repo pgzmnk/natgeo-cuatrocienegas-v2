@@ -1,22 +1,22 @@
 "use client";
 
 import { FC, useRef, useState, useEffect } from "react";
-import { Content, isFilled } from "@prismicio/client";
+import { Content, isFilled, asText } from "@prismicio/client";
 import { SliceComponentProps } from "@prismicio/react";
-// import { useGSAP } from "@gsap/react";
-// import { gsap } from "gsap";
-// import { ScrollTrigger } from "gsap/ScrollTrigger";
-// import { SplitText } from "gsap/SplitText";
+import { useGSAP } from "@gsap/react";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { SplitText } from "gsap/SplitText";
 import { useRouter } from "next/navigation";
+import useHydrationReady from "@/hooks/useHydrationReady";
 import { Icon } from "@iconify/react";
 import { useLocale } from "@/utils/clientLocaleUtils";
 import { getFullLocale, getSimpleLocale } from "@/i18n";
 import { createClient } from "@/prismicio";
 import { articlesToLocations } from "@/utils/articleToLocation";
 import type { LocationData } from "@/components/map/types";
-import RichText from "@/components/RichText";
 
-// if (typeof window !== "undefined") gsap.registerPlugin(ScrollTrigger, SplitText);
+if (typeof window !== "undefined") gsap.registerPlugin(ScrollTrigger, SplitText);
 
 // Compile-time only type alias — no runtime import of mapbox-gl
 type MapboxModule = Awaited<typeof import("mapbox-gl")>["default"];
@@ -34,8 +34,8 @@ interface WindowWithLenis extends Window {
 const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
   const containerRef = useRef<HTMLElement>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
-  // const headingRef = useRef<HTMLDivElement>(null);  // re-enable with GSAP
-  // const bodyRef = useRef<HTMLDivElement>(null);     // re-enable with GSAP
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const bodyRef = useRef<HTMLParagraphElement>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mapRef = useRef<any>(null);
   const mapboxRef = useRef<MapboxModule | null>(null);
@@ -44,7 +44,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
 
   const [locations, setLocations] = useState<LocationData[]>([]);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [markersVisible, setMarkersVisible] = useState(false);  // toggled by GSAP zoom when re-enabled
+  const [markersVisible, setMarkersVisible] = useState(false); // setMarkersVisible called by zoom animation (TODO)
   const [selectedLocation, setSelectedLocation] = useState<LocationData | null>(null);
 
   const { locale } = useLocale();
@@ -190,17 +190,69 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
     });
   }, [markersVisible]);
 
-  // TODO: re-enable GSAP scroll animation once slice renders without errors
-  // useGSAP(
-  //   () => {
-  //     if (!containerRef.current) return;
-  //     const zoomTween = gsap.to(zoomProxy.current, { ... });
-  //     const st = ScrollTrigger.create({ trigger: containerRef.current, pin: true, end: "+=600%", ... });
-  //     scrollTriggerRef.current = st;
-  //     // SplitText heading + body reveals ...
-  //   },
-  //   { scope: containerRef }
-  // );
+  // Wait for fonts + frames before SplitText runs — avoids split on unstyled text
+  const ready = useHydrationReady(true);
+
+  useGSAP(
+    () => {
+      if (!ready || !containerRef.current) return;
+
+      const splits: SplitText[] = [];
+
+      const headingSplit =
+        headingRef.current ? new SplitText(headingRef.current, { type: "words" }) : null;
+      const bodySplit = bodyRef.current ? new SplitText(bodyRef.current, { type: "words" }) : null;
+
+      if (headingSplit) {
+        splits.push(headingSplit);
+        gsap.set(headingSplit.words, { color: "#000000", opacity: 0 });
+      }
+
+      if (bodySplit) {
+        splits.push(bodySplit);
+        gsap.set(bodySplit.words, { color: "#000000", opacity: 0 });
+      }
+
+      if (headingSplit || bodySplit) {
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: headingRef.current ?? containerRef.current,
+            start: "top 65%",
+            end: "bottom 40%",
+            scrub: 1,
+          },
+        });
+
+        if (headingSplit) {
+          tl.to(headingSplit.words, {
+            opacity: 1,
+            color: "var(--color-pink)", // reference theme token
+            stagger: 0.08,
+            duration: 0,
+            ease: "none",
+          });
+        }
+
+        if (bodySplit) {
+          tl.to(bodySplit.words, {
+            opacity: 1,
+            color: "var(--color-white)", // reference theme token
+            stagger: 0.04,
+            duration: 0,
+            ease: "none",
+          });
+        }
+      }
+
+      // Revert all splits on cleanup — prevents DOM drift across re-renders and navigations
+      return () => {
+        splits.forEach((s) => s.revert());
+      };
+    },
+    // revertOnUpdate: true ensures cleanup runs BEFORE the effect re-runs on dep changes,
+    // not deferred until unmount. Without this, re-splits accumulate across navigations.
+    { scope: containerRef, dependencies: [ready], revertOnUpdate: true }
+  );
 
   const handleExplore = () => {
     router.push(`/${locale}/map`);
@@ -233,37 +285,25 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
       </div>
 
       {/* Text panel — below on mobile, scrolling right on desktop */}
-      <div className="w-full md:w-1/2 bg-black text-white flex flex-col justify-center px-8 md:px-16 py-16 md:py-24 min-h-screen">
+      <div className="w-full md:w-1/2 bg-black text-white flex flex-col justify-start px-8 md:px-16 pt-16 md:pt-24 pb-16 md:pb-24 min-h-screen overflow-hidden">
         {isFilled.richText(slice.primary.heading) && (
-          <div className="text-heading mb-8">{/* ref={headingRef} — re-enable with GSAP */}
-            <RichText
-              field={slice.primary.heading}
-              config={{
-                textColor: "var(--color-pink)",
-                animated: false,
-                maxWidth: "100%",
-                headingFont: "bamba",
-                bodyFont: "averia",
-                sizeMode: "display",
-              }}
-            />
-          </div>
+          <h2
+            ref={headingRef}
+            className="font-bamba-bold text-4xl md:text-6xl mb-8 leading-tight"
+            style={{ color: "var(--color-pink)" }}
+          >
+            {asText(slice.primary.heading)}
+          </h2>
         )}
 
         {isFilled.richText(slice.primary.body) && (
-          <div className="text-body mb-12">{/* ref={bodyRef} — re-enable with GSAP */}
-            <RichText
-              field={slice.primary.body}
-              config={{
-                textColor: "var(--color-pink)",
-                animated: false,
-                maxWidth: "100%",
-                headingFont: "bamba",
-                bodyFont: "averia",
-                sizeMode: "display",
-              }}
-            />
-          </div>
+          <p
+            ref={bodyRef}
+            className="font-averia text-lg md:text-xl mb-12 leading-relaxed"
+            style={{ color: "var(--color-pink)" }}
+          >
+            {asText(slice.primary.body)}
+          </p>
         )}
 
         {/* CTA button — static, always visible, NOT animated */}
