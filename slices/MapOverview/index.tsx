@@ -200,8 +200,13 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
       const splits: SplitText[] = [];
 
       const headingSplit =
-        headingRef.current ? new SplitText(headingRef.current, { type: "words" }) : null;
-      const bodySplit = bodyRef.current ? new SplitText(bodyRef.current, { type: "words" }) : null;
+        headingRef.current
+          ? new SplitText(headingRef.current, { type: "words", preserveWhitespace: true })
+          : null;
+      const bodySplit =
+        bodyRef.current
+          ? new SplitText(bodyRef.current, { type: "words", preserveWhitespace: true })
+          : null;
 
       if (headingSplit) {
         splits.push(headingSplit);
@@ -302,7 +307,12 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
             className="font-averia text-lg md:text-xl mb-12 leading-relaxed"
             style={{ color: "var(--color-pink)" }}
           >
-            {asText(slice.primary.body)}
+            {slice.primary.body.map((block, index) => (
+              <span key={index}>
+                {"text" in block ? block.text : asText([block])}
+                {index < slice.primary.body.length - 1 && <br />}
+              </span>
+            ))}
           </p>
         )}
 

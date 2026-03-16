@@ -120,7 +120,7 @@ interface ArticlePostDocumentData {
   article_title: prismic.RichTextField;
 
   /**
-   * Photograph by field in *Article Post*
+   * Photographs by field in *Article Post*
    *
    * - **Field Type**: Text
    * - **Placeholder**: *None*
@@ -163,6 +163,18 @@ interface ArticlePostDocumentData {
    * - **Documentation**: https://prismic.io/docs/fields/boolean
    */
   enabled: prismic.BooleanField;
+
+  /**
+   * Content Category field in *Article Post*
+   *
+   * - **Field Type**: Select
+   * - **Placeholder**: *None*
+   * - **Default Value**: article
+   * - **API ID Path**: article_post.content_category
+   * - **Tab**: Main
+   * - **Documentation**: https://prismic.io/docs/fields/select
+   */
+  content_category: prismic.SelectField<"article" | "gallery", "filled">;
 
   /**
    * Name field in *Article Post*
@@ -301,13 +313,13 @@ export type ArticlePostDocument<Lang extends string = string> =
   >;
 
 type HomePageDocumentDataSlicesSlice =
+  | MapOverviewSlice
   | MediaScaleSlice
   | ArticleHeaderBlockSlice
   | BeforeAfterSlice
   | HorizontalScrollSlice
   | BlockSequenceSlice
-  | SequenceSlice
-  | MapOverviewSlice;
+  | SequenceSlice;
 
 /**
  * Content for Home Page documents
@@ -1833,31 +1845,31 @@ type IframeSliceVariation = IframeSliceDefault;
 export type IframeSlice = prismic.SharedSlice<"iframe", IframeSliceVariation>;
 
 /**
- * Primary content in *MapOverview → Default → Primary*
+ * Primary content in *Map Overview → Default → Primary*
  */
 export interface MapOverviewSliceDefaultPrimary {
   /**
-   * Heading field in *MapOverview → Default → Primary*
+   * Heading field in *Map Overview → Default → Primary*
    *
    * - **Field Type**: Rich Text
    * - **Placeholder**: Section heading
    * - **API ID Path**: map_overview.default.primary.heading
-   * - **Documentation**: https://prismic.io/docs/fields/rich-text-title
+   * - **Documentation**: https://prismic.io/docs/fields/rich-text
    */
   heading: prismic.RichTextField;
 
   /**
-   * Body field in *MapOverview → Default → Primary*
+   * Body field in *Map Overview → Default → Primary*
    *
    * - **Field Type**: Rich Text
    * - **Placeholder**: Section body text
    * - **API ID Path**: map_overview.default.primary.body
-   * - **Documentation**: https://prismic.io/docs/fields/rich-text-title
+   * - **Documentation**: https://prismic.io/docs/fields/rich-text
    */
   body: prismic.RichTextField;
 
   /**
-   * CTA Label field in *MapOverview → Default → Primary*
+   * CTA Label field in *Map Overview → Default → Primary*
    *
    * - **Field Type**: Text
    * - **Placeholder**: e.g. Discover more
@@ -1867,21 +1879,27 @@ export interface MapOverviewSliceDefaultPrimary {
   cta_label: prismic.KeyTextField;
 
   /**
-   * CTA Link field in *MapOverview → Default → Primary*
+   * CTA Link field in *Map Overview → Default → Primary*
    *
    * - **Field Type**: Link
-   * - **Placeholder**: *None*
+   * - **Placeholder**: Link for the CTA button
    * - **API ID Path**: map_overview.default.primary.cta_link
    * - **Documentation**: https://prismic.io/docs/fields/link
    */
-  cta_link: prismic.LinkField;
+  cta_link: prismic.LinkField<
+    string,
+    string,
+    unknown,
+    prismic.FieldState,
+    never
+  >;
 }
 
 /**
- * Default variation for MapOverview Slice
+ * Default variation for Map Overview Slice
  *
  * - **API ID**: `default`
- * - **Description**: Default
+ * - **Description**: Map on left, animated text on right
  * - **Documentation**: https://prismic.io/docs/slices
  */
 export type MapOverviewSliceDefault = prismic.SharedSliceVariation<
@@ -1891,12 +1909,12 @@ export type MapOverviewSliceDefault = prismic.SharedSliceVariation<
 >;
 
 /**
- * Slice variation for *MapOverview*
+ * Slice variation for *Map Overview*
  */
 type MapOverviewSliceVariation = MapOverviewSliceDefault;
 
 /**
- * MapOverview Shared Slice
+ * Map Overview Shared Slice
  *
  * - **API ID**: `map_overview`
  * - **Description**: Interactive map with article markers and scroll-animated text panel
