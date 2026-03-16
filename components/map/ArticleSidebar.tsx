@@ -14,6 +14,8 @@ interface ArticleSidebarProps {
     onMapInteraction: (enabled: boolean) => void;
     onClearSelection: () => void;
     lang: SimpleLocale;
+    drawerOpen?: boolean;
+    drawerSize?: 'inset' | 'full';
 }
 
 const HamburgerIcon = () => (
@@ -38,7 +40,9 @@ const ArticleSidebar: React.FC<ArticleSidebarProps> = ({
     onOpenDrawer,
     onMapInteraction,
     onClearSelection,
-    lang
+    lang,
+    drawerOpen = false,
+    drawerSize = 'inset',
 }) => {
     const scrollContainer = useRef<HTMLDivElement>(null);
     // isHoverOpen: transient — true only while mouse is inside the sidebar
@@ -68,9 +72,6 @@ const ArticleSidebar: React.FC<ArticleSidebarProps> = ({
 
     // Click toggles the pinned-open state
     const handleToggleClick = () => {
-        if (isClickOpen) {
-            onClearSelection();
-        }
         setIsClickOpen(prev => !prev);
     };
 
@@ -82,9 +83,10 @@ const ArticleSidebar: React.FC<ArticleSidebarProps> = ({
         onSelectArticle(article);
     };
 
-    // Auto-pin open when an article is selected from the map (e.g. marker click)
+    // Auto-pin open when an article is selected from the map (e.g. marker click).
+    // On mobile, skip — the article drawer is the focus surface; the sidebar stays closed.
     useEffect(() => {
-        if (selectedArticle) {
+        if (selectedArticle && window.innerWidth >= 768) {
             setIsClickOpen(true);
         }
     }, [selectedArticle]);
@@ -121,20 +123,28 @@ const ArticleSidebar: React.FC<ArticleSidebarProps> = ({
         };
     }, []);
 
+    // On mobile, offset the sidebar bottom so it always sits above the drawer.
+    // Uses the same height values as the drawer constants (40vh inset, 80vh full).
+    const mobileBottom = isMobile
+        ? (drawerOpen ? (drawerSize === 'full' ? '80vh' : '40vh') : '0px')
+        : undefined;
+
     return (
         <div
-            className={`absolute bottom-0 left-0 right-0 md:left-6 md:top-6 md:bottom-auto md:right-auto bg-black/80 backdrop-blur-md rounded-t-xl md:rounded-xl border-t border-white/10 md:border shadow-2xl flex flex-col z-[10000] transition-all duration-300 ${isOpen
+            className={`absolute bottom-0 left-0 right-0 md:left-6 md:top-6 md:bottom-auto md:right-auto bg-black/80 backdrop-blur-md rounded-t-xl md:rounded-xl border-t border-white/10 md:border shadow-2xl flex flex-col z-[10000] transition-all duration-300 pointer-events-auto ${isOpen
                 ? 'h-1/3 landscape:h-[60%] md:h-96 md:landscape:h-96 md:w-80'
                 : 'h-auto md:w-auto'
                 }`}
+            style={{ bottom: mobileBottom }}
             onMouseEnter={handleMouseEnterSidebar}
             onMouseLeave={handleMouseLeaveSidebar}
         >
-            <div className={`p-2 flex-shrink-0 flex items-center gap-3 ${isOpen ? 'border-b border-white/10' : ''}`}>
+            <div className={`pointer-events-auto p-2 flex-shrink-0 flex items-center gap-3 ${isOpen ? 'border-b border-white/10' : ''}`}>
                 <div className="bg-white/20 backdrop-blur-md rounded-xl border border-white/30 shadow-lg shadow-white/10 flex-shrink-0">
                     <button
                         onClick={handleToggleClick}
                         className="flex items-center justify-center w-12 h-12 text-white rounded-xl hover:bg-white/10 transition-all duration-200 cursor-pointer"
+                        style={{ touchAction: 'manipulation' }}
                         aria-label={isClickOpen ? "Collapse list" : "Expand list"}
                         type="button"
                     >
@@ -147,10 +157,11 @@ const ArticleSidebar: React.FC<ArticleSidebarProps> = ({
                     </span>
                 )}
             </div>
+
             {isOpen && (
                 <div
                     ref={scrollContainer}
-                    className="flex-1 overflow-y-auto p-3 md:p-4 custom-scrollbar min-h-0 relative transition-all duration-300 opacity-100 z-10"
+                    className="pointer-events-auto flex-1 overflow-y-auto p-3 md:p-4 custom-scrollbar min-h-0 relative z-10"
                     style={{
                         WebkitOverflowScrolling: 'touch',
                         overscrollBehavior: 'contain',
@@ -183,9 +194,9 @@ const ArticleSidebar: React.FC<ArticleSidebarProps> = ({
                     </div>
                 </div>
             )}
-            {/* Legend at bottom */}
+
             {isOpen && (
-                <div className="flex-shrink-0 border-t border-white/20 pt-3 md:pt-4 px-3 md:px-4 pb-3 md:pb-4 relative z-0 pointer-events-auto">
+                <div className="pointer-events-auto flex-shrink-0 border-t border-white/20 pt-3 md:pt-4 px-3 md:px-4 pb-3 md:pb-4 relative z-0">
                     <div className="flex flex-row gap-2.5 md:gap-4">
                         <div className="flex items-center gap-2.5">
                             <div className="flex-shrink-0 w-6 h-6 rounded-full bg-[#FFCC00] border-2 border-white shadow-sm"></div>

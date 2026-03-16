@@ -530,6 +530,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
     // null on both server and client — avoids SSR/hydration mismatch.
     // The initial ?article= URL param is read in a useEffect (after hydration).
     const [articleSlug, setArticleSlug] = useState<string | null>(null);
+    const [drawerSize, setDrawerSize] = useState<'inset' | 'full'>('inset');
 
     const mapContainer = useRef<HTMLDivElement | null>(null);
     const map = useRef<mapboxgl.Map | null>(null);
@@ -1219,6 +1220,8 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
                     onMapInteraction={handleMapInteraction}
                     onClearSelection={handleClearSelection}
                     lang={lang}
+                    drawerOpen={!!articleSlug}
+                    drawerSize={drawerSize}
                 />
 
                 {/* Clipping Control Panel */}
@@ -1399,6 +1402,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
                 slug={articleSlug}
                 lang={lang}
                 onClose={closeDrawer}
+                onSizeChange={setDrawerSize}
             />
         </div>
     );

@@ -323,20 +323,19 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
 
       if (headingSplit) {
         splits.push(headingSplit);
-        gsap.set(headingSplit.words, { color: "#000000", opacity: 0 });
+        gsap.set(headingSplit.words, { opacity: 0 });
       }
       if (bodySplit) {
         splits.push(bodySplit);
-        gsap.set(bodySplit.words, { color: "#000000", opacity: 0 });
+        gsap.set(bodySplit.words, { opacity: 0 });
       }
-
 
       if (headingSplit || bodySplit) {
         const tl = gsap.timeline({
           scrollTrigger: {
-            trigger: headingRef.current ?? containerRef.current,
+            trigger: containerRef.current,
             start: "top 70%",
-            end: "bottom 60%",
+            end: "center center",
             scrub: 0.1,
           },
         });
@@ -400,20 +399,19 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
       ref={containerRef}
       data-slice-type={slice.slice_type}
       data-slice-variation={slice.variation}
-      className="relative h-[100svh] md:flex md:flex-row overflow-hidden"
+      className="relative md:flex md:flex-row"
     >
-      {/* Map panel — fills full section on mobile, sticky left on desktop */}
-      <div className="absolute inset-0 md:sticky md:inset-auto md:top-0 md:w-1/2 md:h-screen md:shrink-0 md:[position:sticky]">
+      {/* Map panel — sticky on mobile (map locks in place while text scrolls over), sticky left on desktop */}
+      <div className="sticky top-0 h-[100svh] w-full pointer-events-none md:pointer-events-auto md:w-1/2 md:h-screen md:shrink-0">
         <div ref={mapContainerRef} className="w-full h-full" />
       </div>
 
-      {/* Text panel — overlaps map from bottom on mobile (65%), scrolling right on desktop */}
-      <div className="absolute bottom-0 left-0 right-0 h-[65%] overflow-hidden md:relative md:inset-auto md:h-full md:overflow-visible w-full md:w-1/2 bg-gradient-to-t from-black from-40% to-transparent md:bg-none md:bg-black text-white flex flex-col justify-end md:justify-center px-8 md:px-20 pb-8 md:pb-0 pt-0">
+      {/* Text panel — pulls up over sticky map on mobile (transparent bg), right panel on desktop */}
+      <div className="-mt-[100svh] min-h-[200vh] relative z-10 w-full bg-transparent pt-[55vh] px-8 pb-16 flex flex-col justify-start md:mt-0 md:min-h-0 md:z-auto md:w-1/2 md:bg-black md:flex md:flex-col md:justify-center md:pt-0 md:px-20 md:pb-0 text-white">
         {isFilled.richText(slice.primary.heading) && (
           <h2
             ref={headingRef}
-            className="font-bamba-bold text-4xl md:text-6xl mb-5 md:mb-8 leading-tight"
-            style={{ color: "#000000" }}
+            className="shadow-text font-bamba-bold text-4xl md:text-6xl mb-5 md:mb-8 leading-tight"
           >
             {asText(slice.primary.heading)}
           </h2>
@@ -422,7 +420,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
         {isFilled.richText(slice.primary.body) && (
           <p
             ref={bodyRef}
-            className="font-averia text-lg md:text-2xl mb-8 md:mb-12 leading-relaxed"
+            className="shadow-text font-averia text-lg md:text-2xl mb-8 md:mb-12 leading-relaxed"
             style={{ color: "var(--color-pink)" }}
           >
             {slice.primary.body.map((block, index) => (
