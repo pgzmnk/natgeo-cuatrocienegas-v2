@@ -161,7 +161,7 @@ export default async function Page({ params: paramsPromise }: PageProps) {
         // webflow_slug will be available once the field is added to the Prismic
         // article_post custom type via Slice Machine. Until then it is undefined
         // and WebflowRichText will render the "Content coming soon." fallback.
-        const webflowSlug = (articleData as Record<string, unknown>).webflow_slug as string | undefined ?? '';
+        const webflowSlug = (articleData as unknown as Record<string, unknown>).webflow_slug as string | undefined ?? '';
 
         return (
             <main
