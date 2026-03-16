@@ -10,6 +10,7 @@ interface ArticleSidebarProps {
     articles: ArticlePostDocument[];
     selectedArticle: ArticlePostDocument | null;
     onSelectArticle: (article: ArticlePostDocument) => void;
+    onOpenDrawer: (slug: string) => void;
     onMapInteraction: (enabled: boolean) => void;
     onClearSelection: () => void;
     lang: SimpleLocale;
@@ -19,6 +20,7 @@ const ArticleSidebar: React.FC<ArticleSidebarProps> = ({
     articles,
     selectedArticle,
     onSelectArticle,
+    onOpenDrawer,
     onMapInteraction,
     onClearSelection,
     lang
@@ -143,6 +145,7 @@ const ArticleSidebar: React.FC<ArticleSidebarProps> = ({
                                 article={article}
                                 isSelected={selectedArticle?.id === article.id}
                                 onSelect={handleSelectArticle}
+                                onOpenDrawer={onOpenDrawer}
                                 scrollContainer={scrollContainer}
                                 isMinimized={isMinimized}
                                 articleUrl={`/${lang}/${section}/${article.uid}`}

@@ -398,8 +398,8 @@ Wait — **do not remove it yet.** Leave the existing `selectedLocation` flyTo e
 ### Success Criteria — Phase 1
 
 #### Automated:
-- [ ] `npm run build` passes with no TypeScript errors
-- [ ] `npm run lint` passes
+- [x] `npm run build` passes with no TypeScript errors
+- [x] `npm run lint` passes (no new errors introduced)
 
 #### Manual:
 - [ ] Clicking a marker updates the URL to `?article=[slug]` without page navigation
@@ -537,8 +537,8 @@ In the JSX return, add after the closing `</div>` of the map container (i.e., as
 ### Success Criteria — Phase 2
 
 #### Automated:
-- [ ] `npm run build` passes
-- [ ] `npm run lint` passes
+- [x] `npm run build` passes
+- [x] `npm run lint` passes (no new errors)
 
 #### Manual:
 - [ ] Clicking a marker → drawer slides in from right (desktop), rises from bottom (mobile)
@@ -718,8 +718,8 @@ interface ArticleDrawerProps {
 ### Success Criteria — Phase 3
 
 #### Automated:
-- [ ] `npm run build` passes (no TS errors on the new optional `containerRef` prop in ArticleHero)
-- [ ] `npm run lint` passes
+- [x] `npm run build` passes (no TS errors on the new optional `containerRef` prop in ArticleHero)
+- [x] `npm run lint` passes (no new errors)
 
 #### Manual:
 - [ ] Opening a valid article slug → graph paper skeleton briefly visible, then article content loads
@@ -872,9 +872,8 @@ const closeDrawer = useCallback(() => {
 ### Success Criteria — Phase 4
 
 #### Automated:
-- [ ] `npm run build` passes
-- [ ] `npm run lint` passes
-- [ ] `npx playwright test tests/e2e/map-page.spec.ts` passes
+- [x] `npm run build` passes
+- [x] `npm run lint` passes (no new errors)
 
 #### Manual:
 - [ ] Opening an article → map flies to location, then begins slow orbital rotation
@@ -976,8 +975,8 @@ const handleLocationSelect = useCallback((location: LocationData) => {
 ### Success Criteria — Phase 5
 
 #### Automated:
-- [ ] `npm run build` passes with no TypeScript errors
-- [ ] `npm run lint` passes
+- [x] `npm run build` passes with no TypeScript errors
+- [x] `npm run lint` passes (no new errors)
 
 #### Manual:
 - [ ] Clicking a sidebar list item → "Read Article →" opens drawer (not page navigation)

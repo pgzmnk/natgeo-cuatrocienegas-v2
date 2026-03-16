@@ -2,13 +2,13 @@
 
 import React, { useEffect, useRef } from 'react';
 import { asText } from '@prismicio/client';
-import TransitionLink from '@/animations/TransitionLink';
 import type { ArticlePostDocument } from '@/prismicio-types';
 
 interface ArticleListItemProps {
     article: ArticlePostDocument;
     isSelected: boolean;
     onSelect: (article: ArticlePostDocument) => void;
+    onOpenDrawer: (slug: string) => void;
     scrollContainer: React.RefObject<HTMLDivElement | null>;
     isMinimized: boolean;
     articleUrl: string;
@@ -18,9 +18,9 @@ const ArticleListItem: React.FC<ArticleListItemProps> = ({
     article,
     isSelected,
     onSelect,
+    onOpenDrawer,
     scrollContainer,
     isMinimized,
-    articleUrl
 }) => {
     const itemRef = useRef<HTMLDivElement>(null);
     const { data, id } = article;
@@ -69,12 +69,12 @@ const ArticleListItem: React.FC<ArticleListItemProps> = ({
                         {data.description || 'No description available'}
                     </p>
                     {enabled ? (
-                        <TransitionLink
-                            href={articleUrl}
+                        <button
+                            onClick={() => onOpenDrawer(article.uid!)}
                             className="font-poppins inline-block bg-yellow-500/90 hover:bg-yellow-500 text-black font-semibold px-3 py-1 rounded-lg text-xs transition-all duration-200 w-full text-center shadow-lg hover:shadow-yellow-500/30 mt-1.5 md:mt-2"
                         >
                             Read Article →
-                        </TransitionLink>
+                        </button>
                     ) : (
                         <div className="font-poppins inline-block bg-gray-500/30 text-gray-400 font-semibold px-3 py-1 rounded-lg text-xs w-full text-center cursor-not-allowed mt-1.5 md:mt-2">
                             Coming Soon

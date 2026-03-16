@@ -1,13 +1,14 @@
 "use client";
 
 import React, { useEffect, useRef, useState, useMemo, useCallback } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { ThreejsSceneLayer, Tileset } from "mapbox-3d-tiles";
 import * as THREE from "three";
 import MapMarkers from "./MapMarkers";
 import ArticleSidebar from "./ArticleSidebar";
+import ArticleDrawer from "./ArticleDrawer";
 import Pegman, { PegmanRef } from "./Pegman";
 import MarkerTooltip from "./MarkerTooltip";
 import type { LocationData } from "./types";
@@ -194,7 +195,7 @@ async function add3DTilesLayers(
             if (webGLRenderer) {
                 webGLRenderer.localClippingEnabled = true;
                 clippingDataRef.current.renderer = webGLRenderer;
-                console.log('[Clipping] Renderer ready');
+                if (isDebugMode) console.log('[Clipping] Renderer ready');
             }
         });
 
@@ -229,7 +230,7 @@ async function add3DTilesLayers(
                         if (!existing) {
                             tilesetsLocal.push({ id: config.id, group: loadedTileset.group, bounds: null });
                         }
-                        console.log(`[Clipping] Tileset loaded: ${config.id}`);
+                        if (isDebugMode) console.log(`[Clipping] Tileset loaded: ${config.id}`);
 
                         // Apply clipping to newly loaded models for this tileset (streaming)
                         // This ensures clipping is applied to all LODs as they stream in
@@ -268,7 +269,7 @@ async function add3DTilesLayers(
                                     applyAxisAlignedClipping(tilesetEntry.group, planes, true);
                                 }
 
-                                console.log(`[Clipping] Applied clipping to new LOD for tileset ${config.id}`, {
+                                if (isDebugMode) console.log(`[Clipping] Applied clipping to new LOD for tileset ${config.id}`, {
                                     box,
                                     yaw,
                                     planesCount: planes.length
@@ -278,7 +279,7 @@ async function add3DTilesLayers(
                                 applyAxisAlignedClipping(e.scene, [], false);
                             } else {
                                 // Bounds not ready yet - will retry when bounds are computed
-                                console.log(`[Clipping] Waiting for bounds for tileset ${config.id} before applying clipping to new LOD`);
+                                if (isDebugMode) console.log(`[Clipping] Waiting for bounds for tileset ${config.id} before applying clipping to new LOD`);
                             }
                         });
                     }
@@ -303,7 +304,7 @@ async function add3DTilesLayers(
             });
 
             const readyCount = tilesetsLocal.filter((t) => t.bounds).length;
-            console.log('[Clipping] Per-tileset bounds ready:', {
+            if (isDebugMode) console.log('[Clipping] Per-tileset bounds ready:', {
                 tilesetCount: tilesetsLocal.length,
                 boundsReadyCount: readyCount,
             });
@@ -523,12 +524,25 @@ interface Map3DClientProps {
 
 export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
     const searchParams = useSearchParams();
+    const router = useRouter();
+    const pathname = usePathname();
     const isDebugMode = searchParams.get('debug') === 'true';
+    const articleSlug = searchParams.get('article');
 
     const mapContainer = useRef<HTMLDivElement | null>(null);
     const map = useRef<mapboxgl.Map | null>(null);
     const pegmanRef = useRef<PegmanRef | null>(null);
     const removePegmanRef = useRef<(() => void) | null>(null);
+    const orbitRef = useRef<number | null>(null);
+    const orbitPausedRef = useRef(false);
+    const isDrawerOpenRef = useRef(false);
+    const preOpenCameraRef = useRef<{
+        zoom: number;
+        bearing: number;
+        pitch: number;
+        center: mapboxgl.LngLatLike;
+    } | null>(null);
+    const prevArticleSlugRef = useRef<string | null>(null);
     const [mapReady, setMapReady] = useState(false);
     const [selectedArticle, setSelectedArticle] = useState<ArticlePostDocument | null>(null);
     const [selectedLocation, setSelectedLocation] = useState<LocationData | null>(null);
@@ -624,47 +638,84 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
         return articlesToLocations(articles, lang);
     }, [articles, lang]);
 
+    // Keep isDrawerOpenRef in sync for use inside map event closures
+    useEffect(() => {
+        isDrawerOpenRef.current = !!articleSlug;
+    }, [articleSlug]);
+
+    // Keep prevArticleSlugRef in sync
+    useEffect(() => {
+        prevArticleSlugRef.current = articleSlug;
+    }, [articleSlug]);
+
+    // Orbit functions
+    const stopOrbit = useCallback(() => {
+        if (orbitRef.current) {
+            cancelAnimationFrame(orbitRef.current);
+            orbitRef.current = null;
+        }
+    }, []);
+
+    const startOrbit = useCallback(() => {
+        stopOrbit();
+        orbitPausedRef.current = false;
+        const frame = () => {
+            if (!map.current || orbitPausedRef.current) return;
+            map.current.setBearing(map.current.getBearing() + 0.05);
+            orbitRef.current = requestAnimationFrame(frame);
+        };
+        orbitRef.current = requestAnimationFrame(frame);
+    }, [stopOrbit]);
+
+    // Open/close drawer via URL param
+    const openDrawer = useCallback((slug: string) => {
+        router.push(`${pathname}?article=${slug}`, { scroll: false });
+    }, [router, pathname]);
+
+    const closeDrawer = useCallback(() => {
+        stopOrbit();
+        if (map.current && preOpenCameraRef.current) {
+            map.current.flyTo({
+                ...preOpenCameraRef.current,
+                duration: 1500,
+            });
+            preOpenCameraRef.current = null;
+        }
+        router.push(pathname, { scroll: false });
+    }, [router, pathname, stopOrbit]);
+
+    // Sync URL param → selectedArticle/selectedLocation state
+    useEffect(() => {
+        if (!articleSlug) {
+            setSelectedArticle(null);
+            setSelectedLocation(null);
+            return;
+        }
+        const article = articles.find(a => a.uid === articleSlug);
+        if (article) {
+            setSelectedArticle(article);
+            const location = locations.find(loc => loc.id === article.id);
+            if (location) setSelectedLocation(location);
+        }
+    }, [articleSlug, articles, locations]);
+
     // Handle article selection from sidebar
     const handleSelectArticle = useCallback((article: ArticlePostDocument) => {
-        setSelectedArticle(article);
-
-        // Find corresponding location and select it
-        const location = locations.find(loc => loc.id === article.id);
-        if (location) {
-            setSelectedLocation(location);
-        }
-    }, [locations]);
+        openDrawer(article.uid!);
+    }, [openDrawer]);
 
     // Handle location selection from map markers
     const handleLocationSelect = useCallback((location: LocationData) => {
-        setSelectedLocation(location);
-
-        // Find corresponding article and select it
-        const article = articles.find(a => a.id === location.id);
-        if (article) {
-            setSelectedArticle(article);
-        }
-
-        // Fly to selected location
-        if (map.current) {
-            map.current.flyTo({
-                center: location.coordinates,
-                zoom: 16,
-                pitch: 45,
-                bearing: 45,
-                duration: 1500,
-            });
-        }
-    }, [articles]);
+        openDrawer(location.uid);
+    }, [openDrawer]);
 
     const handleMapInteraction = useCallback(() => {
         // Handle map interaction state if needed
     }, []);
 
     const handleClearSelection = useCallback(() => {
-        setSelectedArticle(null);
-        setSelectedLocation(null);
-    }, []);
+        closeDrawer();
+    }, [closeDrawer]);
 
     const activeClipBox = selectedTilesetId ? (clipBoxesById[selectedTilesetId] ?? FULL_BOX) : FULL_BOX;
     const activeYawDeg = selectedTilesetId ? (clipYawDegById[selectedTilesetId] ?? 0) : 0;
@@ -690,7 +741,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
 
     const setActiveBox = useCallback((box: ClippingBox) => {
         if (!selectedTilesetId) return;
-        console.log(`[Clipping] setActiveBox for tileset: ${selectedTilesetId}`, box);
+        if (isDebugMode) console.log(`[Clipping] setActiveBox for tileset: ${selectedTilesetId}`, box);
         setClipBoxesById((prev) => ({
             ...prev,
             [selectedTilesetId]: box,
@@ -700,7 +751,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
 
     const updateActiveBox = useCallback((partial: Partial<ClippingBox>) => {
         if (!selectedTilesetId) return;
-        console.log(`[Clipping] updateActiveBox for tileset: ${selectedTilesetId}`, partial);
+        if (isDebugMode) console.log(`[Clipping] updateActiveBox for tileset: ${selectedTilesetId}`, partial);
         setClipBoxesById((prev) => ({
             ...prev,
             [selectedTilesetId]: {
@@ -714,7 +765,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
     const updateActiveYawDeg = useCallback((yawDeg: number) => {
         if (!selectedTilesetId) return;
         const clean = Number.isFinite(yawDeg) ? yawDeg : 0;
-        console.log(`[Clipping] updateActiveYawDeg for tileset: ${selectedTilesetId}`, clean);
+        if (isDebugMode) console.log(`[Clipping] updateActiveYawDeg for tileset: ${selectedTilesetId}`, clean);
         setClipYawDegById((prev) => ({
             ...prev,
             [selectedTilesetId]: clean,
@@ -756,7 +807,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
 
         const tileset = clippingDataRef.current.tilesets.find((t) => t.id === selectedTilesetId);
         if (!tileset || !tileset.bounds) {
-            console.warn(`[Clipping] Cannot center on tileset ${selectedTilesetId} - bounds not available`);
+            if (isDebugMode) console.warn(`[Clipping] Cannot center on tileset ${selectedTilesetId} - bounds not available`);
             return;
         }
 
@@ -792,7 +843,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
             duration: 1500,
         });
 
-        console.log(`[Clipping] Centering view on tileset ${selectedTilesetId}`, {
+        if (isDebugMode) console.log(`[Clipping] Centering view on tileset ${selectedTilesetId}`, {
             center: targetCenter,
             zoom: estimatedZoom,
             boundsCenter: centerWorld,
@@ -809,7 +860,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
         if (!tilesets.length) return;
 
         if (clippingEnabled) {
-            console.log('[Clipping] Enabling per-tileset clipping (boxesById)');
+            if (isDebugMode) console.log('[Clipping] Enabling per-tileset clipping (boxesById)');
 
             // Enable clipping on renderer (do NOT set renderer.clippingPlanes: we want per-material planes)
             if (renderer) {
@@ -821,7 +872,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
                 // Keep bounds fresh (streaming tiles can change it)
                 t.bounds = t.bounds ?? computeWorldBounds(t.group);
                 if (!t.bounds) {
-                    console.log(`[Clipping] Skipping tileset ${t.id} - no bounds`);
+                    if (isDebugMode) console.log(`[Clipping] Skipping tileset ${t.id} - no bounds`);
                     return;
                 }
 
@@ -839,12 +890,12 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
 
                 const planes = createClippingPlanesFromBox(normalizedBox, t.bounds, yaw);
                 applyAxisAlignedClipping(t.group, planes, true);
-                console.log(`[Clipping] Applied clipping to tileset ${t.id}:`, normalizedBox, `yaw: ${yaw}°`);
+                if (isDebugMode) console.log(`[Clipping] Applied clipping to tileset ${t.id}:`, normalizedBox, `yaw: ${yaw}°`);
                 appliedCount++;
             });
-            console.log(`[Clipping] Applied per-tileset clipping to ${appliedCount}/${tilesets.length} tilesets`);
+            if (isDebugMode) console.log(`[Clipping] Applied per-tileset clipping to ${appliedCount}/${tilesets.length} tilesets`);
         } else {
-            console.log('[Clipping] Disabling clipping');
+            if (isDebugMode) console.log('[Clipping] Disabling clipping');
 
             // Keep localClippingEnabled = true even when clipping is disabled
             // Remove from all tilesets
@@ -929,9 +980,21 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
         };
     }, []);
 
-    // Fly to selected location when it changes
+    // Fly to selected location when it changes, save pre-open camera, start orbit
     useEffect(() => {
         if (!map.current || !selectedLocation) return;
+
+        // Save pre-open camera state on first open or article switch
+        if (!preOpenCameraRef.current || articleSlug !== prevArticleSlugRef.current) {
+            preOpenCameraRef.current = {
+                zoom: map.current.getZoom(),
+                bearing: map.current.getBearing(),
+                pitch: map.current.getPitch(),
+                center: map.current.getCenter(),
+            };
+        }
+
+        stopOrbit();
 
         map.current.flyTo({
             center: selectedLocation.coordinates,
@@ -940,6 +1003,13 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
             bearing: -30,
             duration: 1500,
         });
+
+        map.current.once('moveend', () => {
+            if (isDrawerOpenRef.current) {
+                startOrbit();
+            }
+        });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [selectedLocation]);
 
     useEffect(() => {
@@ -994,7 +1064,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
 
                 // Add 3D tiles layers from tilesets.json
                 add3DTilesLayers(map.current!, isDebugMode, clippingDataRef, clippingStateRef, () => {
-                    console.log('[Clipping] System ready');
+                    if (isDebugMode) console.log('[Clipping] System ready');
                 });
             } catch (error) {
                 console.error('Failed to add layers:', error);
@@ -1002,10 +1072,21 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
 
             // Set map as ready for markers
             setMapReady(true);
+
+            // Orbit pause/resume on user interaction
+            map.current!.on('mousedown', () => { orbitPausedRef.current = true; });
+            map.current!.on('touchstart', () => { orbitPausedRef.current = true; });
+            map.current!.on('mouseup', () => {
+                if (isDrawerOpenRef.current) orbitPausedRef.current = false;
+            });
+            map.current!.on('touchend', () => {
+                if (isDrawerOpenRef.current) orbitPausedRef.current = false;
+            });
         });
 
         // Clean up on unmount
         return () => {
+            stopOrbit();
             map.current?.remove();
             map.current = null;
         };
@@ -1102,6 +1183,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
                     articles={articles}
                     selectedArticle={selectedArticle}
                     onSelectArticle={handleSelectArticle}
+                    onOpenDrawer={openDrawer}
                     onMapInteraction={handleMapInteraction}
                     onClearSelection={handleClearSelection}
                     lang={lang}
@@ -1280,6 +1362,12 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
                     </div>
                 )}
             </div>
+
+            <ArticleDrawer
+                slug={articleSlug}
+                lang={lang}
+                onClose={closeDrawer}
+            />
         </div>
     );
 };
