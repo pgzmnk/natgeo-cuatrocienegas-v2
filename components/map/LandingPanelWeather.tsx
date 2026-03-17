@@ -1,13 +1,15 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import type { SimpleLocale } from '@/i18n';
 
-function useLocalTime() {
+function useLocalTime(lang: SimpleLocale) {
     const [time, setTime] = useState('');
 
     useEffect(() => {
+        const localeStr = lang === 'es' ? 'es-MX' : 'en-US';
         const fmt = () =>
-            new Date().toLocaleTimeString('en-US', {
+            new Date().toLocaleTimeString(localeStr, {
                 timeZone: 'America/Chihuahua',
                 hour: 'numeric',
                 minute: '2-digit',
@@ -16,7 +18,7 @@ function useLocalTime() {
         setTime(fmt());
         const timer = setInterval(() => setTime(fmt()), 30_000);
         return () => clearInterval(timer);
-    }, []);
+    }, [lang]);
 
     return time;
 }
@@ -26,22 +28,39 @@ interface WeatherData {
     weatherCode: number;
 }
 
-function weatherDescription(code: number): { label: string; emoji: string } {
-    if (code === 0) return { label: 'Clear sky', emoji: '☀️' };
-    if (code <= 3) return { label: 'Partly cloudy', emoji: '⛅' };
-    if (code <= 48) return { label: 'Foggy', emoji: '🌫️' };
-    if (code <= 55) return { label: 'Drizzle', emoji: '🌦️' };
-    if (code <= 65) return { label: 'Rain', emoji: '🌧️' };
-    if (code <= 75) return { label: 'Snow', emoji: '❄️' };
-    if (code <= 82) return { label: 'Rain showers', emoji: '🌧️' };
-    if (code <= 95) return { label: 'Thunderstorm', emoji: '⛈️' };
-    return { label: 'Stormy', emoji: '🌩️' };
+function weatherDescription(code: number, lang: SimpleLocale): { label: string; emoji: string } {
+    const en = (label: string, emoji: string) => ({ label, emoji });
+    const es = (label: string, emoji: string) => ({ label, emoji });
+    if (lang === 'es') {
+        if (code === 0) return es('Cielo despejado', '☀️');
+        if (code <= 3) return es('Parcialmente nublado', '⛅');
+        if (code <= 48) return es('Neblina', '🌫️');
+        if (code <= 55) return es('Llovizna', '🌦️');
+        if (code <= 65) return es('Lluvia', '🌧️');
+        if (code <= 75) return es('Nieve', '❄️');
+        if (code <= 82) return es('Chubascos', '🌧️');
+        if (code <= 95) return es('Tormenta eléctrica', '⛈️');
+        return es('Tormentoso', '🌩️');
+    }
+    if (code === 0) return en('Clear sky', '☀️');
+    if (code <= 3) return en('Partly cloudy', '⛅');
+    if (code <= 48) return en('Foggy', '🌫️');
+    if (code <= 55) return en('Drizzle', '🌦️');
+    if (code <= 65) return en('Rain', '🌧️');
+    if (code <= 75) return en('Snow', '❄️');
+    if (code <= 82) return en('Rain showers', '🌧️');
+    if (code <= 95) return en('Thunderstorm', '⛈️');
+    return en('Stormy', '🌩️');
 }
 
-const LandingPanelWeather: React.FC = () => {
+interface LandingPanelWeatherProps {
+    lang: SimpleLocale;
+}
+
+const LandingPanelWeather: React.FC<LandingPanelWeatherProps> = ({ lang }) => {
     const [weather, setWeather] = useState<WeatherData | null>(null);
     const [error, setError] = useState(false);
-    const localTime = useLocalTime();
+    const localTime = useLocalTime(lang);
 
     useEffect(() => {
         let cancelled = false;
@@ -79,7 +98,7 @@ const LandingPanelWeather: React.FC = () => {
         );
     }
 
-    const { label, emoji } = weatherDescription(weather.weatherCode);
+    const { label, emoji } = weatherDescription(weather.weatherCode, lang);
 
     return (
         <div style={{

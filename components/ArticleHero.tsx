@@ -83,7 +83,7 @@ const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale, containerRef, c
 
     // Compact layout for mobile drawer: text in its own container at top of header image
     if (compact) {
-        const mapPath = locale === 'es' ? 'mapa' : 'map';
+        const mapPath = 'map';
         const shareUrl = typeof window !== 'undefined'
             ? `${window.location.origin}/${locale}/${mapPath}?article=${slug}`
             : `/${locale}/${mapPath}?article=${slug}`;
@@ -173,7 +173,7 @@ const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale, containerRef, c
     }
 
     // Full-page hero layout (desktop / article page)
-    const mapPath = locale === 'es' ? 'mapa' : 'map';
+    const mapPath = 'map';
     const shareUrl = typeof window !== 'undefined'
         ? `${window.location.origin}/${locale}/${mapPath}?article=${slug}`
         : `/${locale}/${mapPath}?article=${slug}`;

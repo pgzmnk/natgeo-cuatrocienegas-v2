@@ -1,20 +1,28 @@
 'use client';
 
 import React, { Suspense, lazy, useEffect, useState } from 'react';
+import type { SimpleLocale } from '@/i18n';
 
-const SUMMARY =
+const SUMMARY_EN =
     'Cuatro Ciénegas is a desert valley in northern Mexico home to one of Earth\'s most extraordinary ecosystems. ' +
     'Its spring-fed pools harbor over 70 endemic species and living stromatolites — microbial mats nearly identical ' +
     'to life forms from 3.5 billion years ago. The water chemistry here is unlike anywhere else: extremely low ' +
     'phosphorus and high sulfur, producing a unique food web that scientists study as a model for early Earth ' +
     'and even potential life on other planets.';
 
-const TRUNCATE_LEN = 120;
-type SummaryProps = { expanded: boolean; onExpand: () => void };
+const SUMMARY_ES =
+    'Cuatro Ciénegas es un valle desértico en el norte de México que alberga uno de los ecosistemas más extraordinarios ' +
+    'de la Tierra. Sus pozas alimentadas por manantiales cobijan más de 70 especies endémicas y estromatolitos vivos — ' +
+    'tapetes microbianos casi idénticos a formas de vida de hace 3,500 millones de años. La química del agua aquí es ' +
+    'única: extremadamente baja en fósforo y rica en azufre, creando una red alimentaria que los científicos estudian ' +
+    'como modelo de la Tierra primitiva e incluso de posible vida en otros planetas.';
 
-function SummaryContent({ expanded, onExpand }: SummaryProps) {
-    const truncated = !expanded && SUMMARY.length > TRUNCATE_LEN;
-    const text = truncated ? SUMMARY.slice(0, TRUNCATE_LEN).trim() + '...' : SUMMARY;
+const TRUNCATE_LEN = 120;
+type SummaryProps = { expanded: boolean; onExpand: () => void; summary: string; moreLabel: string };
+
+function SummaryContent({ expanded, onExpand, summary, moreLabel }: SummaryProps) {
+    const truncated = !expanded && summary.length > TRUNCATE_LEN;
+    const text = truncated ? summary.slice(0, TRUNCATE_LEN).trim() + '...' : summary;
 
     return (
         <div>
@@ -44,7 +52,7 @@ function SummaryContent({ expanded, onExpand }: SummaryProps) {
                         textDecoration: 'underline',
                     }}
                 >
-                    more
+                    {moreLabel}
                 </button>
             )}
         </div>
@@ -57,7 +65,11 @@ const DelayedSummary = lazy(
     })
 );
 
-function GeneratingPlaceholder() {
+interface GeneratingPlaceholderProps {
+    label: string;
+}
+
+function GeneratingPlaceholder({ label }: GeneratingPlaceholderProps) {
     const [dots, setDots] = useState('');
 
     useEffect(() => {
@@ -76,13 +88,21 @@ function GeneratingPlaceholder() {
             margin: 0,
             fontStyle: 'italic',
         }}>
-            Generating summary{dots}
+            {label}{dots}
         </p>
     );
 }
 
-const LandingPanelFacts: React.FC = () => {
+interface LandingPanelFactsProps {
+    lang: SimpleLocale;
+}
+
+const LandingPanelFacts: React.FC<LandingPanelFactsProps> = ({ lang }) => {
     const [expanded, setExpanded] = useState(false);
+    const summary = lang === 'es' ? SUMMARY_ES : SUMMARY_EN;
+    const aiLabel = lang === 'es' ? 'Resumen IA ✨' : 'AI summary ✨';
+    const generatingLabel = lang === 'es' ? 'Generando resumen' : 'Generating summary';
+    const moreLabel = lang === 'es' ? 'más' : 'more';
 
     return (
         <div style={{
@@ -103,10 +123,10 @@ const LandingPanelFacts: React.FC = () => {
                 textTransform: 'uppercase',
                 color: 'rgba(0,0,0,0.4)',
             }}>
-                <span>AI summary ✨</span>
+                <span>{aiLabel}</span>
             </div>
-            <Suspense fallback={<GeneratingPlaceholder />}>
-                <DelayedSummary expanded={expanded} onExpand={() => setExpanded(true)} />
+            <Suspense fallback={<GeneratingPlaceholder label={generatingLabel} />}>
+                <DelayedSummary expanded={expanded} onExpand={() => setExpanded(true)} summary={summary} moreLabel={moreLabel} />
             </Suspense>
         </div>
     );
