@@ -285,7 +285,17 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ slug, lang, onClos
                         />
 
                         <div style={{ ...GLASS_PANEL, boxShadow: SHADOW }}>
-                            <div ref={desktopScrollRef} style={{ height: '100%', overflowY: 'auto' }}>
+                            <div
+                                ref={desktopScrollRef}
+                                className="article-drawer-scroll"
+                                style={{
+                                    position: 'absolute',
+                                    inset: 0,
+                                    overflowY: 'auto',
+                                    overscrollBehavior: 'contain',
+                                    touchAction: 'pan-y',
+                                }}
+                            >
                                 <ArticleDrawerContent
                                     slug={slug}
                                     lang={lang}
@@ -333,7 +343,18 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ slug, lang, onClos
 
                         {/* Content panel — same glass style as desktop, rounded all sides */}
                         <div style={{ ...GLASS_PANEL, boxShadow: MOBILE_SHADOW }}>
-                            <div ref={mobileScrollRef} style={{ height: '100%', overflowY: 'auto' }}>
+                            <div
+                                ref={mobileScrollRef}
+                                className="article-drawer-scroll"
+                                style={{
+                                    position: 'absolute',
+                                    inset: 0,
+                                    overflowY: 'auto',
+                                    overscrollBehavior: 'contain',
+                                    touchAction: 'pan-y',
+                                }}
+                                onPointerDown={(e) => e.stopPropagation()}
+                            >
                                 <ArticleDrawerContent
                                     slug={slug}
                                     lang={lang}

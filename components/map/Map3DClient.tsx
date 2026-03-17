@@ -983,7 +983,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
             const preventPullToRefresh = (e: TouchEvent) => {
                 // Allow scrolling within elements that have overflow scroll
                 const target = e.target as HTMLElement;
-                const scrollableParent = target.closest('.custom-scrollbar, .mapboxgl-canvas-container');
+                const scrollableParent = target.closest('.custom-scrollbar, .mapboxgl-canvas-container, .article-drawer-scroll');
                 // Allow touch events on map controls (buttons)
                 const isMapControl = target.closest('.mapboxgl-ctrl-group, .mapboxgl-ctrl');
                 if (!scrollableParent && !isMapControl) {
@@ -1060,10 +1060,10 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
         });
 
         // Add navigation controls
-        map.current.addControl(new mapboxgl.NavigationControl(), 'bottom-right');
+        map.current.addControl(new mapboxgl.NavigationControl(), 'bottom-left');
         map.current.addControl(new ResetViewControl(() => {
             removePegmanRef.current?.();
-        }, handleClearSelection), 'bottom-right');
+        }, handleClearSelection), 'bottom-left');
 
         // Load and add layers when map is ready
         map.current.on('load', () => {
@@ -1154,7 +1154,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
                     height: 22px !important;
                 }
                 @media (max-width: 767px) {
-                    .mapboxgl-ctrl-bottom-right {
+                    .mapboxgl-ctrl-bottom-left {
                         display: block !important;
                         bottom: auto !important;
                         top: 8px !important;

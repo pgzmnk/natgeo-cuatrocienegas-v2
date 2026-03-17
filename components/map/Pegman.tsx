@@ -312,7 +312,7 @@ export const Pegman = forwardRef<PegmanRef, PegmanProps>(({ map }, ref) => {
             style={{
                 position: 'absolute',
                 bottom: 228, // Above reset button + nav controls with equal gap spacing
-                right: 10,
+                left: 10,
                 backgroundColor: '#fff',
                 width: 44,
                 height: 44,
