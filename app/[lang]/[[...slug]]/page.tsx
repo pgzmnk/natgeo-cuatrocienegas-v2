@@ -11,6 +11,7 @@ import ArticleHero from "@/components/ArticleHero";
 import ArticleNavigation, { type ArticleNavigationItem } from "@/components/ArticleNavigation";
 import ScrollToHash from "@/components/ScrollToHash";
 import ScrollProgressBar from "@/components/ScrollProgressBar";
+import WebflowRichText from "@/components/WebflowRichText";
 
 import MapPage from "@/app/[lang]/map/page";
 
@@ -156,10 +157,6 @@ export default async function Page({ params: paramsPromise }: PageProps) {
         const articleData = page.data as ArticlePostDocumentData;
         const backgroundColor = articleData.article_main_background_color || '#000000';
         const mainColor = articleData.article_main_font_color || '#ffffff';
-        const headerFontColor = articleData.article_header_font_color || mainColor;
-
-        // Fetch adjacent articles for navigation
-        const { previous, next } = await getAdjacentArticles(uid, fullLocale, lang as SimpleLocale);
 
         return (
             <main
@@ -173,21 +170,10 @@ export default async function Page({ params: paramsPromise }: PageProps) {
                 <ScrollToHash />
                 <ArticleHero data={articleData} locale={lang as SimpleLocale} />
                 <article className="relative">
-                    <SliceZone
-                        slices={articleData.slices}
-                        components={components}
-                        context={{
-                            backgroundColor,
-                            mainColor,
-                            enableLetterbox: true,
-                            articleUid: uid,
-                            lang: lang as SimpleLocale
-                        }}
-                    />
-                    <ArticleNavigation
-                        previous={previous}
-                        next={next}
-                        textColor={headerFontColor}
+                    <WebflowRichText
+                        slug={uid}
+                        locale={lang as SimpleLocale}
+                        textColor={mainColor}
                         backgroundColor={backgroundColor}
                     />
                 </article>

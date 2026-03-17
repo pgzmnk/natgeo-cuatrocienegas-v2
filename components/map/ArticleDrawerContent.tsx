@@ -1,9 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { SliceZone } from '@prismicio/react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createClient } from '@/prismicio';
-import { components } from '@/slices';
 import { getFullLocale, SimpleLocale } from '@/i18n';
 import type { ArticlePostDocument } from '@/prismicio-types';
 import ArticleHero from '@/components/ArticleHero';
@@ -71,27 +69,67 @@ const NotFoundState = () => (
     </div>
 );
 
+/**
+ * Execute inline <script> tags inside a container.
+ *
+ * `innerHTML` (set manually, not via dangerouslySetInnerHTML) inserts <script>
+ * elements as inert text — the browser never executes them. We re-create each
+ * script via createElement + appendChild to trigger browser execution.
+ */
+function activateEmbeddedScripts(container: HTMLElement) {
+    const scripts = container.querySelectorAll('script:not([data-activated])');
+    // #region agent log
+    const _dbg = (msg: string, data: Record<string, unknown>) => fetch('http://127.0.0.1:7884/ingest/67d49453-9811-4a70-aa72-598938cc931a',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'e85501'},body:JSON.stringify({sessionId:'e85501',location:'ArticleDrawerContent.tsx:activateEmbeddedScripts',message:msg,data,timestamp:Date.now()})}).catch(()=>{});
+    _dbg('activateEmbeddedScripts called', { scriptCount: scripts.length, containerVisible: container.offsetWidth > 0 });
+    // #endregion
+    if (!scripts.length) return;
+
+    scripts.forEach((script) => {
+        script.setAttribute('data-activated', 'true');
+        const code = script.textContent;
+        if (!code) return;
+
+        // #region agent log
+        _dbg('script-exec', { codeLength: code.length });
+        // #endregion
+
+        const el = document.createElement('script');
+        el.textContent = code;
+        container.appendChild(el);
+    });
+}
+
 export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
     slug,
     lang,
     scrollContainerRef,
 }) => {
-    // stale: last successfully loaded article (kept visible while loading a new one)
     const [staleArticle, setStaleArticle] = useState<ArticlePostDocument | null>(null);
+    const [webflowHtml, setWebflowHtml] = useState<string | null>(null);
     const [status, setStatus] = useState<'loading' | 'success' | 'notfound' | 'error'>('loading');
+    const richtextRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         let cancelled = false;
 
         setStatus('loading');
+        setWebflowHtml(null);
 
         (async () => {
             try {
                 const client = createClient();
                 const fullLocale = getFullLocale(lang);
-                const article = await client.getByUID('article_post', slug, { lang: fullLocale });
+
+                const [article, wfRes] = await Promise.all([
+                    client.getByUID('article_post', slug, { lang: fullLocale }),
+                    fetch(`/api/webflow/${encodeURIComponent(slug)}?locale=${lang}`)
+                        .then(r => r.ok ? r.json() : null)
+                        .catch(() => null),
+                ]);
+
                 if (cancelled) return;
                 setStaleArticle(article as ArticlePostDocument);
+                setWebflowHtml(wfRes?.html ?? null);
                 setStatus('success');
             } catch (e: unknown) {
                 if (cancelled) return;
@@ -106,7 +144,41 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
         return () => { cancelled = true; };
     }, [slug, lang]);
 
-    // First load — nothing to show yet, show glass skeleton
+    // Manage richtext DOM manually so React re-renders never replace it.
+    // dangerouslySetInnerHTML causes React to replace DOM nodes on any
+    // parent re-render, which destroys event listeners attached by embedded
+    // scripts (e.g. the before/after image comparison widget).
+    const prevHtmlRef = useRef<string | null>(null);
+    useEffect(() => {
+        const node = richtextRef.current;
+        if (!node) return;
+
+        if (!webflowHtml) {
+            if (prevHtmlRef.current) {
+                node.innerHTML = '';
+                prevHtmlRef.current = null;
+            }
+            return;
+        }
+
+        if (prevHtmlRef.current === webflowHtml) return;
+        prevHtmlRef.current = webflowHtml;
+
+        node.innerHTML = webflowHtml;
+
+        // #region agent log
+        fetch('http://127.0.0.1:7884/ingest/67d49453-9811-4a70-aa72-598938cc931a',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'e85501'},body:JSON.stringify({sessionId:'e85501',location:'ArticleDrawerContent.tsx:useEffect',message:'richtext-set-and-activate',data:{slug,htmlLength:webflowHtml.length},timestamp:Date.now()})}).catch(()=>{});
+        // #endregion
+
+        const timer = setTimeout(() => {
+            activateEmbeddedScripts(node);
+        }, 100);
+        return () => {
+            clearTimeout(timer);
+            prevHtmlRef.current = null;
+        };
+    }, [webflowHtml, slug]);
+
     if (status === 'loading' && !staleArticle) return <GlassSkeleton />;
     if (status === 'notfound') return <NotFoundState />;
     if (status === 'error' && !staleArticle) return <NotFoundState />;
@@ -124,9 +196,15 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                 locale={lang}
                 containerRef={scrollContainerRef}
             />
-            <SliceZone
-                slices={article.data.slices}
-                components={components}
+            {!webflowHtml && (
+                <div className="webflow-richtext webflow-richtext--empty">
+                    <p>Content coming soon.</p>
+                </div>
+            )}
+            <div
+                ref={richtextRef}
+                className="webflow-richtext"
+                style={webflowHtml ? undefined : { display: 'none' }}
             />
         </div>
     );
