@@ -311,8 +311,8 @@ export const Pegman = forwardRef<PegmanRef, PegmanProps>(({ map }, ref) => {
             onMouseLeave={pegmanOnMap ? undefined : handleMouseLeave}
             style={{
                 position: 'absolute',
-                bottom: 228, // Above reset button + nav controls with equal gap spacing
-                right: 10,
+                bottom: 235, // Above reset button + nav controls; matches the 10px gap between Mapbox ctrl groups
+                left: 10,
                 backgroundColor: '#fff',
                 width: 44,
                 height: 44,

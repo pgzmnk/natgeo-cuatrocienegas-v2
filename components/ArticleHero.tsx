@@ -16,6 +16,7 @@ const PARALLAX_MULTIPLIER = 1.1;
 interface ArticleHeroProps {
     data: ArticlePostDocumentData;
     locale: SimpleLocale;
+    containerRef?: React.RefObject<HTMLElement>;
 }
 
 interface ElementProps {
@@ -36,7 +37,7 @@ const extractTextFromChildren = (children: ReactNode): string => {
     return '';
 };
 
-const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale }) => {
+const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale, containerRef }) => {
     const strings = getArticleHeroStrings(locale);
     const backgroundImageSrc = isFilled.image(data.article_main_image)
         ? asImageSrc(data.article_main_image)
@@ -46,7 +47,8 @@ const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale }) => {
 
     const { scrollYProgress } = useScroll({
         target: sectionRef,
-        offset: ["start start", "end start"]
+        offset: ["start start", "end start"],
+        container: containerRef,
     });
 
     // Parallax transforms - coordinated depth gradient

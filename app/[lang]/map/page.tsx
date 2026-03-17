@@ -28,7 +28,9 @@ export default async function MapPage({ params: paramsPromise }: PageProps) {
             },
         });
 
-        return <Map3DClient articles={articles} lang={lang as SimpleLocale} />;
+        return (
+            <Map3DClient articles={articles} lang={lang as SimpleLocale} />
+        );
     } catch (error) {
         console.error("Failed to fetch articles:", error);
         return notFound();
