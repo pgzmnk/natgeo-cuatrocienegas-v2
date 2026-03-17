@@ -29,7 +29,7 @@ const MOBILE_INSET_H = '40vh';
 const MOBILE_FULL_H = '80vh';
 
 const SHADOW = '-16px 0 48px rgba(0,0,0,0.32), -4px 0 16px rgba(0,0,0,0.18), 0 12px 32px rgba(0,0,0,0.18)';
-const MOBILE_SHADOW = '0 -8px 48px rgba(0,0,0,0.28), 0 -2px 16px rgba(0,0,0,0.14), 0 16px 32px rgba(0,0,0,0.18)';
+const MOBILE_SHADOW = '0 -12px 40px rgba(0,0,0,0.35), 0 -4px 20px rgba(0,0,0,0.2), 0 16px 32px rgba(0,0,0,0.18)';
 
 // Shared glassmorphism panel style — used for both desktop and mobile content panels
 const GLASS_PANEL: React.CSSProperties = {
@@ -328,6 +328,7 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
             lang={lang}
             scrollContainerRef={mobileScrollRef as React.RefObject<HTMLElement>}
             onClose={onClose}
+            compact
         />
     ) : children;
 
@@ -421,7 +422,7 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
                             />
                         )}
 
-                        <div style={{ ...GLASS_PANEL, boxShadow: MOBILE_SHADOW }}>
+                        <div style={{ ...GLASS_PANEL, boxShadow: MOBILE_SHADOW, borderTop: '2px solid rgba(255,255,255,0.9)' }}>
                             <div
                                 ref={mobileScrollRef}
                                 className="article-drawer-scroll"

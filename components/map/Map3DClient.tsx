@@ -541,6 +541,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
     );
 
     const mapContainer = useRef<HTMLDivElement | null>(null);
+    const mapControlsWrapperRef = useRef<HTMLDivElement | null>(null);
     const map = useRef<mapboxgl.Map | null>(null);
     const pegmanRef = useRef<PegmanRef | null>(null);
     const removePegmanRef = useRef<(() => void) | null>(null);
@@ -1052,6 +1053,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
             maxZoom: 55,
             minZoom: 10,
             maxBounds: bounds,
+            attributionControl: false,
         });
 
         // Add navigation controls
@@ -1119,6 +1121,15 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    // Move map controls into our wrapper for unified layout (spacing, alignment)
+    useEffect(() => {
+        if (!mapReady || !mapContainer.current || !mapControlsWrapperRef.current) return;
+        const mapboxCtrls = mapContainer.current.querySelector('.mapboxgl-ctrl-bottom-left');
+        if (mapboxCtrls && !mapControlsWrapperRef.current.contains(mapboxCtrls)) {
+            mapControlsWrapperRef.current.appendChild(mapboxCtrls);
+        }
+    }, [mapReady]);
+
     return (
         <div
             className="w-full flex flex-col relative bg-black/90 overflow-hidden"
@@ -1133,8 +1144,32 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
                 paddingRight: "max(8px, env(safe-area-inset-right))",
             }}
         >
-            {/* Larger map controls + position controls top-left on mobile, hide attribution */}
+            {/* Map controls wrapper + larger buttons */}
             <style>{`
+                .map-controls-wrapper {
+                    position: absolute;
+                    bottom: 10px;
+                    left: 10px;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    gap: 10px;
+                    z-index: 10000;
+                }
+                .map-controls-wrapper .pegman-container {
+                    position: static !important;
+                }
+                .map-controls-wrapper .mapboxgl-ctrl-bottom-left {
+                    position: static !important;
+                    display: flex !important;
+                    flex-direction: column !important;
+                    align-items: center !important;
+                    gap: 10px !important;
+                    margin: 0 !important;
+                }
+                .map-controls-wrapper .mapboxgl-ctrl-group {
+                    margin: 0 !important;
+                }
                 .mapboxgl-ctrl-group button {
                     width: 44px !important;
                     height: 44px !important;
@@ -1149,16 +1184,10 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
                     height: 22px !important;
                 }
                 @media (max-width: 767px) {
-                    .mapboxgl-ctrl-bottom-left {
-                        display: block !important;
+                    .map-controls-wrapper {
                         bottom: auto !important;
-                        top: 8px !important;
+                        top: max(8px, env(safe-area-inset-top)) !important;
                         left: 8px !important;
-                        right: auto !important;
-                        z-index: 10000 !important;
-                    }
-                    .mapboxgl-ctrl-attrib {
-                        display: none !important;
                     }
                 }
             `}</style>
@@ -1187,15 +1216,17 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
                             onMarkerLeave={handleMarkerLeave}
                         />
                     )}
-                    {/* Pegman for street view style placement */}
+                    {/* Map controls: Pegman + nav + reset in unified container */}
                     {mapReady && (
-                        <Pegman
-                            ref={(r) => {
-                                pegmanRef.current = r;
-                                removePegmanRef.current = r?.removePegman || null;
-                            }}
-                            map={map.current}
-                        />
+                        <div ref={mapControlsWrapperRef} className="map-controls-wrapper">
+                            <Pegman
+                                ref={(r) => {
+                                    pegmanRef.current = r;
+                                    removePegmanRef.current = r?.removePegman || null;
+                                }}
+                                map={map.current}
+                            />
+                        </div>
                     )}
                 </div>
 
