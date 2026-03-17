@@ -6,7 +6,7 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { ThreejsSceneLayer, Tileset } from "mapbox-3d-tiles";
 import * as THREE from "three";
 import MapMarkers from "./MapMarkers";
-import ArticleSidebar from "./ArticleSidebar";
+import { LandingPanelContent } from "./LandingPanel";
 import ArticleDrawer from "./ArticleDrawer";
 import Pegman, { PegmanRef } from "./Pegman";
 import MarkerTooltip from "./MarkerTooltip";
@@ -531,6 +531,12 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
     // The initial ?article= URL param is read in a useEffect (after hydration).
     const [articleSlug, setArticleSlug] = useState<string | null>(null);
     const [drawerSize, setDrawerSize] = useState<'inset' | 'full'>('inset');
+    // Landing panel: open by default unless a deep-link article is present on mount
+    const [landingPanelOpen, setLandingPanelOpen] = useState(() =>
+        typeof window !== 'undefined'
+            ? !new URLSearchParams(window.location.search).get('article')
+            : true
+    );
 
     const mapContainer = useRef<HTMLDivElement | null>(null);
     const map = useRef<mapboxgl.Map | null>(null);
@@ -547,7 +553,6 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
     } | null>(null);
     const prevArticleSlugRef = useRef<string | null>(null);
     const [mapReady, setMapReady] = useState(false);
-    const [selectedArticle, setSelectedArticle] = useState<ArticlePostDocument | null>(null);
     const [selectedLocation, setSelectedLocation] = useState<LocationData | null>(null);
     const [hoveredLocation, setHoveredLocation] = useState<LocationData | null>(null);
 
@@ -673,6 +678,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
 
     // Open/close drawer via URL param (using pushState to avoid Next.js Suspense remounts)
     const openDrawer = useCallback((slug: string) => {
+        setLandingPanelOpen(false);
         window.history.pushState({}, '', `${window.location.pathname}?article=${slug}`);
         setArticleSlug(slug);
     }, []);
@@ -690,6 +696,11 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
         setArticleSlug(null);
     }, [stopOrbit]);
 
+    const backToLanding = useCallback(() => {
+        closeDrawer();
+        setLandingPanelOpen(true);
+    }, [closeDrawer]);
+
     // Sync article slug from browser back/forward navigation.
     // Also reads the initial ?article= param after hydration (deep-link support).
     useEffect(() => {
@@ -700,25 +711,18 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
         return () => window.removeEventListener('popstate', readSlug);
     }, []);
 
-    // Sync URL param → selectedArticle/selectedLocation state
+    // Sync URL param → selectedLocation state
     useEffect(() => {
         if (!articleSlug) {
-            setSelectedArticle(null);
             setSelectedLocation(null);
             return;
         }
         const article = articles.find(a => a.uid === articleSlug);
         if (article) {
-            setSelectedArticle(article);
             const location = locations.find(loc => loc.id === article.id);
             if (location) setSelectedLocation(location);
         }
     }, [articleSlug, articles, locations]);
-
-    // Handle article selection from sidebar
-    const handleSelectArticle = useCallback((article: ArticlePostDocument) => {
-        openDrawer(article.uid!);
-    }, [openDrawer]);
 
     // Handle location selection from map markers
     const handleLocationSelect = useCallback((location: LocationData) => {
@@ -731,17 +735,6 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
 
     const handleMarkerLeave = useCallback(() => {
         setHoveredLocation(null);
-    }, []);
-
-    const handleMapInteraction = useCallback((enabled: boolean) => {
-        if (!map.current) return;
-        if (enabled) {
-            map.current.scrollZoom.enable();
-            map.current.dragPan.enable();
-        } else {
-            map.current.scrollZoom.disable();
-            map.current.dragPan.disable();
-        }
     }, []);
 
     const handleClearSelection = useCallback(() => {
@@ -1212,17 +1205,57 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
                     />
                 )}
 
-                <ArticleSidebar
-                    articles={articles}
-                    selectedArticle={selectedArticle}
-                    onSelectArticle={handleSelectArticle}
-                    onOpenDrawer={openDrawer}
-                    onMapInteraction={handleMapInteraction}
-                    onClearSelection={handleClearSelection}
-                    lang={lang}
-                    drawerOpen={!!articleSlug}
-                    drawerSize={drawerSize}
-                />
+                {/* Expand tab — re-open landing panel when it's been dismissed */}
+                {!articleSlug && !landingPanelOpen && (
+                    <button
+                        onClick={() => setLandingPanelOpen(true)}
+                        aria-label="Open location panel"
+                        className="hidden md:flex fixed z-49 items-center justify-center"
+                        style={{
+                            right: 'max(8px, env(safe-area-inset-right))',
+                            top: '50%',
+                            transform: 'translateY(-50%)',
+                            width: '28px',
+                            height: '56px',
+                            borderRight: 'none',
+                            borderRadius: '8px 0 0 8px',
+                            background: '#f5f0e8',
+                            border: '1px solid rgba(0,0,0,0.2)',
+                            cursor: 'pointer',
+                            color: 'rgba(0,0,0,0.45)',
+                            boxShadow: '-4px 0 12px rgba(0,0,0,0.12)',
+                        }}
+                    >
+                        <svg width="10" height="18" viewBox="0 0 10 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="8,1 2,9 8,17" />
+                        </svg>
+                    </button>
+                )}
+                {!articleSlug && !landingPanelOpen && (
+                    <button
+                        onClick={() => setLandingPanelOpen(true)}
+                        aria-label="Open location panel"
+                        className="md:hidden fixed z-49 flex items-center justify-center"
+                        style={{
+                            bottom: 'max(8px, env(safe-area-inset-bottom))',
+                            left: '50%',
+                            transform: 'translateX(-50%)',
+                            width: '56px',
+                            height: '28px',
+                            borderBottom: 'none',
+                            borderRadius: '8px 8px 0 0',
+                            background: '#f5f0e8',
+                            border: '1px solid rgba(0,0,0,0.2)',
+                            cursor: 'pointer',
+                            color: 'rgba(0,0,0,0.45)',
+                            boxShadow: '0 -4px 12px rgba(0,0,0,0.12)',
+                        }}
+                    >
+                        <svg width="18" height="10" viewBox="0 0 18 10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="1,8 9,2 17,8" />
+                        </svg>
+                    </button>
+                )}
 
                 {/* Clipping Control Panel */}
                 {isDebugMode && (
@@ -1401,9 +1434,20 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
             <ArticleDrawer
                 slug={articleSlug}
                 lang={lang}
-                onClose={closeDrawer}
+                onClose={articleSlug ? closeDrawer : () => setLandingPanelOpen(false)}
+                onBack={backToLanding}
                 onSizeChange={setDrawerSize}
-            />
+                maxState={articleSlug ? undefined : 'inset'}
+            >
+                {!articleSlug && landingPanelOpen ? (
+                    <LandingPanelContent
+                        articles={articles}
+                        selectedArticleSlug={articleSlug}
+                        onOpenArticle={openDrawer}
+                        lang={lang}
+                    />
+                ) : null}
+            </ArticleDrawer>
         </div>
     );
 };

@@ -8,10 +8,13 @@ import ArticleDrawerContent from './ArticleDrawerContent';
 type DrawerSize = 'inset' | 'full';
 
 interface ArticleDrawerProps {
+    maxState?: DrawerSize;
     slug: string | null;
     lang: SimpleLocale;
     onClose: () => void;
+    onBack?: () => void;
     onSizeChange?: (size: DrawerSize) => void;
+    children?: React.ReactNode;
 }
 
 const SPRING = { type: "spring" as const, stiffness: 300, damping: 30 };
@@ -205,21 +208,75 @@ const CollapseButton: React.FC<CollapseButtonProps> = ({ orientation, onClick })
     );
 };
 
+// ─── Back-to-landing button ────────────────────────────────────────────────
+const BackToStoriesButton: React.FC<{ onClick: () => void }> = ({ onClick }) => {
+    // #region agent log
+    const btnRef = React.useRef<HTMLButtonElement>(null);
+    React.useEffect(() => {
+        const btn = btnRef.current;
+        if (!btn) return;
+        const rect = btn.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const topEl = document.elementFromPoint(cx, cy);
+        const computed = window.getComputedStyle(btn);
+        fetch('http://127.0.0.1:7884/ingest/67d49453-9811-4a70-aa72-598938cc931a',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'1c4546'},body:JSON.stringify({sessionId:'1c4546',location:'ArticleDrawer.tsx:BackToStoriesButton',message:'btn-mount-check',data:{btnRect:{top:rect.top,left:rect.left,w:rect.width,h:rect.height},topElementTag:topEl?.tagName,topElementClass:topEl?.className,topElementId:topEl?.id,isSelf:topEl===btn,pointerEvents:computed.pointerEvents,zIndex:computed.zIndex,parentPointerEvents:btn.parentElement?window.getComputedStyle(btn.parentElement).pointerEvents:'N/A',parentTag:btn.parentElement?.tagName,parentClass:btn.parentElement?.className},timestamp:Date.now(),hypothesisId:'H1-H4'})}).catch(()=>{});
+        const onPointerDown = () => fetch('http://127.0.0.1:7884/ingest/67d49453-9811-4a70-aa72-598938cc931a',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'1c4546'},body:JSON.stringify({sessionId:'1c4546',location:'ArticleDrawer.tsx:BackToStoriesButton',message:'pointerdown-fired',data:{},timestamp:Date.now(),hypothesisId:'H2'})}).catch(()=>{});
+        const onMouseEnter = () => fetch('http://127.0.0.1:7884/ingest/67d49453-9811-4a70-aa72-598938cc931a',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'1c4546'},body:JSON.stringify({sessionId:'1c4546',location:'ArticleDrawer.tsx:BackToStoriesButton',message:'mouseenter-fired',data:{},timestamp:Date.now(),hypothesisId:'H2'})}).catch(()=>{});
+        btn.addEventListener('pointerdown', onPointerDown);
+        btn.addEventListener('mouseenter', onMouseEnter);
+        return () => { btn.removeEventListener('pointerdown', onPointerDown); btn.removeEventListener('mouseenter', onMouseEnter); };
+    }, []);
+    // #endregion
+    return (
+        <button
+            ref={btnRef}
+            onClick={onClick}
+            aria-label="Back to stories"
+            style={{
+                position: 'absolute',
+                bottom: '20px',
+                left: '10px',
+                zIndex: 9999,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '36px',
+                height: '36px',
+                borderRadius: '8px',
+                background: 'rgba(255,255,255,0.85)',
+                backdropFilter: 'blur(8px)',
+                WebkitBackdropFilter: 'blur(8px)',
+                border: '1px solid rgba(0,0,0,0.12)',
+                boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+                cursor: 'pointer',
+                color: 'rgba(0,0,0,0.6)',
+                padding: 0,
+            }}
+        >
+            <svg width="11" height="18" viewBox="0 0 11 18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="9,2 3,9 9,16" />
+            </svg>
+        </button>
+    );
+};
+
 // ─── Main component ──────────────────────────────────────────────────────────
 
-export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ slug, lang, onClose, onSizeChange }) => {
+export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, lang, onClose, onBack, onSizeChange, children }) => {
+    const isVisible = !!slug || !!children;
     const desktopScrollRef = useRef<HTMLDivElement>(null);
     const mobileScrollRef = useRef<HTMLDivElement>(null);
     const [size, setSize] = useState<DrawerSize>('inset');
     const [tabHovered, setTabHovered] = useState(false);
     const [hasEntered, setHasEntered] = useState(false);
 
-    // Reset to inset and re-arm slow open animation whenever a new article opens
+    // Reset to inset whenever slug changes; re-arm slow open animation only for new articles
     useEffect(() => {
+        setSize('inset');
+        onSizeChange?.('inset');
         if (slug) {
-            setSize('inset');
             setHasEntered(false);
-            onSizeChange?.('inset');
         }
     }, [slug]); // onSizeChange intentionally omitted — stable ref
 
@@ -236,7 +293,10 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ slug, lang, onClos
     }, [onClose, size]);
 
     const toggleSize = () => {
-        const next: DrawerSize = size === 'inset' ? 'full' : 'inset';
+        const wantFull = size === 'inset';
+        const next: DrawerSize = wantFull
+            ? (maxState === 'inset' ? 'inset' : 'full')
+            : 'inset';
         setSize(next);
         onSizeChange?.(next);
     };
@@ -251,9 +311,29 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ slug, lang, onClos
         }
     };
 
+    const canExpand = maxState !== 'inset';
+
+    const desktopContent = slug ? (
+        <ArticleDrawerContent
+            slug={slug}
+            lang={lang}
+            scrollContainerRef={desktopScrollRef as React.RefObject<HTMLElement>}
+            onClose={onClose}
+        />
+    ) : children;
+
+    const mobileContent = slug ? (
+        <ArticleDrawerContent
+            slug={slug}
+            lang={lang}
+            scrollContainerRef={mobileScrollRef as React.RefObject<HTMLElement>}
+            onClose={onClose}
+        />
+    ) : children;
+
     return (
         <AnimatePresence>
-            {slug && (
+            {isVisible && (
                 <>
                     {/*
                      * DESKTOP — floating panel on the right side of the map.
@@ -276,13 +356,15 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ slug, lang, onClos
                         transition={hasEntered ? SPRING : { x: OPEN_TWEEN, default: SPRING }}
                         onAnimationComplete={() => setHasEntered(true)}
                     >
-                        <DrawerTabButton
-                            orientation="vertical"
-                            size={size}
-                            hovered={tabHovered}
-                            onClick={toggleSize}
-                            onHoverChange={setTabHovered}
-                        />
+                        {canExpand && (
+                            <DrawerTabButton
+                                orientation="vertical"
+                                size={size}
+                                hovered={tabHovered}
+                                onClick={toggleSize}
+                                onHoverChange={setTabHovered}
+                            />
+                        )}
 
                         <div style={{ ...GLASS_PANEL, boxShadow: SHADOW }}>
                             <div
@@ -296,13 +378,10 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ slug, lang, onClos
                                     touchAction: 'pan-y',
                                 }}
                             >
-                                <ArticleDrawerContent
-                                    slug={slug}
-                                    lang={lang}
-                                    scrollContainerRef={desktopScrollRef as React.RefObject<HTMLElement>}
-                                />
+                                {desktopContent}
                             </div>
                         </div>
+                        {slug && onBack && <BackToStoriesButton onClick={onBack} />}
                         <CollapseButton orientation="vertical" onClick={onClose} />
                     </motion.div>
 
@@ -332,16 +411,16 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ slug, lang, onClos
                         exit={{ y: '100vh' }}
                         transition={hasEntered ? SPRING : { y: OPEN_TWEEN, default: SPRING }}
                     >
-                        {/* Tab — sticks up from the top center of the panel */}
-                        <DrawerTabButton
-                            orientation="horizontal"
-                            size={size}
-                            hovered={tabHovered}
-                            onClick={toggleSize}
-                            onHoverChange={setTabHovered}
-                        />
+                        {canExpand && (
+                            <DrawerTabButton
+                                orientation="horizontal"
+                                size={size}
+                                hovered={tabHovered}
+                                onClick={toggleSize}
+                                onHoverChange={setTabHovered}
+                            />
+                        )}
 
-                        {/* Content panel — same glass style as desktop, rounded all sides */}
                         <div style={{ ...GLASS_PANEL, boxShadow: MOBILE_SHADOW }}>
                             <div
                                 ref={mobileScrollRef}
@@ -355,13 +434,10 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ slug, lang, onClos
                                 }}
                                 onPointerDown={(e) => e.stopPropagation()}
                             >
-                                <ArticleDrawerContent
-                                    slug={slug}
-                                    lang={lang}
-                                    scrollContainerRef={mobileScrollRef as React.RefObject<HTMLElement>}
-                                />
+                                {mobileContent}
                             </div>
                         </div>
+                        {slug && onBack && <BackToStoriesButton onClick={onBack} />}
                         <CollapseButton orientation="horizontal" onClick={onClose} />
                     </motion.div>
                 </>
