@@ -11,6 +11,7 @@ import ArticleHero from "@/components/ArticleHero";
 import ArticleNavigation, { type ArticleNavigationItem } from "@/components/ArticleNavigation";
 import ScrollToHash from "@/components/ScrollToHash";
 import ScrollProgressBar from "@/components/ScrollProgressBar";
+import SectionNav from "@/components/layout/SectionNav";
 import WebflowRichText from "@/components/WebflowRichText";
 
 import MapPage from "@/app/[lang]/map/page";
@@ -146,6 +147,7 @@ export default async function Page({ params: paramsPromise }: PageProps) {
                     height={150}
                     width={2}
                 />
+                <SectionNav />
                 <SliceZone slices={page.data.slices} components={components} />
             </main>
         );
