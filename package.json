@@ -32,6 +32,7 @@
     "three": "^0.181.2"
   },
   "devDependencies": {
+    "@playwright/test": "^1.49.0",
     "@slicemachine/adapter-next": "^0.3.86",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
@@ -43,7 +44,6 @@
     "eslint-config-next": "16.0.3",
     "slice-machine-ui": "^2.19.1",
     "tailwindcss": "^4",
-    "typescript": "^5",
-    "@playwright/test": "^1.49.0"
+    "typescript": "^5"
   }
 }
