@@ -12,6 +12,7 @@ import Pegman, { PegmanRef } from "./Pegman";
 import MarkerTooltip from "./MarkerTooltip";
 import type { LocationData } from "./types";
 import type { ArticlePostDocument } from "@/prismicio-types";
+import type { ImageField } from "@prismicio/client";
 import { SimpleLocale } from "@/i18n";
 import { articlesToLocations } from "@/utils/articleToLocation";
 
@@ -519,9 +520,10 @@ const DualRangeSlider: React.FC<DualRangeSliderProps> = ({
 interface Map3DClientProps {
     articles: ArticlePostDocument[];
     lang: SimpleLocale;
+    landingDrawerImage?: ImageField | null;
 }
 
-export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
+export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landingDrawerImage }) => {
     const [isDebugMode] = useState(() =>
         typeof window !== 'undefined'
             ? new URLSearchParams(window.location.search).get('debug') === 'true'
@@ -1445,6 +1447,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
                         selectedArticleSlug={articleSlug}
                         onOpenArticle={openDrawer}
                         lang={lang}
+                        landingDrawerImage={landingDrawerImage}
                     />
                 ) : null}
             </ArticleDrawer>

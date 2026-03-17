@@ -20,16 +20,23 @@ export default async function MapPage({ params: paramsPromise }: PageProps) {
     const client = createClient();
 
     try {
-        const articles = await client.getAllByType("article_post", {
-            lang: fullLocale,
-            orderings: {
-                field: "my.article_post.idx",
-                direction: "desc",
-            },
-        });
+        const [articles, mapPage] = await Promise.all([
+            client.getAllByType("article_post", {
+                lang: fullLocale,
+                orderings: {
+                    field: "my.article_post.idx",
+                    direction: "desc",
+                },
+            }),
+            client.getSingle("map2", { lang: fullLocale }),
+        ]);
 
         return (
-            <Map3DClient articles={articles} lang={lang as SimpleLocale} />
+            <Map3DClient
+                articles={articles}
+                lang={lang as SimpleLocale}
+                landingDrawerImage={mapPage.data.landing_drawer_image}
+            />
         );
     } catch (error) {
         console.error("Failed to fetch articles:", error);
