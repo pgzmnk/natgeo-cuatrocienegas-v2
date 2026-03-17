@@ -696,6 +696,11 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
         setArticleSlug(null);
     }, [stopOrbit]);
 
+    const backToLanding = useCallback(() => {
+        closeDrawer();
+        setLandingPanelOpen(true);
+    }, [closeDrawer]);
+
     // Sync article slug from browser back/forward navigation.
     // Also reads the initial ?article= param after hydration (deep-link support).
     useEffect(() => {
@@ -1430,6 +1435,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
                 slug={articleSlug}
                 lang={lang}
                 onClose={articleSlug ? closeDrawer : () => setLandingPanelOpen(false)}
+                onBack={backToLanding}
                 onSizeChange={setDrawerSize}
                 maxState={articleSlug ? undefined : 'inset'}
             >

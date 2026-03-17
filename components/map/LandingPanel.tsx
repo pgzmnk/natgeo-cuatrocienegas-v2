@@ -67,6 +67,12 @@ export interface LandingPanelContentProps {
     lang: SimpleLocale;
 }
 
+const SECTION_STYLE: React.CSSProperties = {
+    paddingBottom: '16px',
+    marginBottom: '16px',
+    borderBottom: '1px solid rgba(0,0,0,0.12)',
+};
+
 export const LandingPanelContent: React.FC<LandingPanelContentProps> = ({
     articles,
     selectedArticleSlug,
@@ -77,48 +83,67 @@ export const LandingPanelContent: React.FC<LandingPanelContentProps> = ({
         <div style={{
             display: 'flex',
             flexDirection: 'column',
-            gap: '16px',
-            padding: '24px 20px 28px',
+            gap: 0,
+            padding: 0,
             overflowY: 'auto',
             height: '100%',
             boxSizing: 'border-box',
             overscrollBehavior: 'contain',
         }}>
-            <div>
+            {/* Hero section with background image — ~25% of drawer height */}
+            <div
+                style={{
+                    minHeight: '25vh',
+                    background: '#d2c8b9',
+                    backgroundImage: 'url(/landing-cover.jpg)',
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                    backgroundRepeat: 'no-repeat',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'flex-end',
+                    padding: '20px 20px 16px',
+                }}
+            >
                 <h1 style={{
                     fontFamily: 'var(--font-bamba-bold, sans-serif)',
                     fontSize: '26px',
                     fontWeight: 700,
-                    color: 'rgba(0,0,0,0.82)',
+                    color: 'rgba(0,0,0,0.9)',
                     margin: 0,
                     lineHeight: 1.1,
                     letterSpacing: '-0.01em',
+                    textShadow: '0 1px 2px rgba(255,255,255,0.8)',
                 }}>
                     Cuatro Ciénegas
                 </h1>
                 <p style={{
                     fontFamily: 'var(--font-switzer, sans-serif)',
                     fontSize: '13px',
-                    color: 'rgba(0,0,0,0.48)',
+                    color: 'rgba(0,0,0,0.7)',
                     margin: '6px 0 0',
                     lineHeight: 1.4,
+                    textShadow: '0 1px 2px rgba(255,255,255,0.6)',
                 }}>
                     An ancient desert oasis in Coahuila, Mexico
                 </p>
             </div>
 
-            <LandingPanelWeather />
-            <LandingPanelFacts />
-
-            <LandingPanelArticles
-                articles={articles}
-                selectedArticleId={selectedArticleSlug}
-                onOpenArticle={onOpenArticle}
-                lang={lang}
-            />
-
-            <div>
-                <ShareButton />
+            <div style={{ padding: '16px 20px 20px', display: 'flex', flexDirection: 'column' }}>
+                <div style={SECTION_STYLE}>
+                    <LandingPanelWeather />
+                </div>
+                <div style={SECTION_STYLE}>
+                    <LandingPanelFacts shareButton={<ShareButton />} />
+                </div>
+                <div>
+                    <LandingPanelArticles
+                        articles={articles}
+                        selectedArticleId={selectedArticleSlug}
+                        onOpenArticle={onOpenArticle}
+                        lang={lang}
+                    />
+                </div>
             </div>
         </div>
     );

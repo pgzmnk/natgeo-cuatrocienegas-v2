@@ -2,6 +2,25 @@
 
 import React, { useEffect, useState } from 'react';
 
+function useLocalTime() {
+    const [time, setTime] = useState('');
+
+    useEffect(() => {
+        const fmt = () =>
+            new Date().toLocaleTimeString('en-US', {
+                timeZone: 'America/Chihuahua',
+                hour: 'numeric',
+                minute: '2-digit',
+                hour12: true,
+            }) + ' MST';
+        setTime(fmt());
+        const timer = setInterval(() => setTime(fmt()), 30_000);
+        return () => clearInterval(timer);
+    }, []);
+
+    return time;
+}
+
 interface WeatherData {
     temperature: number;
     weatherCode: number;
@@ -22,6 +41,7 @@ function weatherDescription(code: number): { label: string; emoji: string } {
 const LandingPanelWeather: React.FC = () => {
     const [weather, setWeather] = useState<WeatherData | null>(null);
     const [error, setError] = useState(false);
+    const localTime = useLocalTime();
 
     useEffect(() => {
         let cancelled = false;
@@ -90,6 +110,18 @@ const LandingPanelWeather: React.FC = () => {
                 }}>
                     {label} · Cuatro Ciénegas
                 </div>
+                {localTime && (
+                    <div style={{
+                        fontFamily: 'var(--font-switzer, sans-serif)',
+                        fontSize: '10px',
+                        color: 'rgba(0,0,0,0.4)',
+                        marginTop: '2px',
+                        fontWeight: 400,
+                        letterSpacing: '0.04em',
+                    }}>
+                        {localTime}
+                    </div>
+                )}
             </div>
         </div>
     );

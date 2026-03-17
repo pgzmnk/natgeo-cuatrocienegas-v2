@@ -212,6 +212,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
             background: '#f5f0e8',
             opacity: status === 'loading' ? 0.55 : 1,
             transition: 'opacity 0.15s',
+            position: 'relative',
         }}>
             <ArticleHero
                 data={article.data}

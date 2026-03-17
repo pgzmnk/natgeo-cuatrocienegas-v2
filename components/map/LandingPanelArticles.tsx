@@ -2,6 +2,7 @@
 
 import React, { useRef } from 'react';
 import { asText } from '@prismicio/client';
+import { isFilled, asImageSrc } from '@prismicio/client';
 import type { ArticlePostDocument } from '@/prismicio-types';
 import type { SimpleLocale } from '@/i18n';
 import { getLocalizedSection } from '@/utils/documentType';
@@ -13,6 +14,9 @@ interface LandingPanelArticlesProps {
     lang: SimpleLocale;
 }
 
+const CARD_W = 180;
+const CARD_GAP = 10;
+
 const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
     articles,
     selectedArticleId,
@@ -22,10 +26,9 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
     const scrollRef = useRef<HTMLDivElement>(null);
     const section = getLocalizedSection('articles', lang);
 
-    const enabled = articles.filter(a => a.data.enabled);
-    if (!enabled.length) return null;
+    if (!articles.length) return null;
 
-    void section; // used for article URLs if needed in future
+    void section;
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -45,61 +48,137 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
                 ref={scrollRef}
                 style={{
                     display: 'flex',
-                    flexDirection: 'column',
-                    gap: '6px',
-                    maxHeight: '260px',
-                    overflowY: 'auto',
+                    gap: `${CARD_GAP}px`,
+                    overflowX: 'auto',
+                    overflowY: 'hidden',
                     overscrollBehavior: 'contain',
-                    WebkitOverflowScrolling: 'touch' as React.CSSProperties['WebkitOverflowScrolling'],
+                    paddingBottom: '4px',
+                    scrollbarWidth: 'none',
                 }}
                 onWheel={e => {
                     e.stopPropagation();
-                    if (scrollRef.current) scrollRef.current.scrollTop += e.deltaY;
+                    if (scrollRef.current) {
+                        e.preventDefault();
+                        scrollRef.current.scrollLeft += e.deltaY || e.deltaX;
+                    }
                 }}
             >
-                {[...enabled].reverse().map(article => {
+                {[...articles].reverse().map(article => {
                     const title = asText(article.data.article_title) || article.data.name || article.uid || '';
+                    const description = article.data.description || '';
+                    const category = article.data.content_category || null;
+                    const enabled = article.data.enabled ?? false;
                     const isSelected = selectedArticleId === article.uid;
+
+                    const imgSrc = isFilled.image(article.data.article_main_image)
+                        ? asImageSrc(article.data.article_main_image, { w: 360 })
+                        : null;
 
                     return (
                         <button
                             key={article.id}
-                            onClick={() => onOpenArticle(article.uid!)}
+                            onClick={() => enabled && onOpenArticle(article.uid!)}
                             style={{
+                                flex: `0 0 ${CARD_W}px`,
+                                width: CARD_W,
                                 textAlign: 'left',
-                                padding: '9px 12px',
-                                borderRadius: '8px',
+                                borderRadius: '10px',
                                 border: isSelected
-                                    ? '1px solid rgba(180,120,60,0.5)'
-                                    : '1px solid rgba(0,0,0,0.08)',
-                                background: isSelected
-                                    ? 'rgba(200,160,80,0.18)'
-                                    : 'rgba(180,168,152,0.18)',
-                                cursor: 'pointer',
-                                transition: 'background 0.15s, border-color 0.15s',
+                                    ? '2px solid rgba(180,120,60,0.6)'
+                                    : '1px solid rgba(0,0,0,0.1)',
+                                background: '#fff',
+                                cursor: enabled ? 'pointer' : 'default',
+                                overflow: 'hidden',
+                                transition: 'border-color 0.15s, box-shadow 0.15s',
+                                boxShadow: isSelected
+                                    ? '0 2px 12px rgba(180,120,60,0.18)'
+                                    : '0 1px 4px rgba(0,0,0,0.06)',
+                                opacity: enabled ? 1 : 0.4,
                                 display: 'flex',
-                                alignItems: 'flex-start',
-                                gap: '8px',
+                                flexDirection: 'column',
+                                padding: 0,
                             }}
                         >
-                            <span style={{
-                                marginTop: '3px',
-                                width: '7px',
-                                height: '7px',
-                                borderRadius: '50%',
-                                background: '#f5a623',
-                                flexShrink: 0,
-                                boxShadow: '0 0 4px rgba(245,166,35,0.6)',
-                            }} />
-                            <span style={{
-                                fontFamily: 'var(--font-switzer, sans-serif)',
-                                fontSize: '13px',
-                                fontWeight: 500,
-                                color: 'rgba(0,0,0,0.72)',
-                                lineHeight: 1.35,
+                            {/* Image area — top 3/5 */}
+                            <div style={{
+                                position: 'relative',
+                                width: '100%',
+                                height: 0,
+                                paddingBottom: '60%',
+                                background: '#e0d8cc',
+                                overflow: 'hidden',
                             }}>
-                                {title}
-                            </span>
+                                {imgSrc && (
+                                    <img
+                                        src={imgSrc}
+                                        alt={article.data.article_main_image?.alt || ''}
+                                        style={{
+                                            position: 'absolute',
+                                            inset: 0,
+                                            width: '100%',
+                                            height: '100%',
+                                            objectFit: 'cover',
+                                        }}
+                                    />
+                                )}
+                                {category && (
+                                    <span style={{
+                                        position: 'absolute',
+                                        top: '7px',
+                                        left: '7px',
+                                        padding: '2px 7px',
+                                        borderRadius: '4px',
+                                        background: 'rgba(255,255,255,0.92)',
+                                        fontFamily: 'var(--font-switzer, sans-serif)',
+                                        fontSize: '9px',
+                                        fontWeight: 600,
+                                        letterSpacing: '0.05em',
+                                        textTransform: 'uppercase',
+                                        color: 'rgba(0,0,0,0.55)',
+                                        lineHeight: '16px',
+                                        backdropFilter: 'blur(4px)',
+                                        WebkitBackdropFilter: 'blur(4px)',
+                                    }}>
+                                        {category}
+                                    </span>
+                                )}
+                            </div>
+
+                            {/* Text area — bottom 2/5 */}
+                            <div style={{
+                                padding: '8px 10px 10px',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '3px',
+                            }}>
+                                <span style={{
+                                    fontFamily: 'var(--font-switzer, sans-serif)',
+                                    fontSize: '12px',
+                                    fontWeight: 600,
+                                    color: 'rgba(0,0,0,0.78)',
+                                    lineHeight: 1.3,
+                                    display: '-webkit-box',
+                                    WebkitLineClamp: 2,
+                                    WebkitBoxOrient: 'vertical' as React.CSSProperties['WebkitBoxOrient'],
+                                    overflow: 'hidden',
+                                }}>
+                                    {title}
+                                </span>
+                                {description && (
+                                    <span style={{
+                                        fontFamily: 'var(--font-averia-serif-libre, serif)',
+                                        fontSize: '10px',
+                                        lineHeight: 1.35,
+                                        color: 'rgba(0,0,0,0.42)',
+                                        display: '-webkit-box',
+                                        WebkitLineClamp: 2,
+                                        WebkitBoxOrient: 'vertical' as React.CSSProperties['WebkitBoxOrient'],
+                                        overflow: 'hidden',
+                                    }}>
+                                        {description}
+                                    </span>
+                                )}
+                            </div>
                         </button>
                     );
                 })}

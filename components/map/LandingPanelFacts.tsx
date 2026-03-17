@@ -2,25 +2,6 @@
 
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 
-function useLocalTime() {
-    const [time, setTime] = useState('');
-
-    useEffect(() => {
-        const fmt = () =>
-            new Date().toLocaleTimeString('en-US', {
-                timeZone: 'America/Chihuahua',
-                hour: 'numeric',
-                minute: '2-digit',
-                hour12: true,
-            }) + ' MST';
-        setTime(fmt());
-        const timer = setInterval(() => setTime(fmt()), 30_000);
-        return () => clearInterval(timer);
-    }, []);
-
-    return time;
-}
-
 const SUMMARY =
     'Cuatro Ciénegas is a desert valley in northern Mexico home to one of Earth\'s most extraordinary ecosystems. ' +
     'Its spring-fed pools harbor over 70 endemic species and living stromatolites — microbial mats nearly identical ' +
@@ -28,23 +9,51 @@ const SUMMARY =
     'phosphorus and high sulfur, producing a unique food web that scientists study as a model for early Earth ' +
     'and even potential life on other planets.';
 
-function SummaryContent() {
+const TRUNCATE_LEN = 120;
+type SummaryProps = { expanded: boolean; onExpand: () => void };
+
+function SummaryContent({ expanded, onExpand }: SummaryProps) {
+    const truncated = !expanded && SUMMARY.length > TRUNCATE_LEN;
+    const text = truncated ? SUMMARY.slice(0, TRUNCATE_LEN).trim() + '...' : SUMMARY;
+
     return (
-        <p style={{
-            fontFamily: 'var(--font-averia-serif-libre, serif)',
-            fontSize: '13px',
-            lineHeight: 1.55,
-            color: 'rgba(0,0,0,0.68)',
-            margin: 0,
-        }}>
-            {SUMMARY}
-        </p>
+        <div>
+            <p style={{
+                fontFamily: 'var(--font-averia-serif-libre, serif)',
+                fontSize: '13px',
+                lineHeight: 1.55,
+                color: 'rgba(0,0,0,0.68)',
+                margin: 0,
+            }}>
+                {text}
+            </p>
+            {truncated && (
+                <button
+                    type="button"
+                    onClick={onExpand}
+                    style={{
+                        marginTop: '6px',
+                        padding: 0,
+                        border: 'none',
+                        background: 'none',
+                        fontFamily: 'var(--font-switzer, sans-serif)',
+                        fontSize: '12px',
+                        fontWeight: 500,
+                        color: 'rgba(0,0,0,0.55)',
+                        cursor: 'pointer',
+                        textDecoration: 'underline',
+                    }}
+                >
+                    more
+                </button>
+            )}
+        </div>
     );
 }
 
 const DelayedSummary = lazy(
-    () => new Promise<{ default: React.ComponentType }>(resolve => {
-        setTimeout(() => resolve({ default: SummaryContent }), 10_000);
+    () => new Promise<{ default: React.ComponentType<SummaryProps> }>(resolve => {
+        setTimeout(() => resolve({ default: SummaryContent }), 5_000);
     })
 );
 
@@ -72,8 +81,12 @@ function GeneratingPlaceholder() {
     );
 }
 
-const LandingPanelFacts: React.FC = () => {
-    const localTime = useLocalTime();
+interface LandingPanelFactsProps {
+    shareButton?: React.ReactNode;
+}
+
+const LandingPanelFacts: React.FC<LandingPanelFactsProps> = ({ shareButton }) => {
+    const [expanded, setExpanded] = useState(false);
 
     return (
         <div style={{
@@ -98,10 +111,10 @@ const LandingPanelFacts: React.FC = () => {
                 alignItems: 'center',
             }}>
                 <span>AI summary ✨</span>
-                {localTime && <span style={{ fontWeight: 400, letterSpacing: '0.04em' }}>{localTime}</span>}
+                {shareButton}
             </div>
             <Suspense fallback={<GeneratingPlaceholder />}>
-                <DelayedSummary />
+                <DelayedSummary expanded={expanded} onExpand={() => setExpanded(true)} />
             </Suspense>
         </div>
     );
