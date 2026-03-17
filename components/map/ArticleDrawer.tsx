@@ -13,6 +13,7 @@ interface ArticleDrawerProps {
     lang: SimpleLocale;
     onClose: () => void;
     onSizeChange?: (size: DrawerSize) => void;
+    children?: React.ReactNode;
 }
 
 const SPRING = { type: "spring" as const, stiffness: 300, damping: 30 };
@@ -208,19 +209,20 @@ const CollapseButton: React.FC<CollapseButtonProps> = ({ orientation, onClick })
 
 // ─── Main component ──────────────────────────────────────────────────────────
 
-export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, lang, onClose, onSizeChange }) => {
+export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, lang, onClose, onSizeChange, children }) => {
+    const isVisible = !!slug || !!children;
     const desktopScrollRef = useRef<HTMLDivElement>(null);
     const mobileScrollRef = useRef<HTMLDivElement>(null);
     const [size, setSize] = useState<DrawerSize>('inset');
     const [tabHovered, setTabHovered] = useState(false);
     const [hasEntered, setHasEntered] = useState(false);
 
-    // Reset to inset and re-arm slow open animation whenever a new article opens
+    // Reset to inset whenever slug changes; re-arm slow open animation only for new articles
     useEffect(() => {
+        setSize('inset');
+        onSizeChange?.('inset');
         if (slug) {
-            setSize('inset');
             setHasEntered(false);
-            onSizeChange?.('inset');
         }
     }, [slug]); // onSizeChange intentionally omitted — stable ref
 
@@ -255,9 +257,29 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
         }
     };
 
+    const canExpand = maxState !== 'inset';
+
+    const desktopContent = slug ? (
+        <ArticleDrawerContent
+            slug={slug}
+            lang={lang}
+            scrollContainerRef={desktopScrollRef as React.RefObject<HTMLElement>}
+            onClose={onClose}
+        />
+    ) : children;
+
+    const mobileContent = slug ? (
+        <ArticleDrawerContent
+            slug={slug}
+            lang={lang}
+            scrollContainerRef={mobileScrollRef as React.RefObject<HTMLElement>}
+            onClose={onClose}
+        />
+    ) : children;
+
     return (
         <AnimatePresence>
-            {slug && (
+            {isVisible && (
                 <>
                     {/*
                      * DESKTOP — floating panel on the right side of the map.
@@ -280,13 +302,15 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
                         transition={hasEntered ? SPRING : { x: OPEN_TWEEN, default: SPRING }}
                         onAnimationComplete={() => setHasEntered(true)}
                     >
-                        <DrawerTabButton
-                            orientation="vertical"
-                            size={size}
-                            hovered={tabHovered}
-                            onClick={toggleSize}
-                            onHoverChange={setTabHovered}
-                        />
+                        {canExpand && (
+                            <DrawerTabButton
+                                orientation="vertical"
+                                size={size}
+                                hovered={tabHovered}
+                                onClick={toggleSize}
+                                onHoverChange={setTabHovered}
+                            />
+                        )}
 
                         <div style={{ ...GLASS_PANEL, boxShadow: SHADOW }}>
                             <div
@@ -300,12 +324,7 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
                                     touchAction: 'pan-y',
                                 }}
                             >
-                                <ArticleDrawerContent
-                                    slug={slug}
-                                    lang={lang}
-                                    scrollContainerRef={desktopScrollRef as React.RefObject<HTMLElement>}
-                                    onClose={onClose}
-                                />
+                                {desktopContent}
                             </div>
                         </div>
                         <CollapseButton orientation="vertical" onClick={onClose} />
@@ -337,16 +356,16 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
                         exit={{ y: '100vh' }}
                         transition={hasEntered ? SPRING : { y: OPEN_TWEEN, default: SPRING }}
                     >
-                        {/* Tab — sticks up from the top center of the panel */}
-                        <DrawerTabButton
-                            orientation="horizontal"
-                            size={size}
-                            hovered={tabHovered}
-                            onClick={toggleSize}
-                            onHoverChange={setTabHovered}
-                        />
+                        {canExpand && (
+                            <DrawerTabButton
+                                orientation="horizontal"
+                                size={size}
+                                hovered={tabHovered}
+                                onClick={toggleSize}
+                                onHoverChange={setTabHovered}
+                            />
+                        )}
 
-                        {/* Content panel — same glass style as desktop, rounded all sides */}
                         <div style={{ ...GLASS_PANEL, boxShadow: MOBILE_SHADOW }}>
                             <div
                                 ref={mobileScrollRef}
@@ -360,12 +379,7 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
                                 }}
                                 onPointerDown={(e) => e.stopPropagation()}
                             >
-                                <ArticleDrawerContent
-                                    slug={slug}
-                                    lang={lang}
-                                    scrollContainerRef={mobileScrollRef as React.RefObject<HTMLElement>}
-                                    onClose={onClose}
-                                />
+                                {mobileContent}
                             </div>
                         </div>
                         <CollapseButton orientation="horizontal" onClick={onClose} />

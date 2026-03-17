@@ -1,34 +1,79 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 
-const FACTS = [
-    'Cuatro Ciénegas has one of the highest levels of endemism of any freshwater ecosystem on Earth.',
-    'The stromatolites here are living fossils — microbial mats nearly identical to those from 3.5 billion years ago.',
-    'The desert pools contain bacteria with some of the lowest phosphorus levels ever recorded in aquatic life.',
-    'Over 70 species are endemic to Cuatro Ciénegas and found nowhere else on the planet.',
-    'The valley is home to 14 distinct species of turtles, lizards, and snakes found only here.',
-    'Cuatro Ciénegas springs feed a network of rare desert wetlands in the Chihuahuan Desert.',
-    'Scientists study this ecosystem as a model for life on early Earth — or potentially other planets.',
-    'The pools' unusual chemistry — low phosphorus, high sulfur — shapes a completely unique food web.',
-];
+function useLocalTime() {
+    const [time, setTime] = useState('');
 
-const INTERVAL_MS = 6000;
+    useEffect(() => {
+        const fmt = () =>
+            new Date().toLocaleTimeString('en-US', {
+                timeZone: 'America/Chihuahua',
+                hour: 'numeric',
+                minute: '2-digit',
+                hour12: true,
+            }) + ' MST';
+        setTime(fmt());
+        const timer = setInterval(() => setTime(fmt()), 30_000);
+        return () => clearInterval(timer);
+    }, []);
 
-const LandingPanelFacts: React.FC = () => {
-    const [index, setIndex] = useState(0);
-    const [visible, setVisible] = useState(true);
+    return time;
+}
+
+const SUMMARY =
+    'Cuatro Ciénegas is a desert valley in northern Mexico home to one of Earth\'s most extraordinary ecosystems. ' +
+    'Its spring-fed pools harbor over 70 endemic species and living stromatolites — microbial mats nearly identical ' +
+    'to life forms from 3.5 billion years ago. The water chemistry here is unlike anywhere else: extremely low ' +
+    'phosphorus and high sulfur, producing a unique food web that scientists study as a model for early Earth ' +
+    'and even potential life on other planets.';
+
+function SummaryContent() {
+    return (
+        <p style={{
+            fontFamily: 'var(--font-averia-serif-libre, serif)',
+            fontSize: '13px',
+            lineHeight: 1.55,
+            color: 'rgba(0,0,0,0.68)',
+            margin: 0,
+        }}>
+            {SUMMARY}
+        </p>
+    );
+}
+
+const DelayedSummary = lazy(
+    () => new Promise<{ default: React.ComponentType }>(resolve => {
+        setTimeout(() => resolve({ default: SummaryContent }), 10_000);
+    })
+);
+
+function GeneratingPlaceholder() {
+    const [dots, setDots] = useState('');
 
     useEffect(() => {
         const timer = setInterval(() => {
-            setVisible(false);
-            setTimeout(() => {
-                setIndex(i => (i + 1) % FACTS.length);
-                setVisible(true);
-            }, 350);
-        }, INTERVAL_MS);
+            setDots(d => d.length >= 3 ? '' : d + '.');
+        }, 400);
         return () => clearInterval(timer);
     }, []);
+
+    return (
+        <p style={{
+            fontFamily: 'var(--font-averia-serif-libre, serif)',
+            fontSize: '13px',
+            lineHeight: 1.55,
+            color: 'rgba(0,0,0,0.45)',
+            margin: 0,
+            fontStyle: 'italic',
+        }}>
+            Generating summary{dots}
+        </p>
+    );
+}
+
+const LandingPanelFacts: React.FC = () => {
+    const localTime = useLocalTime();
 
     return (
         <div style={{
@@ -48,20 +93,16 @@ const LandingPanelFacts: React.FC = () => {
                 letterSpacing: '0.08em',
                 textTransform: 'uppercase',
                 color: 'rgba(0,0,0,0.4)',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
             }}>
-                Ecosystem fact
+                <span>AI summary ✨</span>
+                {localTime && <span style={{ fontWeight: 400, letterSpacing: '0.04em' }}>{localTime}</span>}
             </div>
-            <p style={{
-                fontFamily: 'var(--font-averia-serif-libre, serif)',
-                fontSize: '13px',
-                lineHeight: 1.55,
-                color: 'rgba(0,0,0,0.68)',
-                margin: 0,
-                transition: 'opacity 0.35s ease',
-                opacity: visible ? 1 : 0,
-            }}>
-                {FACTS[index]}
-            </p>
+            <Suspense fallback={<GeneratingPlaceholder />}>
+                <DelayedSummary />
+            </Suspense>
         </div>
     );
 };
