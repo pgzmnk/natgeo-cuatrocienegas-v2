@@ -222,6 +222,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                 locale={lang}
                 containerRef={scrollContainerRef}
                 compact={compact}
+                slug={slug}
             />
             {!webflowHtml && (
                 <div className="webflow-richtext webflow-richtext--empty">

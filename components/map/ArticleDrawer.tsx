@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { SimpleLocale } from '@/i18n';
 import ArticleDrawerContent from './ArticleDrawerContent';
+import { DrawerContext } from './DrawerContext';
 
 type DrawerSize = 'inset' | 'full';
 
@@ -24,9 +25,9 @@ const OPEN_TWEEN = { type: "tween" as const, duration: 2.0, ease: [0.16, 1, 0.3,
 const DESKTOP_INSET_W = '33vw';
 const DESKTOP_FULL_W = '80vw';
 
-// Mobile: inset = peek state, full = 80% of viewport height
+// Mobile: inset = peek state, full = 70vh so collapse button stays below navbar
 const MOBILE_INSET_H = '40vh';
-const MOBILE_FULL_H = '80vh';
+const MOBILE_FULL_H = '70vh';
 
 const SHADOW = '-16px 0 48px rgba(0,0,0,0.32), -4px 0 16px rgba(0,0,0,0.18), 0 12px 32px rgba(0,0,0,0.18)';
 const MOBILE_SHADOW = '0 -12px 40px rgba(0,0,0,0.35), 0 -4px 20px rgba(0,0,0,0.2), 0 16px 32px rgba(0,0,0,0.18)';
@@ -270,6 +271,7 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
     const [size, setSize] = useState<DrawerSize>('inset');
     const [tabHovered, setTabHovered] = useState(false);
     const [hasEntered, setHasEntered] = useState(false);
+    const [dragDisabled, setDragDisabled] = useState(false);
 
     // Reset to inset whenever slug changes; re-arm slow open animation only for new articles
     useEffect(() => {
@@ -333,9 +335,10 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
     ) : children;
 
     return (
-        <AnimatePresence>
-            {isVisible && (
-                <>
+        <DrawerContext.Provider value={{ setDragDisabled }}>
+            <AnimatePresence>
+                {isVisible && (
+                    <>
                     {/*
                      * DESKTOP — floating panel on the right side of the map.
                      * overflow: visible so the tab can stick out to the left.
@@ -348,7 +351,7 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
                             top: 'max(8px, env(safe-area-inset-top))',
                             right: 'max(8px, env(safe-area-inset-right))',
                             bottom: 'max(8px, env(safe-area-inset-bottom))',
-                            zIndex: 50,
+                            zIndex: isVisible ? 10001 : 50,
                             overflow: 'visible',
                         }}
                         initial={{ x: '100vw', width: DESKTOP_INSET_W }}
@@ -357,7 +360,7 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
                         transition={hasEntered ? SPRING : { x: OPEN_TWEEN, default: SPRING }}
                         onAnimationComplete={() => setHasEntered(true)}
                     >
-                        {canExpand && (
+                        {canExpand && size !== 'full' && (
                             <DrawerTabButton
                                 orientation="vertical"
                                 size={size}
@@ -400,10 +403,10 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
                             left: 'max(8px, env(safe-area-inset-left))',
                             right: 'max(8px, env(safe-area-inset-right))',
                             bottom: 'max(8px, env(safe-area-inset-bottom))',
-                            zIndex: 50,
+                            zIndex: isVisible ? 10001 : 50,
                             overflow: 'visible',
                         }}
-                        drag="y"
+                        drag={!dragDisabled ? "y" : false}
                         dragConstraints={{ top: 0 }}
                         dragElastic={0.1}
                         onDragEnd={handleMobileDragEnd}
@@ -412,7 +415,7 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
                         exit={{ y: '100vh' }}
                         transition={hasEntered ? SPRING : { y: OPEN_TWEEN, default: SPRING }}
                     >
-                        {canExpand && (
+                        {canExpand && size !== 'full' && (
                             <DrawerTabButton
                                 orientation="horizontal"
                                 size={size}
@@ -441,9 +444,10 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
                         {slug && onBack && <BackToStoriesButton onClick={onBack} />}
                         <CollapseButton orientation="horizontal" onClick={onClose} />
                     </motion.div>
-                </>
-            )}
-        </AnimatePresence>
+                    </>
+                )}
+            </AnimatePresence>
+        </DrawerContext.Provider>
     );
 };
 

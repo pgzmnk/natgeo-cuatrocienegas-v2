@@ -1192,10 +1192,13 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
                 }
             `}</style>
 
-            {/* Map Container with rounded frame */}
+            {/* Map Container with rounded frame — pointer-events: none when drawer open so touches reach drawer on mobile */}
             <div
                 className="relative w-full h-full rounded-lg overflow-hidden border border-white/20 shadow-2xl"
-                style={{ touchAction: "auto" }}
+                style={{
+                    touchAction: "auto",
+                    pointerEvents: articleSlug || landingPanelOpen ? "none" : "auto",
+                }}
             >
                 <div
                     ref={mapContainer}

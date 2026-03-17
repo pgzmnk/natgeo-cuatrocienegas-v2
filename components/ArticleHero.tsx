@@ -3,12 +3,13 @@
 import React, { ReactNode, ReactElement, useRef } from 'react';
 import { ArticlePostDocumentData } from '@/prismicio-types';
 import { PrismicRichText } from '@prismicio/react';
-import { asImageSrc, isFilled } from '@prismicio/client';
+import { asImageSrc, asText, isFilled } from '@prismicio/client';
 import Image from 'next/image';
 import type { SimpleLocale } from '@/i18n';
 import { getArticleHeroStrings } from '@/utils/articleHeroLocalization';
 import MemoizedAnimatedSubs from '@/animations/AnimatedSubs';
 import { motion, useScroll, useTransform } from 'framer-motion';
+import ShareButton from '@/components/ShareButton';
 
 // Parallax depth multiplier - adjust this to tune the overall intensity of the parallax effect
 const PARALLAX_MULTIPLIER = 1.1;
@@ -19,6 +20,8 @@ interface ArticleHeroProps {
     containerRef?: React.RefObject<HTMLElement>;
     /** When true, uses a compact stacked layout for mobile drawer (title/subtitle visible without scrolling) */
     compact?: boolean;
+    /** Article slug for share URL (map page: /[lang]/map?article=slug). */
+    slug?: string;
 }
 
 interface ElementProps {
@@ -39,7 +42,7 @@ const extractTextFromChildren = (children: ReactNode): string => {
     return '';
 };
 
-const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale, containerRef, compact = false }) => {
+const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale, containerRef, compact = false, slug }) => {
     const strings = getArticleHeroStrings(locale);
     const backgroundImageSrc = isFilled.image(data.article_main_image)
         ? asImageSrc(data.article_main_image)
@@ -80,6 +83,12 @@ const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale, containerRef, c
 
     // Compact layout for mobile drawer: text in its own container at top of header image
     if (compact) {
+        const mapPath = locale === 'es' ? 'mapa' : 'map';
+        const shareUrl = typeof window !== 'undefined'
+            ? `${window.location.origin}/${locale}/${mapPath}?article=${slug}`
+            : `/${locale}/${mapPath}?article=${slug}`;
+        const shareTitle = asText(data.article_title) || 'Cuatro Ciénegas';
+
         return (
             <section ref={sectionRef} className="relative w-full overflow-visible" role="banner" aria-label="Article hero section">
                 {/* Header image with text overlay at top */}
@@ -89,6 +98,18 @@ const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale, containerRef, c
                             <Image src={backgroundImageSrc} alt={data.article_main_image.alt || ''} fill priority className="object-cover object-center" sizes="100vw" quality={90} />
                             <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/30 to-transparent" aria-hidden="true" />
                         </>
+                    )}
+
+                    {/* Share button at bottom-right of header image */}
+                    {slug && (
+                        <div className="absolute bottom-3 right-3 z-30">
+                            <ShareButton
+                                url={shareUrl}
+                                title={shareTitle}
+                                image={backgroundImageSrc ?? undefined}
+                                overlay
+                            />
+                        </div>
                     )}
 
                     {/* Title and header text in their own container, centered in image */}
@@ -152,6 +173,12 @@ const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale, containerRef, c
     }
 
     // Full-page hero layout (desktop / article page)
+    const mapPath = locale === 'es' ? 'mapa' : 'map';
+    const shareUrl = typeof window !== 'undefined'
+        ? `${window.location.origin}/${locale}/${mapPath}?article=${slug}`
+        : `/${locale}/${mapPath}?article=${slug}`;
+    const shareTitle = asText(data.article_title) || 'Cuatro Ciénegas';
+
     return (
         <section ref={sectionRef} className="relative min-h-screen w-full overflow-visible" role="banner" aria-label="Article hero section">
             {backgroundImageSrc && (
@@ -163,6 +190,17 @@ const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale, containerRef, c
                 </>
             )}
 
+            {/* Share button at bottom-right of header image */}
+            {slug && (
+                <div className="absolute bottom-3 right-3 z-30">
+                    <ShareButton
+                        url={shareUrl}
+                        title={shareTitle}
+                        image={backgroundImageSrc ?? undefined}
+                        overlay
+                    />
+                </div>
+            )}
 
             <div className="relative z-20 min-h-screen flex flex-col justify-center items-center px-4 sm:px-6 lg:px-8 text-center">
                 {isFilled.richText(data.article_title) && (
