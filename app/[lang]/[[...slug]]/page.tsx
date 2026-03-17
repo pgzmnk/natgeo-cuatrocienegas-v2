@@ -158,11 +158,6 @@ export default async function Page({ params: paramsPromise }: PageProps) {
         const backgroundColor = articleData.article_main_background_color || '#000000';
         const mainColor = articleData.article_main_font_color || '#ffffff';
 
-        // webflow_slug will be available once the field is added to the Prismic
-        // article_post custom type via Slice Machine. Until then it is undefined
-        // and WebflowRichText will render the "Content coming soon." fallback.
-        const webflowSlug = (articleData as unknown as Record<string, unknown>).webflow_slug as string | undefined ?? '';
-
         return (
             <main
                 className={`min-h-screen`}
@@ -176,7 +171,7 @@ export default async function Page({ params: paramsPromise }: PageProps) {
                 <ArticleHero data={articleData} locale={lang as SimpleLocale} />
                 <article className="relative">
                     <WebflowRichText
-                        slug={webflowSlug}
+                        slug={uid}
                         locale={lang as SimpleLocale}
                         textColor={mainColor}
                         backgroundColor={backgroundColor}
