@@ -318,7 +318,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
           <div className="relative w-full flex items-center justify-center h-10">
             {timeline.map((item, i) => (
               <div key={i} ref={el => { yearsRef.current[i] = el; }} onClick={() => onCardClick(i)} className="absolute cursor-pointer select-none origin-center hover:opacity-80" style={{ opacity: 0, left: '50%', transform: 'translateX(-50%)' }}>
-                <span className={`block font-bold whitespace-nowrap text-center text-xl transition-colors duration-300 ${i === activeIdx ? 'text-[#FFCE00]' : 'text-white'}`}>{item.year}</span>
+                <span className={`block font-bamba-bold whitespace-nowrap text-center text-3xl sm:text-4xl transition-colors duration-300 ${i === activeIdx ? 'text-[var(--color-pink)]' : 'text-white'}`}>{item.year}</span>
               </div>
             ))}
           </div>
@@ -348,14 +348,14 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
                       {item.image?.url && <PrismicNextImage field={item.image} fill className={imageFit} sizes={`${cardWidth}px`} priority={i <= 2} fallbackAlt="" />}
                     </div>
                     <div className="p-4 flex-shrink-0">
-                      <div className={`mb-1 ${subFont} ${subWeight} text-sm line-clamp-1`}>
+                      <div className={`mb-1 ${subFont} ${subWeight} text-xs sm:text-sm line-clamp-1`}>
                         <RichText field={item.year_subtitle} config={{ textColor: '#ffffff', textAlign: 'text-left', animated: false, maxWidth: '100%' }} />
                       </div>
-                      <div className={`${descFont} ${descWeight} line-clamp-2 text-sm mb-3`}>
+                      <div className={`${descFont} ${descWeight} text-xs sm:text-sm leading-relaxed mb-3`}>
                         <RichText field={item.description} config={{ textColor: 'rgba(255,255,255,0.7)', textAlign: 'text-left', animated: false, maxWidth: '100%' }} />
                       </div>
                       <div className="flex items-center justify-between pt-3 border-t border-white/10">
-                        {href ? <TransitionLink href={href} className="font-poppins text-[#FFCE00] text-sm font-medium hover:underline">Read more →</TransitionLink> : <span />}
+                        {href ? <TransitionLink href={href} className="font-poppins text-[var(--color-pink)] text-sm font-medium hover:underline">Read more →</TransitionLink> : <span />}
                         <button onClick={e => { e.preventDefault(); e.stopPropagation(); setShareOpen({ url: typeof window !== 'undefined' ? window.location.href : '', title: item.year || 'Cuatro Ciénegas', image: item.image?.url ?? undefined }); }} className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/70 hover:text-white transition-all" aria-label="Share">
                           <ShareIcon />
                         </button>
