@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
+import { asImageSrc, isFilled } from '@prismicio/client';
+import type { ImageField } from '@prismicio/client';
 import type { ArticlePostDocument } from '@/prismicio-types';
 import type { SimpleLocale } from '@/i18n';
 import LandingPanelWeather from './LandingPanelWeather';
@@ -65,6 +67,7 @@ export interface LandingPanelContentProps {
     selectedArticleSlug: string | null;
     onOpenArticle: (slug: string) => void;
     lang: SimpleLocale;
+    landingDrawerImage?: ImageField | null;
 }
 
 const SECTION_STYLE: React.CSSProperties = {
@@ -78,7 +81,11 @@ export const LandingPanelContent: React.FC<LandingPanelContentProps> = ({
     selectedArticleSlug,
     onOpenArticle,
     lang,
+    landingDrawerImage,
 }) => {
+    const heroBgImage = isFilled.image(landingDrawerImage)
+        ? asImageSrc(landingDrawerImage)
+        : '/landing-cover.jpg';
     return (
         <div style={{
             display: 'flex',
@@ -90,51 +97,60 @@ export const LandingPanelContent: React.FC<LandingPanelContentProps> = ({
             boxSizing: 'border-box',
             overscrollBehavior: 'contain',
         }}>
-            {/* Hero section with background image — ~25% of drawer height */}
+            {/* Hero section with background image */}
             <div
                 style={{
                     minHeight: '25vh',
                     background: '#d2c8b9',
-                    backgroundImage: 'url(/landing-cover.jpg)',
+                    backgroundImage: `url(${heroBgImage})`,
                     backgroundSize: 'cover',
                     backgroundPosition: 'center',
                     backgroundRepeat: 'no-repeat',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'flex-end',
-                    padding: '20px 20px 16px',
                 }}
-            >
-                <h1 style={{
-                    fontFamily: 'var(--font-bamba-bold, sans-serif)',
-                    fontSize: '26px',
-                    fontWeight: 700,
-                    color: 'rgba(0,0,0,0.9)',
-                    margin: 0,
-                    lineHeight: 1.1,
-                    letterSpacing: '-0.01em',
-                    textShadow: '0 1px 2px rgba(255,255,255,0.8)',
-                }}>
-                    Cuatro Ciénegas
-                </h1>
-                <p style={{
-                    fontFamily: 'var(--font-switzer, sans-serif)',
-                    fontSize: '13px',
-                    color: 'rgba(0,0,0,0.7)',
-                    margin: '6px 0 0',
-                    lineHeight: 1.4,
-                    textShadow: '0 1px 2px rgba(255,255,255,0.6)',
-                }}>
-                    An ancient desert oasis in Coahuila, Mexico
-                </p>
-            </div>
+            />
 
             <div style={{ padding: '16px 20px 20px', display: 'flex', flexDirection: 'column' }}>
+                {/* Title and subtitle section — share button to the right */}
+                <div style={{
+                    ...SECTION_STYLE,
+                    paddingBottom: '12px',
+                    marginBottom: '12px',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'flex-start',
+                    gap: '16px',
+                }}>
+                    <div>
+                        <h1 style={{
+                            fontFamily: 'var(--font-bamba-bold, sans-serif)',
+                            fontSize: '26px',
+                            fontWeight: 700,
+                            color: 'rgba(0,0,0,0.9)',
+                            margin: 0,
+                            lineHeight: 1.1,
+                            letterSpacing: '-0.01em',
+                        }}>
+                            Cuatro Ciénegas
+                        </h1>
+                        <p style={{
+                            fontFamily: 'var(--font-switzer, sans-serif)',
+                            fontSize: '13px',
+                            color: 'rgba(0,0,0,0.7)',
+                            margin: '6px 0 0',
+                            lineHeight: 1.4,
+                        }}>
+                            An ancient desert oasis in Coahuila, Mexico
+                        </p>
+                    </div>
+                    <div style={{ flexShrink: 0 }}>
+                        <ShareButton />
+                    </div>
+                </div>
                 <div style={SECTION_STYLE}>
                     <LandingPanelWeather />
                 </div>
                 <div style={SECTION_STYLE}>
-                    <LandingPanelFacts shareButton={<ShareButton />} />
+                    <LandingPanelFacts />
                 </div>
                 <div>
                     <LandingPanelArticles

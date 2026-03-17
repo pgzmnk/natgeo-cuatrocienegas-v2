@@ -81,11 +81,7 @@ function GeneratingPlaceholder() {
     );
 }
 
-interface LandingPanelFactsProps {
-    shareButton?: React.ReactNode;
-}
-
-const LandingPanelFacts: React.FC<LandingPanelFactsProps> = ({ shareButton }) => {
+const LandingPanelFacts: React.FC = () => {
     const [expanded, setExpanded] = useState(false);
 
     return (
@@ -106,12 +102,8 @@ const LandingPanelFacts: React.FC<LandingPanelFactsProps> = ({ shareButton }) =>
                 letterSpacing: '0.08em',
                 textTransform: 'uppercase',
                 color: 'rgba(0,0,0,0.4)',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
             }}>
                 <span>AI summary ✨</span>
-                {shareButton}
             </div>
             <Suspense fallback={<GeneratingPlaceholder />}>
                 <DelayedSummary expanded={expanded} onExpand={() => setExpanded(true)} />

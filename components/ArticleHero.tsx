@@ -17,6 +17,8 @@ interface ArticleHeroProps {
     data: ArticlePostDocumentData;
     locale: SimpleLocale;
     containerRef?: React.RefObject<HTMLElement>;
+    /** When true, uses a compact stacked layout for mobile drawer (title/subtitle visible without scrolling) */
+    compact?: boolean;
 }
 
 interface ElementProps {
@@ -37,7 +39,7 @@ const extractTextFromChildren = (children: ReactNode): string => {
     return '';
 };
 
-const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale, containerRef }) => {
+const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale, containerRef, compact = false }) => {
     const strings = getArticleHeroStrings(locale);
     const backgroundImageSrc = isFilled.image(data.article_main_image)
         ? asImageSrc(data.article_main_image)
@@ -51,15 +53,15 @@ const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale, containerRef })
         container: containerRef,
     });
 
-    // Parallax transforms - coordinated depth gradient
-    // Elements at the bottom move more upward, creating depth separation
-    const titleY = useTransform(scrollYProgress, [0, 1], [0, -60 * PARALLAX_MULTIPLIER]);      // Upper-middle: moderate motion
-    const creditsY = useTransform(scrollYProgress, [0, 1], [0, -100 * PARALLAX_MULTIPLIER]);   // Lower-middle: more motion
-    const subtitleY = useTransform(scrollYProgress, [0, 1], [0, -140 * PARALLAX_MULTIPLIER]);  // Bottom: maximum motion
-    const publicationDateY = useTransform(scrollYProgress, [0, 1], [0, -160 * PARALLAX_MULTIPLIER]);  // Below subtitle: even more motion
+    // Parallax transforms - coordinated depth gradient (disabled in compact mode)
+    const titleY = useTransform(scrollYProgress, [0, 1], [0, compact ? 0 : -60 * PARALLAX_MULTIPLIER]);
+    const creditsY = useTransform(scrollYProgress, [0, 1], [0, compact ? 0 : -100 * PARALLAX_MULTIPLIER]);
+    const subtitleY = useTransform(scrollYProgress, [0, 1], [0, compact ? 0 : -140 * PARALLAX_MULTIPLIER]);
+    const publicationDateY = useTransform(scrollYProgress, [0, 1], [0, compact ? 0 : -160 * PARALLAX_MULTIPLIER]);
 
-    // Use article_header_font_color if provided, otherwise default to white
-    const headerFontColor = data.article_header_font_color || '#ffffff';
+    // Use article_header_font_color if provided, otherwise default to white.
+    // In compact mode, text overlays the image at top so use white/light for readability.
+    const headerFontColor = compact ? '#ffffff' : (data.article_header_font_color || '#ffffff');
 
     // Format publication date
     const formatPublicationDate = (dateString: string | null | undefined): string => {
@@ -76,6 +78,80 @@ const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale, containerRef })
         }
     };
 
+    // Compact layout for mobile drawer: text in its own container at top of header image
+    if (compact) {
+        return (
+            <section ref={sectionRef} className="relative w-full overflow-visible" role="banner" aria-label="Article hero section">
+                {/* Header image with text overlay at top */}
+                <div className="relative w-full aspect-[16/10] min-h-[140px]">
+                    {backgroundImageSrc && (
+                        <>
+                            <Image src={backgroundImageSrc} alt={data.article_main_image.alt || ''} fill priority className="object-cover object-center" sizes="100vw" quality={90} />
+                            <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/30 to-transparent" aria-hidden="true" />
+                        </>
+                    )}
+
+                    {/* Title and header text in their own container, centered in image */}
+                    <div className="absolute inset-0 z-20 flex flex-col justify-center items-center px-5 py-8 sm:px-6 sm:py-10 text-center">
+                        {isFilled.richText(data.article_title) && (
+                            <motion.div className="mb-3 sm:mb-4 max-w-7xl w-full" style={{ y: titleY }}>
+                                <PrismicRichText
+                                    field={data.article_title}
+                                    components={{
+                                        heading1: ({ children }) => (
+                                            <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as="h1" className="font-bamba-bold text-2xl sm:text-3xl md:text-4xl font-bold leading-tight tracking-[0.2rem] sm:tracking-[0.3rem] drop-shadow-2xl mb-2" style={{ color: headerFontColor, fontFamily: 'var(--font-bamba-bold)' }} direction="center" once={true} />
+                                        ),
+                                        heading2: ({ children }) => (
+                                            <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as="h2" className="font-bamba-bold text-xl sm:text-2xl md:text-3xl font-bold leading-tight tracking-tight drop-shadow-2xl mb-2" style={{ color: headerFontColor, fontFamily: 'var(--font-bamba-bold)' }} direction="center" once={true} />
+                                        ),
+                                        heading3: ({ children }) => (
+                                            <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as="h3" className="font-bamba-bold text-lg sm:text-xl md:text-2xl font-semibold leading-tight tracking-tight drop-shadow-2xl mb-2" style={{ color: headerFontColor, fontFamily: 'var(--font-bamba-bold)' }} direction="center" once={true} />
+                                        ),
+                                        paragraph: ({ children }) => (
+                                            <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as="p" className="font-averia-serif-libre text-base sm:text-lg md:text-xl font-light italic leading-relaxed drop-shadow-lg mb-2" style={{ opacity: 0.9, color: headerFontColor }} direction="center" once={true} />
+                                        ),
+                                    }}
+                                />
+                            </motion.div>
+                        )}
+
+                        <motion.div className="space-y-2 sm:space-y-3 mb-3 max-w-2xl w-full" style={{ y: creditsY }}>
+                            {isFilled.keyText(data.as_told_by) && (
+                                <div style={{ color: headerFontColor }}>
+                                    <MemoizedAnimatedSubs phrase={strings.asToldBy} as="span" className="font-averia-serif-libre text-xs font-normal tracking-wider italic mb-0.5" style={{ opacity: 0.8, color: headerFontColor }} direction="center" once={true} delay={0.6} />
+                                    <MemoizedAnimatedSubs phrase={data.as_told_by} as="div" className="font-body text-sm md:text-base font-medium tracking-wide uppercase drop-shadow-md" style={{ opacity: 0.9, color: headerFontColor }} direction="center" once={true} delay={0.8} />
+                                </div>
+                            )}
+                            {isFilled.keyText(data.photograph_by) && (
+                                <div style={{ color: headerFontColor }}>
+                                    <MemoizedAnimatedSubs phrase={strings.photographBy} as="span" className="font-averia-serif-libre text-xs font-normal tracking-wider italic mb-0.5" style={{ opacity: 0.8, color: headerFontColor }} direction="center" once={true} delay={1.0} />
+                                    <MemoizedAnimatedSubs phrase={data.photograph_by} as="div" className="font-body text-sm md:text-base font-medium tracking-wide uppercase drop-shadow-md" style={{ opacity: 0.9, color: headerFontColor }} direction="center" once={true} delay={1.2} />
+                                </div>
+                            )}
+                        </motion.div>
+
+                        {isFilled.keyText(data.bottom_subtitle) && (
+                            <motion.div className="mb-3 max-w-6xl w-full px-2" style={{ y: subtitleY }}>
+                                <p className="font-averia-serif-libre text-sm sm:text-base uppercase font-normal tracking-wider leading-relaxed drop-shadow-sm" style={{ opacity: 0.8, color: headerFontColor }}>
+                                    {data.bottom_subtitle}
+                                </p>
+                            </motion.div>
+                        )}
+
+                        {data.publication_date && (
+                            <motion.div className="max-w-6xl w-full px-2" style={{ y: publicationDateY }}>
+                                <p className="font-averia-serif-libre text-xs sm:text-sm uppercase font-normal italic tracking-wider leading-relaxed drop-shadow-sm" style={{ opacity: 0.8, color: headerFontColor }}>
+                                    {formatPublicationDate(data.publication_date)}
+                                </p>
+                            </motion.div>
+                        )}
+                    </div>
+                </div>
+            </section>
+        );
+    }
+
+    // Full-page hero layout (desktop / article page)
     return (
         <section ref={sectionRef} className="relative min-h-screen w-full overflow-visible" role="banner" aria-label="Article hero section">
             {backgroundImageSrc && (

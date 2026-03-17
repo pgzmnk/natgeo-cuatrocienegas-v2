@@ -11,6 +11,8 @@ interface ArticleDrawerContentProps {
     lang: SimpleLocale;
     scrollContainerRef: React.RefObject<HTMLElement>;
     onClose?: () => void;
+    /** When true, ArticleHero uses compact layout for mobile drawer */
+    compact?: boolean;
 }
 
 
@@ -125,6 +127,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
     lang,
     scrollContainerRef,
     onClose,
+    compact = false,
 }) => {
     const [staleArticle, setStaleArticle] = useState<ArticlePostDocument | null>(null);
     const [webflowHtml, setWebflowHtml] = useState<string | null>(null);
@@ -218,6 +221,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                 data={article.data}
                 locale={lang}
                 containerRef={scrollContainerRef}
+                compact={compact}
             />
             {!webflowHtml && (
                 <div className="webflow-richtext webflow-richtext--empty">

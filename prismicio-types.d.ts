@@ -452,6 +452,17 @@ type Map2DocumentDataSlicesSlice = never;
  */
 interface Map2DocumentData {
   /**
+   * Landing Drawer Image field in *Map2*
+   *
+   * - **Field Type**: Image
+   * - **Placeholder**: *None*
+   * - **API ID Path**: map2.landing_drawer_image
+   * - **Tab**: Main
+   * - **Documentation**: https://prismic.io/docs/fields/image
+   */
+  landing_drawer_image: prismic.ImageField<never>;
+
+  /**
    * Slice Zone field in *Map2*
    *
    * - **Field Type**: Slice Zone
