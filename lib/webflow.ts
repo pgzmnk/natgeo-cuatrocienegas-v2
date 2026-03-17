@@ -1,5 +1,5 @@
-const COLLECTION_ID = process.env.WEBFLOW_COLLECTION_ID!;
-const BASE = "https://api.webflow.com/v2";
+const COLLECTION_ID = process.env.WEBFLOW_COLLECTION!;
+const BASE = process.env.WEBFLOW_BASE ?? "https://api.webflow.com/v2";
 
 interface WebflowArticle {
   id: string;
