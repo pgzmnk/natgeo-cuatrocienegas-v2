@@ -211,27 +211,8 @@ const CollapseButton: React.FC<CollapseButtonProps> = ({ orientation, onClick })
 
 // ─── Back-to-landing button ────────────────────────────────────────────────
 const BackToStoriesButton: React.FC<{ onClick: () => void }> = ({ onClick }) => {
-    // #region agent log
-    const btnRef = React.useRef<HTMLButtonElement>(null);
-    React.useEffect(() => {
-        const btn = btnRef.current;
-        if (!btn) return;
-        const rect = btn.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
-        const topEl = document.elementFromPoint(cx, cy);
-        const computed = window.getComputedStyle(btn);
-        fetch('http://127.0.0.1:7884/ingest/67d49453-9811-4a70-aa72-598938cc931a',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'1c4546'},body:JSON.stringify({sessionId:'1c4546',location:'ArticleDrawer.tsx:BackToStoriesButton',message:'btn-mount-check',data:{btnRect:{top:rect.top,left:rect.left,w:rect.width,h:rect.height},topElementTag:topEl?.tagName,topElementClass:topEl?.className,topElementId:topEl?.id,isSelf:topEl===btn,pointerEvents:computed.pointerEvents,zIndex:computed.zIndex,parentPointerEvents:btn.parentElement?window.getComputedStyle(btn.parentElement).pointerEvents:'N/A',parentTag:btn.parentElement?.tagName,parentClass:btn.parentElement?.className},timestamp:Date.now(),hypothesisId:'H1-H4'})}).catch(()=>{});
-        const onPointerDown = () => fetch('http://127.0.0.1:7884/ingest/67d49453-9811-4a70-aa72-598938cc931a',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'1c4546'},body:JSON.stringify({sessionId:'1c4546',location:'ArticleDrawer.tsx:BackToStoriesButton',message:'pointerdown-fired',data:{},timestamp:Date.now(),hypothesisId:'H2'})}).catch(()=>{});
-        const onMouseEnter = () => fetch('http://127.0.0.1:7884/ingest/67d49453-9811-4a70-aa72-598938cc931a',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'1c4546'},body:JSON.stringify({sessionId:'1c4546',location:'ArticleDrawer.tsx:BackToStoriesButton',message:'mouseenter-fired',data:{},timestamp:Date.now(),hypothesisId:'H2'})}).catch(()=>{});
-        btn.addEventListener('pointerdown', onPointerDown);
-        btn.addEventListener('mouseenter', onMouseEnter);
-        return () => { btn.removeEventListener('pointerdown', onPointerDown); btn.removeEventListener('mouseenter', onMouseEnter); };
-    }, []);
-    // #endregion
     return (
         <button
-            ref={btnRef}
             onClick={onClick}
             aria-label="Back to stories"
             style={{
@@ -321,6 +302,7 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
             lang={lang}
             scrollContainerRef={desktopScrollRef as React.RefObject<HTMLElement>}
             onClose={onClose}
+            compact={true}
         />
     ) : children;
 
