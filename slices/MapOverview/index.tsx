@@ -24,6 +24,8 @@ type MapboxModule = Awaited<typeof import("mapbox-gl")>["default"];
 const CUATRO_CIENEGAS_CENTER: [number, number] = [-102.113834, 26.875622];
 const DEFAULT_ZOOM = 13;
 const START_ZOOM = 1;
+// Hide the red beacon once the map has zoomed in enough that the region is recognisable
+const PIN_HIDE_ZOOM = 5;
 
 export type MapOverviewProps = SliceComponentProps<Content.MapOverviewSlice>;
 
@@ -142,6 +144,15 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
 
             // Default beacon — visible during the zoomed-out phase; hidden once article markers appear
             addDefaultPin(mapboxgl, map);
+
+            // Hide/show the beacon based on zoom level so it disappears well before
+            // the fly-in reaches DEFAULT_ZOOM (article markers take over at that point)
+            map.on("zoom", () => {
+              if (defaultPinRef.current) {
+                defaultPinRef.current.style.display =
+                  map.getZoom() >= PIN_HIDE_ZOOM ? "none" : "";
+              }
+            });
 
             const locs = locationsRef.current;
             if (locs.length > 0) addArticleMarkers(mapboxgl, map, locs);
