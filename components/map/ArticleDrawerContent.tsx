@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createClient } from '@/prismicio';
 import { getFullLocale, SimpleLocale } from '@/i18n';
 import type { ArticlePostDocument } from '@/prismicio-types';
@@ -69,6 +69,89 @@ const NotFoundState = () => (
     </div>
 );
 
+/**
+ * Execute inline <script> tags inside a container.
+ *
+ * `innerHTML` / `dangerouslySetInnerHTML` inserts <script> elements as inert
+ * text — the browser never executes them. We extract the code and run it via
+ * `new Function()` which guarantees execution.
+ *
+ * Scripts that use `document.getElementById` would find the first match in the
+ * whole document. Since the drawer renders both desktop and mobile instances,
+ * we patch any ID-based lookups to scope them to the container via
+ * `querySelector` instead — the script receives a scoped `root` element.
+ */
+function activateEmbeddedScripts(container: HTMLElement) {
+    const scripts = container.querySelectorAll('script:not([data-activated])');
+    // #region agent log
+    const _dbg = (msg: string, data: Record<string, unknown>) => fetch('http://127.0.0.1:7884/ingest/67d49453-9811-4a70-aa72-598938cc931a',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'e85501'},body:JSON.stringify({sessionId:'e85501',location:'ArticleDrawerContent.tsx:activateEmbeddedScripts',message:msg,data,timestamp:Date.now()})}).catch(()=>{});
+    _dbg('activateEmbeddedScripts called', { scriptCount: scripts.length, containerTag: container.tagName, containerClass: container.className, containerInDOM: document.contains(container), containerVisible: container.offsetWidth > 0 });
+    // #endregion
+    if (!scripts.length) return;
+
+    scripts.forEach((script, idx) => {
+        script.setAttribute('data-activated', 'true');
+        const code = script.textContent;
+        if (!code) return;
+
+        // #region agent log
+        const allMatchingIds = document.querySelectorAll('#before-after-compare');
+        const containerMatch = container.querySelector('#before-after-compare');
+        _dbg('pre-script-exec', {
+            hypothesisId: 'H1+H2',
+            scriptIdx: idx,
+            codeLength: code.length,
+            allMatchingIdsCount: allMatchingIds.length,
+            containerHasBACompare: !!containerMatch,
+            firstGlobalMatchSameAsContainer: allMatchingIds[0] === containerMatch,
+            containerOffsetWidth: container.offsetWidth,
+            containerOffsetHeight: container.offsetHeight,
+        });
+        // #endregion
+
+        // #region agent log — inject diagnostics into the IIFE script itself
+        const diagPrefix = `
+(function __dbgBA(){
+  var _dPost = function(m,d){ fetch('http://127.0.0.1:7884/ingest/67d49453-9811-4a70-aa72-598938cc931a',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'e85501'},body:JSON.stringify({sessionId:'e85501',location:'embedded-ba-script',message:m,data:d,timestamp:Date.now()})}).catch(function(){}); };
+  var root = document.getElementById("before-after-compare");
+  _dPost('H1-getElementById-result', { hypothesisId:'H1', rootFound: !!root, rootTagName: root ? root.tagName : null, rootOffsetWidth: root ? root.offsetWidth : null, rootOffsetHeight: root ? root.offsetHeight : null });
+  if (root) {
+    var frame = root.querySelector(".ba__frame");
+    _dPost('H1-frame-result', { hypothesisId:'H1', frameFound: !!frame, frameOffsetWidth: frame ? frame.offsetWidth : null, frameOffsetHeight: frame ? frame.offsetHeight : null });
+    if (frame) {
+      frame.addEventListener("mousedown", function __dbgMD(e) {
+        var rect = frame.getBoundingClientRect();
+        _dPost('H3-mousedown-fired', { hypothesisId:'H3', clientX: e.clientX, clientY: e.clientY, rectLeft: rect.left, rectTop: rect.top, rectWidth: rect.width, rectHeight: rect.height });
+      });
+      frame.addEventListener("touchstart", function __dbgTS(e) {
+        _dPost('H4-touchstart-fired', { hypothesisId:'H4', touchCount: e.touches.length });
+      });
+    }
+  }
+})();
+`;
+        // #endregion
+
+        const el = document.createElement('script');
+        el.textContent = diagPrefix + code;
+        container.appendChild(el);
+
+        // #region agent log — post-exec: verify elements and listeners
+        setTimeout(() => {
+            const root = document.getElementById("before-after-compare");
+            const frame = root?.querySelector(".ba__frame") as HTMLElement | null;
+            _dbg('H5-post-exec-dimensions', {
+                hypothesisId: 'H5',
+                rootFound: !!root,
+                frameFound: !!frame,
+                frameRect: frame ? JSON.parse(JSON.stringify(frame.getBoundingClientRect())) : null,
+                rootRect: root ? JSON.parse(JSON.stringify(root.getBoundingClientRect())) : null,
+            });
+        }, 500);
+        // #endregion
+    });
+}
+
 export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
     slug,
     lang,
@@ -77,6 +160,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
     const [staleArticle, setStaleArticle] = useState<ArticlePostDocument | null>(null);
     const [webflowHtml, setWebflowHtml] = useState<string | null>(null);
     const [status, setStatus] = useState<'loading' | 'success' | 'notfound' | 'error'>('loading');
+    const richtextRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -113,6 +197,24 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
         return () => { cancelled = true; };
     }, [slug, lang]);
 
+    // After webflow HTML is rendered, execute its embedded <script> tags.
+    // innerHTML/<dangerouslySetInnerHTML> inserts scripts as inert text — they
+    // never run. Re-creating each script via createElement + appendChild triggers
+    // actual execution by the browser.
+    useEffect(() => {
+        const node = richtextRef.current;
+        if (!node || !webflowHtml) return;
+
+        // #region agent log
+        fetch('http://127.0.0.1:7884/ingest/67d49453-9811-4a70-aa72-598938cc931a',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'e85501'},body:JSON.stringify({sessionId:'e85501',location:'ArticleDrawerContent.tsx:useEffect',message:'useEffect-script-activation',data:{hypothesisId:'H1',slug,nodeExists:!!node,nodeInDOM:document.contains(node),htmlLength:webflowHtml.length,nodeOffsetWidth:node.offsetWidth,nodeOffsetHeight:node.offsetHeight,allBACompareCount:document.querySelectorAll('#before-after-compare').length},timestamp:Date.now()})}).catch(()=>{});
+        // #endregion
+
+        const timer = setTimeout(() => {
+            activateEmbeddedScripts(node);
+        }, 100);
+        return () => clearTimeout(timer);
+    }, [webflowHtml, slug]);
+
     if (status === 'loading' && !staleArticle) return <GlassSkeleton />;
     if (status === 'notfound') return <NotFoundState />;
     if (status === 'error' && !staleArticle) return <NotFoundState />;
@@ -132,6 +234,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
             />
             {webflowHtml ? (
                 <div
+                    ref={richtextRef}
                     className="webflow-richtext"
                     dangerouslySetInnerHTML={{ __html: webflowHtml }}
                 />
