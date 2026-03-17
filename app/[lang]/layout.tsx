@@ -128,7 +128,7 @@ export default async function LangLayout({ children, params }: LayoutProps) {
             <div className={isHomePage ? 'pt-8 md:pt-10' : ''}>
                 {settings && !isThreePage && <Navbar settings={settings} />}
                 {children}
-                {!isMapPage && <Footer locale={lang as SimpleLocale} />}
+                {!isMapPage && !isHomePage && <Footer locale={lang as SimpleLocale} />}
                 {!isMapPage && !isThreePage && <SmoothScroller />}
                 <PrismicPreview repositoryName={repositoryName} />
             </div>
