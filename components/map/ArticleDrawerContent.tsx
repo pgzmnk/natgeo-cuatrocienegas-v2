@@ -1,9 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { SliceZone } from '@prismicio/react';
 import { createClient } from '@/prismicio';
-import { components } from '@/slices';
 import { getFullLocale, SimpleLocale } from '@/i18n';
 import type { ArticlePostDocument } from '@/prismicio-types';
 import ArticleHero from '@/components/ArticleHero';
@@ -76,22 +74,31 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
     lang,
     scrollContainerRef,
 }) => {
-    // stale: last successfully loaded article (kept visible while loading a new one)
     const [staleArticle, setStaleArticle] = useState<ArticlePostDocument | null>(null);
+    const [webflowHtml, setWebflowHtml] = useState<string | null>(null);
     const [status, setStatus] = useState<'loading' | 'success' | 'notfound' | 'error'>('loading');
 
     useEffect(() => {
         let cancelled = false;
 
         setStatus('loading');
+        setWebflowHtml(null);
 
         (async () => {
             try {
                 const client = createClient();
                 const fullLocale = getFullLocale(lang);
-                const article = await client.getByUID('article_post', slug, { lang: fullLocale });
+
+                const [article, wfRes] = await Promise.all([
+                    client.getByUID('article_post', slug, { lang: fullLocale }),
+                    fetch(`/api/webflow/${encodeURIComponent(slug)}?locale=${lang}`)
+                        .then(r => r.ok ? r.json() : null)
+                        .catch(() => null),
+                ]);
+
                 if (cancelled) return;
                 setStaleArticle(article as ArticlePostDocument);
+                setWebflowHtml(wfRes?.html ?? null);
                 setStatus('success');
             } catch (e: unknown) {
                 if (cancelled) return;
@@ -106,7 +113,6 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
         return () => { cancelled = true; };
     }, [slug, lang]);
 
-    // First load — nothing to show yet, show glass skeleton
     if (status === 'loading' && !staleArticle) return <GlassSkeleton />;
     if (status === 'notfound') return <NotFoundState />;
     if (status === 'error' && !staleArticle) return <NotFoundState />;
@@ -124,10 +130,16 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                 locale={lang}
                 containerRef={scrollContainerRef}
             />
-            <SliceZone
-                slices={article.data.slices}
-                components={components}
-            />
+            {webflowHtml ? (
+                <div
+                    className="webflow-richtext"
+                    dangerouslySetInnerHTML={{ __html: webflowHtml }}
+                />
+            ) : (
+                <div className="webflow-richtext webflow-richtext--empty">
+                    <p>Content coming soon.</p>
+                </div>
+            )}
         </div>
     );
 };

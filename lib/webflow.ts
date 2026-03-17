@@ -7,8 +7,8 @@ interface WebflowArticle {
   fieldData: {
     name: string;
     slug: string;
-    en?: string;
-    sp?: string;
+    richtext?: string;
+    es?: string;
   };
 }
 

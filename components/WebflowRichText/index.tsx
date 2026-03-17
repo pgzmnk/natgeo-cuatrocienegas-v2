@@ -22,8 +22,9 @@ export default async function WebflowRichText({
     // Webflow fetch failed — fall through to empty state
   }
 
-  // TODO: use article.fieldData.sp for locale === "es" once Spanish content is ready
-  const html = article?.fieldData.en;
+  const html = locale === "es"
+    ? (article?.fieldData.es ?? article?.fieldData.richtext)
+    : article?.fieldData.richtext;
 
   if (!html) {
     return (
