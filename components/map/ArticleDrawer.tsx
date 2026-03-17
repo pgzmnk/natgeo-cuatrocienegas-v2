@@ -8,6 +8,7 @@ import ArticleDrawerContent from './ArticleDrawerContent';
 type DrawerSize = 'inset' | 'full';
 
 interface ArticleDrawerProps {
+    maxState?: DrawerSize;
     slug: string | null;
     lang: SimpleLocale;
     onClose: () => void;
@@ -207,7 +208,7 @@ const CollapseButton: React.FC<CollapseButtonProps> = ({ orientation, onClick })
 
 // ─── Main component ──────────────────────────────────────────────────────────
 
-export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ slug, lang, onClose, onSizeChange }) => {
+export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, lang, onClose, onSizeChange }) => {
     const desktopScrollRef = useRef<HTMLDivElement>(null);
     const mobileScrollRef = useRef<HTMLDivElement>(null);
     const [size, setSize] = useState<DrawerSize>('inset');
@@ -236,7 +237,10 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ slug, lang, onClos
     }, [onClose, size]);
 
     const toggleSize = () => {
-        const next: DrawerSize = size === 'inset' ? 'full' : 'inset';
+        const wantFull = size === 'inset';
+        const next: DrawerSize = wantFull
+            ? (maxState === 'inset' ? 'inset' : 'full')
+            : 'inset';
         setSize(next);
         onSizeChange?.(next);
     };
@@ -300,6 +304,7 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ slug, lang, onClos
                                     slug={slug}
                                     lang={lang}
                                     scrollContainerRef={desktopScrollRef as React.RefObject<HTMLElement>}
+                                    onClose={onClose}
                                 />
                             </div>
                         </div>
@@ -359,6 +364,7 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ slug, lang, onClos
                                     slug={slug}
                                     lang={lang}
                                     scrollContainerRef={mobileScrollRef as React.RefObject<HTMLElement>}
+                                    onClose={onClose}
                                 />
                             </div>
                         </div>

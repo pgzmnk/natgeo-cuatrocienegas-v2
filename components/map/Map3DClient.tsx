@@ -6,7 +6,7 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { ThreejsSceneLayer, Tileset } from "mapbox-3d-tiles";
 import * as THREE from "three";
 import MapMarkers from "./MapMarkers";
-import ArticleSidebar from "./ArticleSidebar";
+import LandingPanel from "./LandingPanel";
 import ArticleDrawer from "./ArticleDrawer";
 import Pegman, { PegmanRef } from "./Pegman";
 import MarkerTooltip from "./MarkerTooltip";
@@ -531,6 +531,12 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
     // The initial ?article= URL param is read in a useEffect (after hydration).
     const [articleSlug, setArticleSlug] = useState<string | null>(null);
     const [drawerSize, setDrawerSize] = useState<'inset' | 'full'>('inset');
+    // Landing panel: open by default unless a deep-link article is present on mount
+    const [landingPanelOpen, setLandingPanelOpen] = useState(() =>
+        typeof window !== 'undefined'
+            ? !new URLSearchParams(window.location.search).get('article')
+            : true
+    );
 
     const mapContainer = useRef<HTMLDivElement | null>(null);
     const map = useRef<mapboxgl.Map | null>(null);
@@ -547,7 +553,6 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
     } | null>(null);
     const prevArticleSlugRef = useRef<string | null>(null);
     const [mapReady, setMapReady] = useState(false);
-    const [selectedArticle, setSelectedArticle] = useState<ArticlePostDocument | null>(null);
     const [selectedLocation, setSelectedLocation] = useState<LocationData | null>(null);
     const [hoveredLocation, setHoveredLocation] = useState<LocationData | null>(null);
 
@@ -652,6 +657,13 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
         prevArticleSlugRef.current = articleSlug;
     }, [articleSlug]);
 
+    // When the article drawer closes, restore the landing panel
+    useEffect(() => {
+        if (!articleSlug) {
+            setLandingPanelOpen(true);
+        }
+    }, [articleSlug]);
+
     // Orbit functions
     const stopOrbit = useCallback(() => {
         if (orbitRef.current) {
@@ -700,25 +712,18 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
         return () => window.removeEventListener('popstate', readSlug);
     }, []);
 
-    // Sync URL param → selectedArticle/selectedLocation state
+    // Sync URL param → selectedLocation state
     useEffect(() => {
         if (!articleSlug) {
-            setSelectedArticle(null);
             setSelectedLocation(null);
             return;
         }
         const article = articles.find(a => a.uid === articleSlug);
         if (article) {
-            setSelectedArticle(article);
             const location = locations.find(loc => loc.id === article.id);
             if (location) setSelectedLocation(location);
         }
     }, [articleSlug, articles, locations]);
-
-    // Handle article selection from sidebar
-    const handleSelectArticle = useCallback((article: ArticlePostDocument) => {
-        openDrawer(article.uid!);
-    }, [openDrawer]);
 
     // Handle location selection from map markers
     const handleLocationSelect = useCallback((location: LocationData) => {
@@ -731,17 +736,6 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
 
     const handleMarkerLeave = useCallback(() => {
         setHoveredLocation(null);
-    }, []);
-
-    const handleMapInteraction = useCallback((enabled: boolean) => {
-        if (!map.current) return;
-        if (enabled) {
-            map.current.scrollZoom.enable();
-            map.current.dragPan.enable();
-        } else {
-            map.current.scrollZoom.disable();
-            map.current.dragPan.disable();
-        }
     }, []);
 
     const handleClearSelection = useCallback(() => {
@@ -1212,17 +1206,18 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang }) => {
                     />
                 )}
 
-                <ArticleSidebar
-                    articles={articles}
-                    selectedArticle={selectedArticle}
-                    onSelectArticle={handleSelectArticle}
-                    onOpenDrawer={openDrawer}
-                    onMapInteraction={handleMapInteraction}
-                    onClearSelection={handleClearSelection}
-                    lang={lang}
-                    drawerOpen={!!articleSlug}
-                    drawerSize={drawerSize}
-                />
+                {/* Landing panel — visible only when no article is open */}
+                {!articleSlug && (
+                    <LandingPanel
+                        open={landingPanelOpen}
+                        onClose={() => setLandingPanelOpen(false)}
+                        onOpen={() => setLandingPanelOpen(true)}
+                        articles={articles}
+                        selectedArticleSlug={articleSlug}
+                        onOpenArticle={openDrawer}
+                        lang={lang}
+                    />
+                )}
 
                 {/* Clipping Control Panel */}
                 {isDebugMode && (

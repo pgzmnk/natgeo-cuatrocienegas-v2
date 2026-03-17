@@ -10,6 +10,7 @@ interface ArticleDrawerContentProps {
     slug: string;
     lang: SimpleLocale;
     scrollContainerRef: React.RefObject<HTMLElement>;
+    onClose?: () => void;
 }
 
 
@@ -60,12 +61,32 @@ const GlassSkeleton = () => (
     </>
 );
 
-const NotFoundState = () => (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] px-8 text-center">
-        <p className="font-bamba-bold text-4xl text-[var(--color-pink)] mb-4">404</p>
+const NotFoundState = ({ onClose }: { onClose?: () => void }) => (
+    <div className="flex flex-col items-center justify-center min-h-[60vh] px-8 text-center gap-4">
+        <p className="font-bamba-bold text-4xl text-[var(--color-pink)] mb-2">404</p>
         <p className="font-averia-serif-libre text-lg text-gray-600 italic">
-            This story could not be found.
+            We couldn&apos;t find that article. Close this panel and tap a marker on the map to explore.
         </p>
+        {onClose && (
+            <button
+                onClick={onClose}
+                style={{
+                    marginTop: '8px',
+                    padding: '9px 20px',
+                    borderRadius: '8px',
+                    border: '1px solid rgba(0,0,0,0.15)',
+                    background: 'rgba(180,168,152,0.3)',
+                    cursor: 'pointer',
+                    fontFamily: 'var(--font-switzer, sans-serif)',
+                    fontSize: '13px',
+                    fontWeight: 500,
+                    color: 'rgba(0,0,0,0.65)',
+                    transition: 'background 0.15s',
+                }}
+            >
+                Close panel
+            </button>
+        )}
     </div>
 );
 
@@ -103,6 +124,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
     slug,
     lang,
     scrollContainerRef,
+    onClose,
 }) => {
     const [staleArticle, setStaleArticle] = useState<ArticlePostDocument | null>(null);
     const [webflowHtml, setWebflowHtml] = useState<string | null>(null);
@@ -180,8 +202,8 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
     }, [webflowHtml, slug]);
 
     if (status === 'loading' && !staleArticle) return <GlassSkeleton />;
-    if (status === 'notfound') return <NotFoundState />;
-    if (status === 'error' && !staleArticle) return <NotFoundState />;
+    if (status === 'notfound') return <NotFoundState onClose={onClose} />;
+    if (status === 'error' && !staleArticle) return <NotFoundState onClose={onClose} />;
 
     const article = staleArticle!;
 
