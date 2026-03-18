@@ -336,23 +336,29 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
         <div ref={overlayRef} className="absolute inset-0 bg-black z-50 pointer-events-none" />
 
         <div className="absolute top-16 sm:top-20 left-0 right-0 z-30">
-          <div className="relative w-full flex items-center justify-center h-14">
-            {timeline.map((item, i) => (
-              <div key={i} ref={el => { yearsRef.current[i] = el; }} onClick={() => onCardClick(i)} className="absolute cursor-pointer select-none origin-center hover:opacity-80" style={{ opacity: 0, left: '50%', transform: 'translateX(-50%)' }}>
-                <span className={`block font-bamba-bold whitespace-nowrap text-center text-4xl sm:text-5xl transition-colors duration-300 ${i === activeIdx ? 'text-[var(--color-pink)]' : 'text-white'}`}>{item.year}</span>
-              </div>
-            ))}
+          <div className="container mx-auto px-4">
+            <div className="relative w-full flex items-center justify-center h-14">
+              {timeline.map((item, i) => (
+                <div key={i} ref={el => { yearsRef.current[i] = el; }} onClick={() => onCardClick(i)} className="absolute cursor-pointer select-none origin-center hover:opacity-80" style={{ opacity: 0, left: '50%', transform: 'translateX(-50%)' }}>
+                  <span className={`block font-bamba-bold whitespace-nowrap text-center text-4xl sm:text-5xl transition-colors duration-300 ${i === activeIdx ? 'text-[var(--color-pink)]' : 'text-white'}`}>{item.year}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-30 flex gap-2">
-          {timeline.map((_, i) => (
-            <button key={i} onClick={() => onCardClick(i)} className={`h-2 rounded-full transition-all duration-300 ${i === activeIdx ? 'bg-[#FFCE00] w-6' : 'bg-white/30 hover:bg-white/50 w-2'}`} />
-          ))}
+        <div className="absolute bottom-8 left-0 right-0 z-30">
+          <div className="container mx-auto px-4 flex justify-center">
+            <div className="flex gap-2">
+              {timeline.map((_, i) => (
+                <button key={i} onClick={() => onCardClick(i)} className={`h-2 rounded-full transition-all duration-300 ${i === activeIdx ? 'bg-[#FFCE00] w-6' : 'bg-white/30 hover:bg-white/50 w-2'}`} />
+              ))}
+            </div>
+          </div>
         </div>
 
-        <div className="absolute inset-0 flex items-center justify-center py-16 sm:py-20">
-          <div className="relative" style={{ width: cardWidth, aspectRatio: CARD_ASPECT_RATIO, maxHeight: 'calc(100vh - 140px)' }}>
+        <div className="absolute inset-0 flex items-center justify-center pt-36 sm:pt-40 pb-12">
+          <div className="relative" style={{ width: cardWidth, aspectRatio: CARD_ASPECT_RATIO, maxHeight: 'calc(100vh - 220px)' }}>
             {timeline.map((item, i) => {
               const href = getArticleHref(item);
               const isActive = i === activeIdx;
@@ -369,18 +375,29 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
                       {item.image?.url && <PrismicNextImage field={item.image} fill className={imageFit} sizes={`${cardWidth}px`} priority={i <= 2} fallbackAlt="" />}
                     </div>
                     <div className="p-4 flex-shrink-0">
-                      <div className={`mb-1 ${subFont} ${subWeight} text-xs sm:text-sm line-clamp-1`}>
-                        <RichText field={item.year_subtitle} config={{ textColor: '#ffffff', textAlign: 'text-left', animated: false, maxWidth: '100%' }} />
-                      </div>
-                      <div className={`${descFont} ${descWeight} text-xs sm:text-sm leading-relaxed mb-3`}>
-                        <RichText field={item.description} config={{ textColor: 'rgba(255,255,255,0.7)', textAlign: 'text-left', animated: false, maxWidth: '100%' }} />
-                      </div>
-                      <div className="flex items-center justify-between pt-3 border-t border-white/10">
-                        {href ? <TransitionLink href={href} className="font-poppins text-[var(--color-pink)] text-sm font-medium hover:underline">Read more →</TransitionLink> : <span />}
-                        <button onClick={e => { e.preventDefault(); e.stopPropagation(); setShareOpen({ url: typeof window !== 'undefined' ? window.location.href : '', title: item.year || 'Cuatro Ciénegas', image: item.image?.url ?? undefined }); }} className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/70 hover:text-white transition-all" aria-label="Share">
+                      {/* Subtitle row with share button on right */}
+                      <div className="flex items-start justify-between gap-2 mb-1">
+                        <div className={`flex-1 min-w-0 ${subFont} ${subWeight} text-xs sm:text-sm line-clamp-1`}>
+                          <RichText field={item.year_subtitle} config={{ textColor: '#ffffff', textAlign: 'text-left', animated: false, maxWidth: '100%' }} />
+                        </div>
+                        <button
+                          onClick={e => { e.preventDefault(); e.stopPropagation(); setShareOpen({ url: typeof window !== 'undefined' ? window.location.href : '', title: item.year || 'Cuatro Ciénegas', image: item.image?.url ?? undefined }); }}
+                          className="flex-shrink-0 w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/70 hover:text-white transition-all"
+                          aria-label="Share"
+                        >
                           <ShareIcon />
                         </button>
                       </div>
+                      {/* Description */}
+                      <div className={`${descFont} ${descWeight} text-xs sm:text-sm leading-relaxed`}>
+                        <RichText field={item.description} config={{ textColor: 'rgba(255,255,255,0.7)', textAlign: 'text-left', animated: false, maxWidth: '100%' }} />
+                      </div>
+                      {/* Read more — no border line, just simple margin */}
+                      {href && (
+                        <div className="mt-2">
+                          <TransitionLink href={href} className="font-poppins text-[var(--color-pink)] text-sm font-medium hover:underline">Read more →</TransitionLink>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
