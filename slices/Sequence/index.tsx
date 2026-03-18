@@ -39,7 +39,7 @@ interface ImageData {
 }
 
 /** Per-section band on 0–100 timeline: fade-in, long hold, slower fade-out, gap */
-const BAND_FADE_IN_FRAC = 0.12;git st
+const BAND_FADE_IN_FRAC = 0.12;
 const BAND_FADE_OUT_START_FRAC = 0.72;
 const BAND_FADE_OUT_FRAC = 0.2;
 const TEXT_SCRUB_SEC = 1.05;
@@ -467,7 +467,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
                   onClick={skipToLightweight}
                   className="text-white/50 hover:text-white/90 text-xs font-inter tracking-widest uppercase transition-colors duration-200 border border-white/20 hover:border-white/50 rounded-full px-5 py-2"
                 >
-                  Skip — fast mode
+                  Skip animation — slow connection
                 </button>
               </div>
             </div>
