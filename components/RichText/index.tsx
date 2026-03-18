@@ -1,6 +1,6 @@
 'use client';
 
-import { FC, ReactNode, ReactElement } from 'react';
+import { FC, ReactNode, ReactElement, Fragment, isValidElement, cloneElement } from 'react';
 import { RichTextField, isFilled } from '@prismicio/client';
 import { PrismicRichText, JSXMapSerializer } from '@prismicio/react';
 import Image from 'next/image';
@@ -61,6 +61,43 @@ export const extractTextFromChildren = (children: ReactNode): string => {
   }
 
   return '';
+};
+
+// Recursively walk children and turn `\n` into <br /> so that
+// soft line breaks added in Prismic are respected in the UI.
+const renderWithLineBreaks = (children: ReactNode): ReactNode => {
+  if (typeof children === 'string' || typeof children === 'number') {
+    const text = String(children);
+    if (!text.includes('\n')) return text;
+
+    const parts = text.split('\n');
+    const nodes: ReactNode[] = [];
+
+    parts.forEach((part, index) => {
+      if (index > 0) {
+        nodes.push(<br key={`br-${index}`} />);
+      }
+      if (part.length > 0) {
+        nodes.push(part);
+      }
+    });
+
+    return nodes;
+  }
+
+  if (Array.isArray(children)) {
+    return children.map((child, index) => (
+      <Fragment key={index}>{renderWithLineBreaks(child)}</Fragment>
+    ));
+  }
+
+  if (isValidElement<ElementProps>(children)) {
+    const element = children as ReactElement<ElementProps>;
+    const withProcessedChildren = renderWithLineBreaks(element.props?.children);
+    return cloneElement(element, element.props, withProcessedChildren);
+  }
+
+  return children;
 };
 
 // Check if children contains inline React elements (bold, italic, links, etc.)
@@ -205,9 +242,23 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
       const className = `${bodyFontClass} ${spacingClass} ${textAlignClass} ${centerClass} leading-relaxed`;
       const style = { fontSize: bodyFontSize, lineHeight: bodyLineHeight, color: textColor, maxWidth: effectiveMaxWidth };
 
-      // If not animated or has inline elements (bold, italic, etc.), render directly to preserve formatting
-      if (!animated || hasInlineElements(children)) {
-        return <p className={className} style={style}>{children}</p>;
+      // If not animated, render with explicit <br /> elements for Prismic soft line breaks
+      // while preserving any inline formatting.
+      if (!animated) {
+        return (
+          <p className={className} style={style}>
+            {renderWithLineBreaks(children)}
+          </p>
+        );
+      }
+
+      // If animated but has inline elements (bold, italic, etc.), render directly to preserve formatting
+      if (hasInlineElements(children)) {
+        return (
+          <p className={className} style={style}>
+            {children}
+          </p>
+        );
       }
 
       return (

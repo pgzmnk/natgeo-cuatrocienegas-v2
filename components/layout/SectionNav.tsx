@@ -130,13 +130,13 @@ export default function SectionNav() {
             {/* Hover tooltip — slides out to the right of the sidebar */}
             <span
               className="
-                absolute left-full ml-3
-                px-3 py-1.5
-                text-base text-white whitespace-nowrap
-                bg-black/70 rounded
+                absolute left-full ml-4
+                px-4 py-2
+                text-xl font-bamba-bold text-[var(--color-pink)] whitespace-nowrap
+                bg-black/80 rounded-lg shadow-lg
                 pointer-events-none
                 opacity-0 group-hover:opacity-100
-                -translate-x-1 group-hover:translate-x-0
+                -translate-x-2 group-hover:translate-x-0
                 transition-all duration-200
               "
             >

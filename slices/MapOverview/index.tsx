@@ -394,21 +394,37 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
   const handleHistory = () => {
     if (typeof window === "undefined") return;
     const win = window as unknown as WindowWithLenis;
-    const nextSlice = containerRef.current?.nextElementSibling as HTMLElement | null;
+    const currentSlice = containerRef.current;
+    const nextSlice = currentSlice?.nextElementSibling as HTMLElement | null;
 
-    if (nextSlice) {
-      const scrollTarget = nextSlice.getBoundingClientRect().top + window.scrollY;
+    // First, gently scroll to (or keep) the bottom of the current slice,
+    // then after a short pause, continue into the next slice.
+    const scrollTo = (target: number | string) => {
       if (win.lenis) {
-        win.lenis.scrollTo(scrollTarget);
+        win.lenis.scrollTo(target, { duration: 1 });
       } else {
-        window.scrollTo({ top: scrollTarget, behavior: "smooth" });
+        const top = typeof target === "number" ? target : document.body.scrollHeight;
+        window.scrollTo({ top, behavior: "smooth" });
       }
+    };
+
+    if (currentSlice) {
+      const sliceRect = currentSlice.getBoundingClientRect();
+      const bottomTarget = sliceRect.top + window.scrollY + sliceRect.height - window.innerHeight;
+      scrollTo(bottomTarget);
+
+      if (nextSlice) {
+        const nextTarget = nextSlice.getBoundingClientRect().top + window.scrollY;
+        // Pause briefly at the bottom of the current slice before continuing.
+        window.setTimeout(() => {
+          scrollTo(nextTarget);
+        }, 900);
+      }
+    } else if (nextSlice) {
+      const nextTarget = nextSlice.getBoundingClientRect().top + window.scrollY;
+      scrollTo(nextTarget);
     } else {
-      if (win.lenis) {
-        win.lenis.scrollTo("bottom");
-      } else {
-        window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
-      }
+      scrollTo("bottom");
     }
   };
 
