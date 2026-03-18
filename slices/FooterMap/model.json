@@ -1,0 +1,18 @@
+{
+  "id": "footer_map",
+  "type": "SharedSlice",
+  "name": "Footer Map",
+  "description": "Landing page footer with lazy-loaded flat Mapbox satellite map background",
+  "variations": [
+    {
+      "id": "default",
+      "name": "Default",
+      "docURL": "...",
+      "version": "initial",
+      "description": "Full-viewport footer with satellite map background",
+      "imageUrl": "",
+      "primary": {},
+      "items": {}
+    }
+  ]
+}
