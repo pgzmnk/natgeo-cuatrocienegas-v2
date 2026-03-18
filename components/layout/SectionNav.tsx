@@ -78,20 +78,56 @@ export default function SectionNav() {
     }));
   }, [isHomePage]);
 
-  // IntersectionObserver for active tracking
+  // IntersectionObserver for active tracking — choose section whose center
+  // is closest to the viewport center among visible sections. This avoids
+  // pinned sections (Sequence, HorizontalScroll, etc.) "sticking" as active
+  // when you scroll back up.
   useEffect(() => {
     if (!isHomePage || sections.length === 0) return;
 
-    const observers = sections.map(({ id, el }) => {
-      const obs = new IntersectionObserver(
-        ([entry]) => { if (entry.isIntersecting) setActiveId(id); },
-        { threshold: 0.3 }
-      );
-      obs.observe(el);
-      return obs;
-    });
+    const recomputeActive = () => {
+      const viewportHeight =
+        window.innerHeight || document.documentElement.clientHeight || 0;
+      if (!viewportHeight) return;
 
-    return () => observers.forEach(obs => obs.disconnect());
+      let bestId: string | null = null;
+      let bestDistance = Infinity;
+
+      sections.forEach(({ id, el }) => {
+        const rect = el.getBoundingClientRect();
+        const isVisible = rect.bottom > 0 && rect.top < viewportHeight;
+        if (!isVisible) return;
+
+        const sectionCenter = rect.top + rect.height / 2;
+        const viewportCenter = viewportHeight / 2;
+        const distance = Math.abs(sectionCenter - viewportCenter);
+
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          bestId = id;
+        }
+      });
+
+      if (bestId) {
+        setActiveId(prev => (prev === bestId ? prev : bestId));
+      }
+    };
+
+    const observer = new IntersectionObserver(
+      () => {
+        recomputeActive();
+      },
+      {
+        threshold: [0, 0.1, 0.25, 0.5, 0.75, 1],
+      },
+    );
+
+    sections.forEach(({ el }) => observer.observe(el));
+
+    // Initial computation in case first section is already in view
+    recomputeActive();
+
+    return () => observer.disconnect();
   }, [isHomePage, sections]);
 
   // Listen for pinned:wheel events — supplementary awareness
