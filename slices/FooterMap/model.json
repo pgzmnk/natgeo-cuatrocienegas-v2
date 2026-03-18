@@ -11,7 +11,15 @@
       "version": "initial",
       "description": "Full-viewport footer with satellite map background",
       "imageUrl": "",
-      "primary": {},
+      "primary": {
+        "nav_title": {
+          "type": "Text",
+          "config": {
+            "label": "Nav Title",
+            "placeholder": "Section name for navigation"
+          }
+        }
+      },
       "items": {}
     }
   ]

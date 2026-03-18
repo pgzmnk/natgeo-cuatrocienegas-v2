@@ -120,6 +120,7 @@ const FooterMap: FC<FooterMapProps> = ({ slice }) => {
       ref={containerRef}
       data-slice-type={slice.slice_type}
       data-slice-variation={slice.variation}
+      data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined}
       style={{ position: "relative", minHeight: "100vh", background: "#000" }}
     >
       {/* Map fills the entire section */}

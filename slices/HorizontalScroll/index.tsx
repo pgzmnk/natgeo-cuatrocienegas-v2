@@ -74,17 +74,6 @@ function parseCardParamToIndex(cardParam: string | null): number | null {
   return n <= 0 ? 0 : n - 1;
 }
 
-function renderYearWithBreaks(year: string): ReactNode {
-  const parts = (year || '').trim().split(/\s+/).filter(Boolean);
-  if (parts.length <= 1) return year;
-  return parts.map((p, idx) => (
-    <span key={`${p}-${idx}`}>
-      {p}
-      {idx < parts.length - 1 ? <br /> : null}
-    </span>
-  ));
-}
-
 const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
@@ -162,11 +151,19 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
   const syncUrlForIndex = useCallback((idx: number) => {
     if (typeof window === 'undefined') return;
+
+    const current = new URL(window.location.href);
+    const currentSection = current.searchParams.get('section');
+    const hasCardParam = current.searchParams.has('card');
+
+    // Only keep syncing the URL when we are in an explicit
+    // horizontal_scroll deep-link (section + card present).
+    if (currentSection !== 'horizontal_scroll' || !hasCardParam) return;
+
     const i = Math.max(0, Math.min(count - 1, idx));
-    const u = new URL(window.location.href);
-    u.searchParams.set('section', 'horizontal_scroll');
-    u.searchParams.set('card', String(i + 1)); // 1-based in URL
-    window.history.replaceState({}, '', u.toString());
+    current.searchParams.set('section', 'horizontal_scroll');
+    current.searchParams.set('card', String(i + 1)); // 1-based in URL
+    window.history.replaceState({}, '', current.toString());
   }, [count]);
 
   const fadeIn = useCallback((from: 'top' | 'bottom') => {
@@ -249,8 +246,6 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
             {timeline.map((item, i) => {
               const href = getArticleHref(item);
               const isActive = i === activeIdx;
-              const subFont = FONTS[item.year_subtitle_font_family ?? ''] ?? 'font-switzer';
-              const subWeight = WEIGHTS[item.year_subtitle_font_weight ?? ''] ?? 'font-medium';
               const descFont = FONTS[item.description_font_family ?? ''] ?? 'font-inter';
               const descWeight = WEIGHTS[item.description_font_weight ?? ''] ?? 'font-normal';
               const imageFit = item.image_fit === 'contain' ? 'object-contain' : 'object-cover';
@@ -263,8 +258,8 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
                       {item.year ? (
                         <div className="absolute top-3 right-3 z-10">
                           <div className="px-3 py-2 rounded-xl bg-black/55 border border-white/15 backdrop-blur-sm">
-                            <div className="font-bamba-bold text-white text-lg sm:text-xl leading-[0.95] text-right">
-                              {renderYearWithBreaks(item.year)}
+                            <div className="font-bamba-bold text-white text-lg sm:text-xl leading-[0.95] text-right whitespace-nowrap">
+                              {item.year}
                             </div>
                           </div>
                         </div>
@@ -272,7 +267,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
                     </div>
                     <div className="p-4 flex-shrink-0">
                       <div className="flex items-start justify-between gap-3 mb-2">
-                        <div className={`min-w-0 flex-1 ${subFont} ${subWeight} text-xs sm:text-sm line-clamp-2`}>
+                        <div className="min-w-0 flex-1 font-bamba-bold text-xs sm:text-sm font-medium line-clamp-2">
                           <RichText field={item.year_subtitle} config={{ textColor: '#ffffff', textAlign: 'text-left', animated: false, maxWidth: '100%' }} />
                         </div>
                         <button

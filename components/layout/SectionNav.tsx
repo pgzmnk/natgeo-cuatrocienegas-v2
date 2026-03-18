@@ -2,10 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-
-interface WindowWithLenis extends Window {
-  lenis?: { scrollTo: (target: number, options?: Record<string, unknown>) => void };
-}
+import { scrollToElement } from '@/utils/scrollTo';
 
 const LABEL_MAP: Record<string, string> = {
   sequence: 'Intro',
@@ -18,9 +15,16 @@ function sliceLabel(type: string): string {
   return LABEL_MAP[type] ?? type.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 }
 
+function slugLabel(slug: string): string {
+  return slug.replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+}
+
 interface Section {
   id: string;
+  slug: string | null;
+  type: string;
   label: string;
+  iconUrl: string | null;
   el: Element;
 }
 
@@ -58,7 +62,19 @@ export default function SectionNav() {
     const els = Array.from(document.querySelectorAll('[data-slice-type]'));
     setSections(els.map((el, i) => {
       const type = el.getAttribute('data-slice-type') ?? `section_${i}`;
-      return { id: `${type}-${i}`, label: sliceLabel(type), el };
+      const rawLabel = el.getAttribute('data-nav-title');
+      const iconUrl = el.getAttribute('data-nav-icon');
+      const slugAttr = el.getAttribute('id')?.trim() || '';
+      return {
+        id: `${type}-${i}`,
+        type,
+        slug: slugAttr || null,
+        label: (rawLabel && rawLabel.trim().length > 0)
+          ? rawLabel
+          : (slugAttr ? slugLabel(slugAttr) : sliceLabel(type)),
+        iconUrl: (iconUrl && iconUrl.trim().length > 0) ? iconUrl : null,
+        el,
+      };
     }));
   }, [isHomePage]);
 
@@ -86,9 +102,16 @@ export default function SectionNav() {
     return () => window.removeEventListener('pinned:wheel', onPinnedWheel);
   }, [isHomePage]);
 
-  const scrollTo = (el: Element) => {
-    const top = el.getBoundingClientRect().top + window.scrollY;
-    (window as WindowWithLenis).lenis?.scrollTo(top, { duration: 1.2 });
+  const handleClick = (section: Section) => {
+    scrollToElement(section.el);
+
+    // Update ?section=<slug or slice_type> in URL without reload
+    const url = new URL(window.location.href);
+    const value = section.slug || section.type;
+    url.searchParams.set('section', value);
+    // clear card param when jumping via section nav
+    url.searchParams.delete('card');
+    window.history.replaceState(window.history.state, '', url.toString());
   };
 
   if (!isHomePage || sections.length === 0) return null;
@@ -99,17 +122,18 @@ export default function SectionNav() {
       className="fixed left-0 top-1/2 -translate-y-1/2 z-50 hidden md:flex flex-col items-center py-3 gap-1 bg-black/20 backdrop-blur-sm rounded-r-md"
       style={{ width: 40 }}
     >
-      {sections.map(({ id, label, el }) => {
+      {sections.map((section) => {
+        const { id, label, iconUrl } = section;
         const isActive = activeId === id;
         return (
           <div key={id} className="relative group flex items-center justify-center w-full">
             {/* Hover tooltip — slides out to the right of the sidebar */}
             <span
               className="
-                absolute left-full ml-2
-                px-2 py-1
-                text-xs text-white whitespace-nowrap
-                bg-black/60 rounded
+                absolute left-full ml-3
+                px-3 py-1.5
+                text-base text-white whitespace-nowrap
+                bg-black/70 rounded
                 pointer-events-none
                 opacity-0 group-hover:opacity-100
                 -translate-x-1 group-hover:translate-x-0
@@ -121,11 +145,11 @@ export default function SectionNav() {
 
             {/* Square button */}
             <button
-              onClick={() => scrollTo(el)}
+              onClick={() => handleClick(section)}
               aria-label={label}
               title={label}
               className={`
-                w-7 h-7 flex items-center justify-center
+                w-7 h-7 flex items-center justify-center cursor-pointer
                 transition-all duration-300 rounded-sm
                 ${isActive
                   ? 'bg-white/20 scale-110'
@@ -133,7 +157,18 @@ export default function SectionNav() {
                 }
               `}
             >
-              <DiamondIcon active={isActive} />
+              {iconUrl ? (
+                <img
+                  src={iconUrl}
+                  alt=""
+                  className={`w-4 h-4 object-contain transition-opacity duration-300 ${isActive ? 'opacity-100' : 'opacity-60 group-hover:opacity-80'}`}
+                  loading="lazy"
+                  decoding="async"
+                  draggable={false}
+                />
+              ) : (
+                <DiamondIcon active={isActive} />
+              )}
             </button>
           </div>
         );

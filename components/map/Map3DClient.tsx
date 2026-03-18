@@ -22,6 +22,11 @@ interface TilesetConfig {
     id: string;
     url: string;
     positionz: number;
+    /**
+     * Slug used to associate this tileset with an article.
+     * We match this against Prismic article UID (after normalization).
+     */
+    slug?: string;
     clipY?: number; // % of height to keep (50 = bottom half, 100 = no clip)
     clipYawDeg?: number; // rotation (degrees) of clipping volume around world Z
     hide?: boolean;
@@ -38,7 +43,7 @@ type ClippingBox = {
 const FULL_BOX: ClippingBox = { xMin: 0, xMax: 1, yMin: 0, yMax: 1, zMin: 0, zMax: 1 };
 
 function normalizeTilesetKey(value: string): string {
-    // Normalize for fuzzy matching between article fields and tileset ids.
+    // Normalize for matching between article UID/name/title and tileset ids/slugs.
     // Keep alphanumerics, '-' and '_' since tilesets.json uses both.
     return (value ?? "")
         .toLowerCase()
@@ -49,48 +54,69 @@ function normalizeTilesetKey(value: string): string {
         .replace(/^-|-$/g, "");
 }
 
-function getTilesetIdForSelectedLocation(
+type ClippingTilesetEntry = {
+    id: string;
+    group: THREE.Object3D;
+    bounds: THREE.Box3 | null;
+    /**
+     * Normalized slug used for article <-> tileset mapping.
+     * Derived from TilesetConfig.slug (preferred) or TilesetConfig.id.
+     */
+    slugKey?: string;
+};
+
+function getTilesetIdsForSelectedLocation(
     selectedLocation: LocationData | null,
-    tilesetIds: string[]
-): string | null {
-    if (!selectedLocation) return null;
-    if (!tilesetIds.length) return null;
+    tilesets: ClippingTilesetEntry[]
+): string[] {
+    if (!selectedLocation) return [];
+    if (!tilesets.length) return [];
 
-    // Fast path: exact match by uid (deep-link slug)
-    if (selectedLocation.uid && tilesetIds.includes(selectedLocation.uid)) {
-        return selectedLocation.uid;
+    const uidKey = selectedLocation.uid ? normalizeTilesetKey(selectedLocation.uid) : "";
+
+    const matched: string[] = [];
+
+    if (uidKey) {
+        for (const t of tilesets) {
+            if (t.slugKey && t.slugKey === uidKey) {
+                matched.push(t.id);
+            }
+        }
     }
 
-    const candidates = [
-        selectedLocation.uid,
-        selectedLocation.name,
-        selectedLocation.title,
-    ]
-        .filter((v): v is string => !!v)
-        .map(normalizeTilesetKey)
-        .filter(Boolean);
+    // Fallback: keep prior fuzzy behaviour using name/title against tileset ids,
+    // in case some tilesets don't yet have a slug configured.
+    if (!matched.length) {
+        const candidates = [
+            selectedLocation.uid,
+            selectedLocation.name,
+            selectedLocation.title,
+        ]
+            .filter((v): v is string => !!v)
+            .map(normalizeTilesetKey)
+            .filter(Boolean);
 
-    if (!candidates.length) return null;
+        if (!candidates.length) return [];
 
-    // Build normalized lookup once.
-    const byNormalized = new Map<string, string>();
-    for (const id of tilesetIds) {
-        byNormalized.set(normalizeTilesetKey(id), id);
-        // Also allow '-'/'_' interchange.
-        byNormalized.set(normalizeTilesetKey(id).replace(/_/g, "-"), id);
-        byNormalized.set(normalizeTilesetKey(id).replace(/-/g, "_"), id);
+        const idLookup = new Map<string, string>();
+        for (const t of tilesets) {
+            const base = normalizeTilesetKey(t.id);
+            idLookup.set(base, t.id);
+            idLookup.set(base.replace(/_/g, "-"), t.id);
+            idLookup.set(base.replace(/-/g, "_"), t.id);
+        }
+
+        for (const c of candidates) {
+            const direct = idLookup.get(c);
+            if (direct && !matched.includes(direct)) matched.push(direct);
+            const dash = idLookup.get(c.replace(/_/g, "-"));
+            if (dash && !matched.includes(dash)) matched.push(dash);
+            const underscore = idLookup.get(c.replace(/-/g, "_"));
+            if (underscore && !matched.includes(underscore)) matched.push(underscore);
+        }
     }
 
-    for (const c of candidates) {
-        const direct = byNormalized.get(c);
-        if (direct) return direct;
-        const dash = byNormalized.get(c.replace(/_/g, "-"));
-        if (dash) return dash;
-        const underscore = byNormalized.get(c.replace(/-/g, "_"));
-        if (underscore) return underscore;
-    }
-
-    return null;
+    return matched;
 }
 
 // Compute world-space bounding box for all meshes in a group
@@ -222,7 +248,7 @@ async function add3DTilesLayers(
     mapInstance: mapboxgl.Map,
     isDebugMode: boolean,
     clippingDataRef: React.MutableRefObject<{
-        tilesets: Array<{ id: string; group: THREE.Object3D; bounds: THREE.Box3 | null }>;
+        tilesets: ClippingTilesetEntry[];
         renderer: THREE.WebGLRenderer | null;
     }>,
     clippingStateRef: React.MutableRefObject<{ enabled: boolean; boxesById: Record<string, ClippingBox>; yawDegById: Record<string, number> }>,
@@ -242,7 +268,7 @@ async function add3DTilesLayers(
         mapInstance.addLayer(scene);
 
         // Track all tileset groups for per-tileset axis-aligned clipping
-        const tilesetsLocal: Array<{ id: string; group: THREE.Object3D; bounds: THREE.Box3 | null }> = [];
+        const tilesetsLocal: ClippingTilesetEntry[] = [];
         const tilesetObjects: Array<{ id: string; tileset: Tileset }> = [];
 
         // Enable local clipping on the WebGL renderer after the layer is added
@@ -285,7 +311,12 @@ async function add3DTilesLayers(
 
                         const existing = tilesetsLocal.find((t) => t.id === config.id);
                         if (!existing) {
-                            tilesetsLocal.push({ id: config.id, group: loadedTileset.group, bounds: null });
+                            tilesetsLocal.push({
+                                id: config.id,
+                                group: loadedTileset.group,
+                                bounds: null,
+                                slugKey: config.slug ? normalizeTilesetKey(config.slug) : normalizeTilesetKey(config.id),
+                            });
                         }
                         if (isDebugMode) console.log(`[Clipping] Tileset loaded: ${config.id}`);
 
@@ -369,11 +400,11 @@ async function add3DTilesLayers(
             // Store data for dynamic clipping (per tileset)
             clippingDataRef.current.tilesets = tilesetsLocal;
 
-            // Apply initial visibility: show only the tileset matching the currently selected location
+            // Apply initial visibility: show tilesets matching the currently selected location
             const sel = selectedLocationRef.current;
-            const visibleId = getTilesetIdForSelectedLocation(sel, tilesetsLocal.map((t) => t.id));
+            const visibleIds = getTilesetIdsForSelectedLocation(sel, tilesetsLocal);
             tilesetsLocal.forEach(({ id, group }) => {
-                group.visible = !!visibleId && id === visibleId;
+                group.visible = visibleIds.includes(id);
             });
 
             // If clipping was enabled before bounds were ready, apply once now
@@ -1112,9 +1143,9 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
     useEffect(() => {
         const tilesets = clippingDataRef.current.tilesets;
         if (!tilesets.length) return;
-        const visibleId = getTilesetIdForSelectedLocation(selectedLocation, tilesets.map((t) => t.id));
+        const visibleIds = getTilesetIdsForSelectedLocation(selectedLocation, tilesets);
         tilesets.forEach(({ id, group }) => {
-            group.visible = !!visibleId && id === visibleId;
+            group.visible = visibleIds.includes(id);
         });
     }, [selectedLocation]);
 

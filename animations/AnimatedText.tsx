@@ -23,13 +23,40 @@ interface AnimatedTextProps {
 
 const extractTextFromChildren = (children: ReactNode): string => {
   if (typeof children === 'string') return children;
+  if (typeof children === 'number') return String(children);
+
   if (Array.isArray(children)) {
-    return children.map(child => extractTextFromChildren(child)).join('');
+    const parts = children
+      .map(child => extractTextFromChildren(child))
+      .filter(part => part.length > 0);
+
+    if (parts.length === 0) return '';
+    if (parts.length === 1) return parts[0];
+
+    let result = '';
+    for (let i = 0; i < parts.length; i++) {
+      const current = parts[i];
+      if (!current) continue;
+
+      const prev = result;
+      const prevEndsWithSpace = prev.length > 0 && /\s$/.test(prev);
+      const currentStartsWithSpace = /^\s/.test(current);
+
+      if (prev && !prevEndsWithSpace && !currentStartsWithSpace) {
+        result += ' ';
+      }
+
+      result += current;
+    }
+
+    return result;
   }
+
   if (children && typeof children === 'object' && 'props' in children) {
     const element = children as React.ReactElement<{ children?: ReactNode }>;
     return extractTextFromChildren(element.props?.children);
   }
+
   return '';
 };
 
