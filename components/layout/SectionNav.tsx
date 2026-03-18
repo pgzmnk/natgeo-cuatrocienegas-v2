@@ -82,7 +82,7 @@ export default function SectionNav() {
             key={id}
             onClick={() => scrollTo(sections.find(s => s.id === id)!)}
             aria-label={label}
-            className={`group relative flex items-center gap-3 px-3 py-3 transition-all duration-300 ${
+            className={`group relative flex items-center px-3 py-3 transition-all duration-300 ${
               isActive ? 'bg-white/20' : 'hover:bg-white/10'
             }`}
           >
@@ -98,10 +98,8 @@ export default function SectionNav() {
                 </svg>
               )}
             </div>
-            {/* Label — always visible, theme font */}
-            <span className={`font-bamba-bold text-base whitespace-nowrap transition-all duration-300 ${
-              isActive ? 'text-white' : 'text-white/50 group-hover:text-white/80'
-            }`}>
+            {/* Tooltip label — only on hover, slides in from left */}
+            <span className="absolute left-full ml-2 font-bamba-bold text-base whitespace-nowrap bg-black/60 backdrop-blur-sm text-white px-2 py-1 rounded-md pointer-events-none opacity-0 group-hover:opacity-100 transition-all duration-200 translate-x-1 group-hover:translate-x-0">
               {label}
             </span>
             {/* Active indicator line */}
