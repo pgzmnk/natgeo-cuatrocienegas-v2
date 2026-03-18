@@ -11,6 +11,7 @@ import RichText from '@/components/RichText';
 import TransitionLink from '@/animations/TransitionLink';
 import { getLocalizedSection } from '@/utils/documentType';
 import { SimpleLocale } from '@/i18n';
+import { useSearchParams } from 'next/navigation';
 import usePinnedScroll from '@/hooks/usePinnedScroll';
 import useHydrationReady from '@/hooks/useHydrationReady';
 
@@ -59,7 +60,8 @@ const CARD_WIDTH_DESKTOP = 420;
 const CARD_GAP_DESKTOP = 28;
 const PEEK_AMOUNT = 50;
 const CARD_ASPECT_RATIO = 9 / 16;
-const YEAR_GAP = 32;
+const YEAR_WIDTH = 180;
+const YEAR_GAP = 24;
 
 const SOCIAL_ICONS: Record<string, ReactNode> = {
   Facebook: <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />,
@@ -171,6 +173,8 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
   const [shareOpen, setShareOpen] = useState<{ url: string; title: string; image?: string } | null>(null);
   const [activeIdx, setActiveIdx] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
+
+  const searchParams = useSearchParams();
 
   const timeline = slice.primary.timeline as TimelineItem[] | undefined;
   const count = timeline?.length ?? 0;
@@ -295,7 +299,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
     innerRef,
     totalItems: count,
     onNavigate: (idx) => {
-      goTo(idx, true, () => {}, isMobile);
+      goTo(idx, true, () => { }, isMobile);
       setCurrentIndex(idx);
     },
     onFadeIn: fadeIn,
@@ -306,7 +310,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
   const onCardClick = (idx: number) => {
     if (currentIndex.current === idx) return;
-    goTo(idx, true, () => {}, isMobile);
+    goTo(idx, true, () => { }, isMobile);
     setCurrentIndex(idx);
   };
 
@@ -316,6 +320,22 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
     updateCards(0, false, isMobile);
     ScrollTrigger.refresh();
   }, { scope: containerRef, dependencies: [ready, count, isMobile] });
+
+  // Jump to a specific card when loaded via ?slice=horizontal_scroll&card=N
+  useEffect(() => {
+    if (!ready || !count) return;
+    if (searchParams.get('section') !== 'horizontal_scroll') return;
+    const cardParam = searchParams.get('card');
+    if (cardParam === null) return;
+    const idx = parseInt(cardParam, 10);
+    if (isNaN(idx) || idx < 0 || idx >= count) return;
+    // Delay to let GSAP initial layout settle
+    const id = setTimeout(() => {
+      goTo(idx, false, undefined, isMobile);
+      setCurrentIndex(idx);
+    }, 700);
+    return () => clearTimeout(id);
+  }, [ready, count, searchParams, goTo, isMobile, setCurrentIndex]);
 
   const getArticleHref = (item: TimelineItem): string | null => {
     if (!isFilled.link(item.article) || !item.article) return null;
@@ -335,26 +355,20 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       <div ref={innerRef} className="relative w-full overflow-hidden" style={{ height: '100dvh' }}>
         <div ref={overlayRef} className="absolute inset-0 bg-black z-50 pointer-events-none" />
 
-        <div className="absolute top-16 sm:top-20 left-0 right-0 z-30">
-          <div className="container mx-auto px-4">
-            <div className="relative w-full flex items-center justify-center h-14">
-              {timeline.map((item, i) => (
-                <div key={i} ref={el => { yearsRef.current[i] = el; }} onClick={() => onCardClick(i)} className="absolute cursor-pointer select-none origin-center hover:opacity-80" style={{ opacity: 0, left: '50%', transform: 'translateX(-50%)' }}>
-                  <span className={`block font-bamba-bold whitespace-nowrap text-center text-4xl sm:text-5xl transition-colors duration-300 ${i === activeIdx ? 'text-[var(--color-pink)]' : 'text-white'}`}>{item.year}</span>
-                </div>
-              ))}
-            </div>
+        <div className="absolute top-6 sm:top-10 left-0 right-0 z-30 overflow-hidden">
+          <div className="relative w-full flex items-center justify-center h-14">
+            {timeline.map((item, i) => (
+              <div key={i} ref={el => { yearsRef.current[i] = el; }} onClick={() => onCardClick(i)} className="absolute cursor-pointer select-none origin-center hover:opacity-80" style={{ opacity: 0, left: '50%', transform: 'translateX(-50%)' }}>
+                <span className={`block font-bamba-bold whitespace-nowrap text-center text-3xl sm:text-4xl transition-colors duration-300 ${i === activeIdx ? 'text-[var(--color-pink)]' : 'text-white'}`}>{item.year}</span>
+              </div>
+            ))}
           </div>
         </div>
 
-        <div className="absolute bottom-8 left-0 right-0 z-30">
-          <div className="container mx-auto px-4 flex justify-center">
-            <div className="flex gap-2">
-              {timeline.map((_, i) => (
-                <button key={i} onClick={() => onCardClick(i)} className={`h-2 rounded-full transition-all duration-300 ${i === activeIdx ? 'bg-[#FFCE00] w-6' : 'bg-white/30 hover:bg-white/50 w-2'}`} />
-              ))}
-            </div>
-          </div>
+        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-30 flex gap-2">
+          {timeline.map((_, i) => (
+            <button key={i} onClick={() => onCardClick(i)} className={`h-2 rounded-full transition-all duration-300 ${i === activeIdx ? 'bg-[var(--color-pink)] w-6' : 'bg-white/30 hover:bg-white/50 w-2'}`} />
+          ))}
         </div>
 
         <div className="absolute inset-0 flex items-start justify-center pt-[136px] sm:pt-[152px] pb-12">
@@ -375,16 +389,15 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
                       {item.image?.url && <PrismicNextImage field={item.image} fill className={imageFit} sizes={`${cardWidth}px`} priority={i <= 2} fallbackAlt="" />}
                     </div>
                     <div className="p-4 flex-shrink-0">
-                      {/* Subtitle row with share button on right */}
-                      <div className="flex items-start justify-between gap-2 mb-1">
-                        <div className={`flex-1 min-w-0 ${subFont} ${subWeight} text-xs sm:text-sm line-clamp-1`}>
-                          <RichText field={item.year_subtitle} config={{ textColor: '#ffffff', textAlign: 'text-left', animated: false, maxWidth: '100%' }} />
-                        </div>
-                        <button
-                          onClick={e => { e.preventDefault(); e.stopPropagation(); setShareOpen({ url: typeof window !== 'undefined' ? window.location.href : '', title: item.year || 'Cuatro Ciénegas', image: item.image?.url ?? undefined }); }}
-                          className="flex-shrink-0 w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/70 hover:text-white transition-all"
-                          aria-label="Share"
-                        >
+                      <div className={`mb-1 ${subFont} ${subWeight} text-xs sm:text-sm line-clamp-1`}>
+                        <RichText field={item.year_subtitle} config={{ textColor: '#ffffff', textAlign: 'text-left', animated: false, maxWidth: '100%' }} />
+                      </div>
+                      <div className={`${descFont} ${descWeight} text-xs sm:text-sm leading-relaxed mb-3`}>
+                        <RichText field={item.description} config={{ textColor: 'rgba(255,255,255,0.7)', textAlign: 'text-left', animated: false, maxWidth: '100%' }} />
+                      </div>
+                      <div className="flex items-center justify-between pt-3 border-t border-white/10">
+                        {href ? <TransitionLink href={href} className="font-poppins text-[var(--color-pink)] text-sm font-medium hover:underline">Read more →</TransitionLink> : <span />}
+                        <button onClick={e => { e.preventDefault(); e.stopPropagation(); const u = new URL(window.location.href); u.searchParams.set('section', 'horizontal_scroll'); u.searchParams.set('card', String(i)); setShareOpen({ url: u.toString(), title: item.year || 'Cuatro Ciénegas', image: item.image?.url ?? undefined }); }} className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/70 hover:text-white transition-all" aria-label="Share">
                           <ShareIcon />
                         </button>
                       </div>
