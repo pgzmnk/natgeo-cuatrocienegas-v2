@@ -465,9 +465,9 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
                 <button
                   type="button"
                   onClick={skipToLightweight}
-                  className="text-white/50 hover:text-white/90 text-xs font-inter tracking-widest uppercase transition-colors duration-200 border border-white/20 hover:border-white/50 rounded-full px-5 py-2"
+                  className="cursor-pointer text-white/50 hover:text-white/90 text-xs font-inter tracking-widest uppercase transition-colors duration-200 border border-white/20 hover:border-white/50 rounded-full px-5 py-2"
                 >
-                  Skip animation — slow connection
+                  Slow connection? - skip animation.
                 </button>
               </div>
             </div>
