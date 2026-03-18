@@ -152,7 +152,7 @@ export const SharePopup: React.FC<SharePopupProps> = ({ onClose, url, title, ima
                         onClick={copyLink}
                         title={copied ? 'Copied' : 'Copy link'}
                         aria-label={copied ? 'Copied' : 'Copy link'}
-                        className="group flex h-14 w-14 items-center justify-center rounded-2xl bg-white/5 text-white/85 ring-1 ring-white/12 transition-transform hover:scale-[1.03] hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                        className="group flex h-14 w-14 items-center justify-center rounded-2xl bg-white/5 text-white/85 ring-1 ring-white/12 transition-transform hover:scale-[1.03] hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 cursor-pointer"
                     >
                         <span className="transition-opacity group-hover:opacity-100">
                             {copied ? CheckIcon : CopyIcon}

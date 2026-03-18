@@ -48,35 +48,96 @@ export default async function FeedbackPage({ params }: PageProps) {
   const c = COPY[(lang as SimpleLocale)] ?? COPY.en;
 
   return (
-    <main className="h-screen flex flex-col bg-[#020617] text-white overflow-hidden">
+    <main className="h-screen flex flex-col bg-[#020617] text-white overflow-x-hidden overflow-y-auto">
       {/* Background gradient */}
       <div className="pointer-events-none absolute inset-0 z-0">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(34,197,94,0.18),transparent_55%),radial-gradient(circle_at_bottom,_rgba(59,130,246,0.2),transparent_55%)]" />
       </div>
 
-      <div className="relative z-10 max-w-6xl mx-auto px-6 py-16 md:py-20 flex-1 flex flex-col">
+      <div className="relative z-10 max-w-6xl mx-auto px-6 py-10 md:py-14 flex-1 flex flex-col gap-8 md:gap-10">
 
-        {/* Hero */}
-        <div className="max-w-2xl mb-10 md:mb-14">
-          <p className="text-caption tracking-[0.25em] uppercase mb-5 text-[var(--color-turquoise)]">
-            {c.eyebrow}
-          </p>
-          <h1 className="text-display font-bamba-bold leading-[0.9] mb-6 whitespace-pre-line">
-            {c.headline}
-          </h1>
-          <p className="text-body max-w-xl text-white/70">
-            {c.body}
-          </p>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center mt-10 bg-white text-black font-bamba-bold tracking-[0.18em] text-xs md:text-sm px-8 py-3 rounded-xl border border-white/10 hover:bg-white/90 hover:border-white/30 transition-all duration-200 uppercase"
-          >
-            {lang === 'es' ? 'Ir al sitio principal' : 'Go to the main site'}
-          </a>
+        {/* Top row: copy + site preview */}
+        <div className="grid lg:grid-cols-2 gap-6 md:gap-8 items-start">
+          {/* Hero */}
+          <div className="max-w-xl">
+            <p className="text-caption tracking-[0.25em] uppercase mb-5 text-[var(--color-turquoise)]">
+              {c.eyebrow}
+            </p>
+            <h1 className="text-display font-bamba-bold leading-[0.9] mb-4 whitespace-pre-line">
+              {c.headline}
+            </h1>
+            <p className="text-body max-w-xl text-white/70 text-sm md:text-base">
+              {c.body}
+            </p>
+            <a
+              href="/"
+              className="inline-flex items-center justify-center mt-6 bg-white text-black font-bamba-bold tracking-[0.18em] text-[11px] md:text-xs px-7 py-2.5 rounded-xl border border-white/10 hover:bg-white/90 hover:border-white/30 transition-all duration-200 uppercase"
+            >
+              {lang === 'es' ? 'Ir al sitio principal' : 'Go to the main site'}
+            </a>
+          </div>
+
+          {/* Embedded home preview */}
+          <div className="w-full h-full">
+            <div className="relative w-full rounded-2xl border border-white/10 bg-black/40 overflow-hidden">
+              <div className="w-full h-[260px] md:h-[300px] lg:h-[340px]">
+                <iframe
+                  src="/"
+                  title={lang === 'es' ? 'Vista previa del sitio' : 'Site preview'}
+                  className="w-full h-full border-0"
+                  loading="lazy"
+                />
+              </div>
+              <a
+                href={lang === 'es' ? '/es' : '/en'}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-lg border border-white/20 bg-black/70 px-3 py-1.5 text-[10px] md:text-xs font-switzer tracking-[0.16em] uppercase text-white/80 hover:bg-black/90 hover:border-white/50 transition-colors"
+              >
+                <span>{lang === 'es' ? 'Expandir' : 'Expand'}</span>
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M14 5H19V10"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M10 19H5V14"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M19 5L13 11"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M5 19L11 13"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </a>
+            </div>
+          </div>
         </div>
 
         {/* Cards grid */}
-        <div className="grid lg:grid-cols-5 gap-6 mt-8 md:mt-10 overflow-hidden">
+        <div className="grid lg:grid-cols-5 gap-6 overflow-hidden">
 
           {/* Calendar card — takes 3/5 */}
           <div className="lg:col-span-3 bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-6 md:p-7 flex flex-col gap-5">

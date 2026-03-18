@@ -64,7 +64,9 @@ export const extractTextFromChildren = (children: ReactNode): string => {
 };
 
 // Recursively walk children and turn `\n` into <br /> so that
-// soft line breaks added in Prismic are respected in the UI.
+// soft line breaks added in Prismic are respected in the UI, while also
+// preserving spaces between adjacent text segments (mirroring the behaviour
+// of `extractTextFromChildren` for non-animated content).
 const renderWithLineBreaks = (children: ReactNode): ReactNode => {
   if (typeof children === 'string' || typeof children === 'number') {
     const text = String(children);
@@ -91,9 +93,50 @@ const renderWithLineBreaks = (children: ReactNode): ReactNode => {
   }
 
   if (Array.isArray(children)) {
-    return children.map((child, index) => (
-      <Fragment key={index}>{renderWithLineBreaks(child)}</Fragment>
-    ));
+    const result: ReactNode[] = [];
+    let pendingText: string | null = null;
+
+    const flushPendingText = () => {
+      if (pendingText === null) return;
+      const processed = renderWithLineBreaks(pendingText);
+
+      if (Array.isArray(processed)) {
+        result.push(...processed);
+      } else {
+        result.push(processed);
+      }
+
+      pendingText = null;
+    };
+
+    children.forEach((child, index) => {
+      if (typeof child === 'string' || typeof child === 'number') {
+        const current = String(child);
+        if (!current) {
+          return;
+        }
+
+        if (pendingText === null) {
+          pendingText = current;
+        } else {
+          const prevEndsWithSpace = /\s$/.test(pendingText);
+          const currentStartsWithSpace = /^\s/.test(current);
+          if (!prevEndsWithSpace && !currentStartsWithSpace) {
+            pendingText += ' ';
+          }
+          pendingText += current;
+        }
+      } else {
+        flushPendingText();
+        result.push(
+          <Fragment key={index}>{renderWithLineBreaks(child)}</Fragment>
+        );
+      }
+    });
+
+    flushPendingText();
+
+    return result;
   }
 
   if (isValidElement<ElementProps>(children)) {

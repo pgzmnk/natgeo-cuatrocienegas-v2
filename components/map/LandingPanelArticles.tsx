@@ -100,12 +100,12 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
                                 padding: 0,
                             }}
                         >
-                            {/* Image area — top 3/5 */}
+                            {/* Image area — enlarged thumbnail */}
                             <div style={{
                                 position: 'relative',
                                 width: '100%',
                                 height: 0,
-                                paddingBottom: '60%',
+                                paddingBottom: '120%',
                                 background: '#e0d8cc',
                                 overflow: 'hidden',
                             }}>

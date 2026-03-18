@@ -136,7 +136,11 @@ export default function SectionNav() {
                 bg-black/80 rounded-lg shadow-lg
                 pointer-events-none
                 transition-all duration-200
-                ${isActive ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0'}
+                ${
+                  isActive
+                    ? 'opacity-100 translate-x-0'
+                    : 'opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0'
+                }
               `}
             >
               {label}

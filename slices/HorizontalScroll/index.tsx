@@ -49,8 +49,8 @@ const WEIGHTS: Record<string, string> = {
 };
 
 const FADE_DURATION = 0.4;
-const CARD_WIDTH_MOBILE = 300;
-const CARD_WIDTH_DESKTOP = 420;
+const CARD_WIDTH_MOBILE = 340;
+const CARD_WIDTH_DESKTOP = 480;
 const CARD_GAP_DESKTOP = 28;
 const PEEK_AMOUNT = 50;
 const CARD_ASPECT_RATIO = 9 / 16;
@@ -241,8 +241,8 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       <div ref={innerRef} className="relative w-full overflow-hidden" style={{ height: '100dvh' }}>
         <div ref={overlayRef} className="absolute inset-0 bg-black z-50 pointer-events-none" />
 
-        <div className="absolute inset-0 flex items-start justify-center pt-[136px] sm:pt-[152px] pb-12">
-          <div className="relative" style={{ width: cardWidth, aspectRatio: CARD_ASPECT_RATIO, maxHeight: 'calc(100dvh - 200px)' }}>
+        <div className="absolute inset-0 flex items-center justify-center pt-[96px] sm:pt-[112px] pb-10">
+          <div className="relative" style={{ width: cardWidth, aspectRatio: CARD_ASPECT_RATIO, maxHeight: 'calc(100dvh - 160px)' }}>
             {timeline.map((item, i) => {
               const href = getArticleHref(item);
               const isActive = i === activeIdx;

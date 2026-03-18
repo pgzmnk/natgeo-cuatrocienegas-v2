@@ -58,31 +58,44 @@ export const LandingPanelContent: React.FC<LandingPanelContentProps> = ({
                     position: 'relative',
                     minHeight: '25vh',
                     background: '#d2c8b9',
-                    backgroundImage: `url(${heroBgImage})`,
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center',
-                    backgroundRepeat: 'no-repeat',
+                    padding: '10px 14px 12px',
+                    boxSizing: 'border-box',
                 }}
             >
                 <div
                     style={{
-                        position: 'absolute',
-                        bottom: 12,
-                        right: 12,
-                        zIndex: 100,
-                        pointerEvents: 'auto',
-                        isolation: 'isolate',
-                        touchAction: 'manipulation',
+                        position: 'relative',
+                        width: '100%',
+                        height: '100%',
+                        borderRadius: '12px',
+                        border: '1px solid rgba(255,255,255,0.7)',
+                        overflow: 'hidden',
+                        backgroundImage: `url(${heroBgImage})`,
+                        backgroundSize: 'cover',
+                        backgroundPosition: 'center',
+                        backgroundRepeat: 'no-repeat',
                     }}
-                    onPointerDown={(e) => {
-                        e.stopPropagation();
-                        drawerContext?.setDragDisabled(true);
-                    }}
-                    onPointerUp={() => drawerContext?.setDragDisabled(false)}
-                    onPointerLeave={() => drawerContext?.setDragDisabled(false)}
-                    onPointerEnter={() => drawerContext?.setDragDisabled(true)}
                 >
-                    <ShareButton />
+                    <div
+                        style={{
+                            position: 'absolute',
+                            bottom: 12,
+                            right: 12,
+                            zIndex: 100,
+                            pointerEvents: 'auto',
+                            isolation: 'isolate',
+                            touchAction: 'manipulation',
+                        }}
+                        onPointerDown={(e) => {
+                            e.stopPropagation();
+                            drawerContext?.setDragDisabled(true);
+                        }}
+                        onPointerUp={() => drawerContext?.setDragDisabled(false)}
+                        onPointerLeave={() => drawerContext?.setDragDisabled(false)}
+                        onPointerEnter={() => drawerContext?.setDragDisabled(true)}
+                    >
+                        <ShareButton />
+                    </div>
                 </div>
             </div>
 
