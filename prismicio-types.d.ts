@@ -313,6 +313,7 @@ export type ArticlePostDocument<Lang extends string = string> =
   >;
 
 type HomePageDocumentDataSlicesSlice =
+  | FooterMapSlice
   | MapOverviewSlice
   | MediaScaleSlice
   | ArticleHeaderBlockSlice
@@ -1856,6 +1857,28 @@ type IframeSliceVariation = IframeSliceDefault;
 export type IframeSlice = prismic.SharedSlice<"iframe", IframeSliceVariation>;
 
 /**
+ * Footer Map Shared Slice
+ *
+ * - **API ID**: `footer_map`
+ * - **Description**: Landing page footer with lazy-loaded flat Mapbox satellite map background
+ * - **Documentation**: https://prismic.io/docs/slices
+ */
+export type FooterMapSliceDefault = prismic.SharedSliceVariation<
+  "default",
+  Record<string, never>,
+  never
+>;
+
+/** Slice variation for *Footer Map* */
+type FooterMapSliceVariation = FooterMapSliceDefault;
+
+/** Footer Map Shared Slice */
+export type FooterMapSlice = prismic.SharedSlice<
+  "footer_map",
+  FooterMapSliceVariation
+>;
+
+/**
  * Primary content in *Map Overview → Default → Primary*
  */
 export interface MapOverviewSliceDefaultPrimary {
@@ -2617,6 +2640,9 @@ declare module "@prismicio/client" {
       HorizontalScrollSliceDefaultPrimary,
       HorizontalScrollSliceVariation,
       HorizontalScrollSliceDefault,
+      FooterMapSlice,
+      FooterMapSliceDefault,
+      FooterMapSliceVariation,
       IframeSlice,
       IframeSliceDefaultPrimary,
       IframeSliceVariation,

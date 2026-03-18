@@ -170,6 +170,7 @@ async function add3DTilesLayers(
         renderer: THREE.WebGLRenderer | null;
     }>,
     clippingStateRef: React.MutableRefObject<{ enabled: boolean; boxesById: Record<string, ClippingBox>; yawDegById: Record<string, number> }>,
+    selectedLocationRef: React.MutableRefObject<LocationData | null>,
     onReady: () => void
 ) {
     try {
@@ -311,6 +312,12 @@ async function add3DTilesLayers(
 
             // Store data for dynamic clipping (per tileset)
             clippingDataRef.current.tilesets = tilesetsLocal;
+
+            // Apply initial visibility: show only the tileset matching the currently selected location
+            const sel = selectedLocationRef.current;
+            tilesetsLocal.forEach(({ id, group }) => {
+                group.visible = sel ? id === sel.uid : false;
+            });
 
             // If clipping was enabled before bounds were ready, apply once now
             if (clippingStateRef.current.enabled) {
@@ -654,6 +661,11 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
     useEffect(() => {
         isDrawerOpenRef.current = !!articleSlug;
     }, [articleSlug]);
+
+    const selectedLocationRef = useRef<LocationData | null>(null);
+    useEffect(() => {
+        selectedLocationRef.current = selectedLocation;
+    }, [selectedLocation]);
 
     // Keep prevArticleSlugRef in sync
     useEffect(() => {
@@ -1039,6 +1051,15 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [selectedLocation]);
 
+    // Sync 3D tileset visibility to selected location
+    useEffect(() => {
+        const tilesets = clippingDataRef.current.tilesets;
+        if (!tilesets.length) return;
+        tilesets.forEach(({ id, group }) => {
+            group.visible = selectedLocation ? id === selectedLocation.uid : false;
+        });
+    }, [selectedLocation]);
+
     useEffect(() => {
         if (map.current || !mapContainer.current) return;
 
@@ -1091,7 +1112,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
                 }
 
                 // Add 3D tiles layers from tilesets.json
-                add3DTilesLayers(map.current!, isDebugMode, clippingDataRef, clippingStateRef, () => {
+                add3DTilesLayers(map.current!, isDebugMode, clippingDataRef, clippingStateRef, selectedLocationRef, () => {
                     if (isDebugMode) console.log('[Clipping] System ready');
                 });
             } catch (error) {

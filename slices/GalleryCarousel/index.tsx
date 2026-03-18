@@ -254,7 +254,7 @@ const GalleryCarousel: FC<GalleryCarouselProps> = ({ slice }) => {
 
   return (
     <>
-      <section data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="relative w-full bg-transparent">
+      <section data-slice-type={slice.slice_type} data-slice-variation={slice.variation} data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined} data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url ?? undefined} className="relative w-full bg-transparent">
         <div ref={sliderRef} className="keen-slider cursor-grab active:cursor-grabbing">
           {infiniteImages.map((item, i) => (
             <div

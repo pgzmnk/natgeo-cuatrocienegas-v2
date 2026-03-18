@@ -8,10 +8,10 @@ interface WindowWithLenis extends Window {
 }
 
 const LABEL_MAP: Record<string, string> = {
-  sequence:          'Intro',
-  map_overview:      'Map',
+  sequence: 'Intro',
+  map_overview: 'Map',
   horizontal_scroll: 'Timeline',
-  block_sequence:    'Story',
+  block_sequence: 'Story',
 };
 
 function sliceLabel(type: string): string {
@@ -81,7 +81,7 @@ export default function SectionNav() {
   // Listen for pinned:wheel events — supplementary awareness
   useEffect(() => {
     if (!isHomePage) return;
-    const onPinnedWheel = (_e: Event) => {};
+    const onPinnedWheel = (_e: Event) => { };
     window.addEventListener('pinned:wheel', onPinnedWheel);
     return () => window.removeEventListener('pinned:wheel', onPinnedWheel);
   }, [isHomePage]);

@@ -23,6 +23,8 @@ const ArticleHeaderBlock: FC<ArticleHeaderBlockProps> = ({ slice, index, context
       id={sectionId}
       data-slice-type={slice.slice_type}
       data-slice-variation={slice.variation}
+      data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined}
+      data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url ?? undefined}
       className="w-full py-8 sm:py-12 md:py-16 px-5 sm:px-8 md:px-12 lg:px-16"
     >
       <div className="mx-auto max-w-[720px]">

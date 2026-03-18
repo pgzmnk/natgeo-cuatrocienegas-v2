@@ -101,20 +101,12 @@ const NotFoundState = ({ onClose }: { onClose?: () => void }) => (
  */
 function activateEmbeddedScripts(container: HTMLElement) {
     const scripts = container.querySelectorAll('script:not([data-activated])');
-    // #region agent log
-    const _dbg = (msg: string, data: Record<string, unknown>) => fetch('http://127.0.0.1:7884/ingest/67d49453-9811-4a70-aa72-598938cc931a',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'e85501'},body:JSON.stringify({sessionId:'e85501',location:'ArticleDrawerContent.tsx:activateEmbeddedScripts',message:msg,data,timestamp:Date.now()})}).catch(()=>{});
-    _dbg('activateEmbeddedScripts called', { scriptCount: scripts.length, containerVisible: container.offsetWidth > 0 });
-    // #endregion
     if (!scripts.length) return;
 
     scripts.forEach((script) => {
         script.setAttribute('data-activated', 'true');
         const code = script.textContent;
         if (!code) return;
-
-        // #region agent log
-        _dbg('script-exec', { codeLength: code.length });
-        // #endregion
 
         const el = document.createElement('script');
         el.textContent = code;
@@ -190,10 +182,6 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
         prevHtmlRef.current = webflowHtml;
 
         node.innerHTML = webflowHtml;
-
-        // #region agent log
-        fetch('http://127.0.0.1:7884/ingest/67d49453-9811-4a70-aa72-598938cc931a',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'e85501'},body:JSON.stringify({sessionId:'e85501',location:'ArticleDrawerContent.tsx:useEffect',message:'richtext-set-and-activate',data:{slug,htmlLength:webflowHtml.length},timestamp:Date.now()})}).catch(()=>{});
-        // #endregion
 
         const timer = setTimeout(() => {
             activateEmbeddedScripts(node);

@@ -48,20 +48,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
             siteName: defaultTitle,
             type: "website",
             locale: fullLocale,
-            images: [
-                {
-                    url: "/og-cover.webp",
-                    width: 1200,
-                    height: 630,
-                    alt: defaultTitle,
-                },
-            ],
         },
         twitter: {
             card: "summary_large_image",
             title: defaultTitle,
             description: defaultDescription,
-            images: ["/og-cover.jpg"],
             creator: "@cuatrocienegas",
         },
         robots: {
@@ -128,7 +119,7 @@ export default async function LangLayout({ children, params }: LayoutProps) {
             <div className={isHomePage ? 'pt-8 md:pt-10' : ''}>
                 {settings && !isThreePage && <Navbar settings={settings} />}
                 {children}
-                {!isMapPage && <Footer locale={lang as SimpleLocale} />}
+                {!isMapPage && !isHomePage && <Footer locale={lang as SimpleLocale} />}
                 {!isMapPage && !isThreePage && <SmoothScroller />}
                 <PrismicPreview repositoryName={repositoryName} />
             </div>

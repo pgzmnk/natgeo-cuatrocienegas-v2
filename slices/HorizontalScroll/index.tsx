@@ -201,12 +201,34 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
   const updateYears = useCallback((idx: number, animate = true) => {
     const i = Math.max(0, Math.min(count - 1, idx));
+    const elements = yearsRef.current;
+
+    // Compute cumulative positions based on actual rendered widths
+    const positions = new Map<number, number>();
+    positions.set(i, 0);
+
+    // Forward (j > i): accumulate from right edge of active
+    let rightEdge = (elements[i]?.offsetWidth ?? 200) / 2;
+    for (let j = i + 1; j < count; j++) {
+      const w = elements[j]?.offsetWidth ?? 200;
+      positions.set(j, rightEdge + YEAR_GAP + w / 2);
+      rightEdge += YEAR_GAP + w;
+    }
+
+    // Backward (j < i): accumulate from left edge of active
+    let leftEdge = (elements[i]?.offsetWidth ?? 200) / 2;
+    for (let j = i - 1; j >= 0; j--) {
+      const w = elements[j]?.offsetWidth ?? 200;
+      positions.set(j, -(leftEdge + YEAR_GAP + w / 2));
+      leftEdge += YEAR_GAP + w;
+    }
+
     yearsRef.current.forEach((year, j) => {
       if (!year) return;
       const offset = j - i;
       const dist = Math.abs(offset);
       const isActive = offset === 0;
-      const x = offset * (YEAR_WIDTH + YEAR_GAP);
+      const x = positions.get(j) ?? 0;
       const scale = isActive ? 1.15 : dist === 1 ? 0.85 : dist === 2 ? 0.7 : 0.55;
       const opacity = isActive ? 1 : dist === 1 ? 0.5 : dist === 2 ? 0.25 : 0.1;
 
@@ -277,7 +299,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
     innerRef,
     totalItems: count,
     onNavigate: (idx) => {
-      goTo(idx, true, () => {}, isMobile);
+      goTo(idx, true, () => { }, isMobile);
       setCurrentIndex(idx);
     },
     onFadeIn: fadeIn,
@@ -288,7 +310,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
   const onCardClick = (idx: number) => {
     if (currentIndex.current === idx) return;
-    goTo(idx, true, () => {}, isMobile);
+    goTo(idx, true, () => { }, isMobile);
     setCurrentIndex(idx);
   };
 
@@ -329,7 +351,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
   if (!timeline?.length) return null;
 
   return (
-    <section ref={containerRef} className="relative w-full bg-black" data-slice-type={slice.slice_type} style={{ height: '200vh', isolation: 'isolate' }}>
+    <section ref={containerRef} className="relative w-full bg-black" data-slice-type={slice.slice_type} data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined} data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url ?? undefined} style={{ height: '200vh', isolation: 'isolate' }}>
       <div ref={innerRef} className="relative w-full overflow-hidden" style={{ height: '100dvh' }}>
         <div ref={overlayRef} className="absolute inset-0 bg-black z-50 pointer-events-none" />
 
@@ -349,8 +371,8 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
           ))}
         </div>
 
-        <div className="absolute inset-0 flex items-center justify-center py-16 sm:py-20">
-          <div className="relative" style={{ width: cardWidth, aspectRatio: CARD_ASPECT_RATIO, maxHeight: 'calc(100vh - 140px)' }}>
+        <div className="absolute inset-0 flex items-start justify-center pt-[136px] sm:pt-[152px] pb-12">
+          <div className="relative" style={{ width: cardWidth, aspectRatio: CARD_ASPECT_RATIO, maxHeight: 'calc(100dvh - 200px)' }}>
             {timeline.map((item, i) => {
               const href = getArticleHref(item);
               const isActive = i === activeIdx;
@@ -379,6 +401,16 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
                           <ShareIcon />
                         </button>
                       </div>
+                      {/* Description */}
+                      <div className={`${descFont} ${descWeight} text-xs sm:text-sm leading-relaxed`}>
+                        <RichText field={item.description} config={{ textColor: 'rgba(255,255,255,0.7)', textAlign: 'text-left', animated: false, maxWidth: '100%' }} />
+                      </div>
+                      {/* Read more — no border line, just simple margin */}
+                      {href && (
+                        <div className="mt-2">
+                          <TransitionLink href={href} className="font-poppins text-[var(--color-pink)] text-sm font-medium hover:underline">Read more →</TransitionLink>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>

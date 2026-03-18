@@ -147,9 +147,10 @@ body {
 
 /* ─── Webflow richtext ───────────────────────────────────────────── */
 .webflow-richtext {
-  max-width: 720px;
+  max-width: 100%;
+  width: 100%;
   margin: 0 auto;
-  padding: 4rem 1.5rem 8rem;
+  padding: 4rem clamp(1.5rem, 8%, 4rem) 8rem;
   font-family: var(--font-averia-serif-libre);
   color: var(--color-dark-brown);
   line-height: 1.75;
