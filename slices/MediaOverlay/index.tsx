@@ -29,6 +29,8 @@ const MediaOverlay: FC<MediaOverlayProps> = ({ slice, index }) => {
         id={sectionId}
         data-slice-type={slice.slice_type}
         data-slice-variation={slice.variation}
+        data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined}
+        data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url ?? undefined}
         className="h-screen flex items-center justify-center bg-gray-100"
       >
         <div className="text-center text-gray-600">
@@ -51,6 +53,8 @@ const MediaOverlay: FC<MediaOverlayProps> = ({ slice, index }) => {
       id={sectionId}
       data-slice-type={slice.slice_type}
       data-slice-variation={slice.variation}
+      data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined}
+      data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url ?? undefined}
       className="relative w-full min-h-[60vh] sm:min-h-[50vh] md:min-h-0 md:aspect-video overflow-hidden"
     >
       <MediaRenderer

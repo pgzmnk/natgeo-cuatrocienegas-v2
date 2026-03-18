@@ -69,7 +69,7 @@ const MediaScale: FC<MediaScaleProps> = ({ slice }) => {
 
   if (!shouldRenderContent) {
     return (
-      <section ref={containerRef} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="h-screen flex items-center justify-center bg-gray-100">
+      <section ref={containerRef} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined} data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url ?? undefined} className="h-screen flex items-center justify-center bg-gray-100">
         <div className="text-center text-gray-600">
           <p className="text-lg">Media content is not available</p>
           <p className="text-sm mt-2">Please check the media source</p>
@@ -82,7 +82,7 @@ const MediaScale: FC<MediaScaleProps> = ({ slice }) => {
   const hasSubtitle = slice.primary.media_subtitle;
 
   return (
-    <section ref={containerRef} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} className="h-fit flex flex-col items-center justify-center overflow-hidden">
+    <section ref={containerRef} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined} data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url ?? undefined} className="h-fit flex flex-col items-center justify-center overflow-hidden">
       {(hasTitle || hasSubtitle) && (
         <div className="w-full py-12 px-4 sm:px-6 md:px-8 lg:px-12">
           <div className="max-w-5xl mx-auto">
