@@ -10,7 +10,7 @@ const COPY = {
     meta_title: 'Share Your Feedback — Cuatro Ciénegas',
     meta_description: 'Help us build the best digital experience for one of Earth\'s most extraordinary ecosystems.',
     eyebrow: 'We want to hear from you',
-    headline: 'Help Shape\nThis Experience',
+    headline: 'Help Shape\nThis Story',
     body: 'Through a National Geographic Storytelling Grant, we\'re building an immersive digital experience for Cuatro Ciénegas — and we\'d love your feedback on what\'s working, what\'s confusing, and what could be better.',
     schedule_heading: 'Join a live session',
     schedule_sub: 'Book 15 minutes with us. We\'ll walk through the site together and take notes in real time.',
@@ -77,61 +77,19 @@ export default async function FeedbackPage({ params }: PageProps) {
             </a>
           </div>
 
-          {/* Embedded home preview */}
+          {/* Embedded home preview — fixed desktop viewport + scale so inner site stays desktop, not mobile */}
           <div className="w-full h-full">
-            <div className="relative w-full rounded-2xl border border-white/10 bg-black/40 overflow-hidden">
-              <div className="w-full h-[260px] md:h-[300px] lg:h-[340px]">
+            <div className="w-full rounded-2xl border border-white/10 bg-black/40 overflow-hidden">
+              <div className="flex w-full justify-center overflow-hidden bg-black h-[360px] md:h-[420px] lg:h-[490px]">
                 <iframe
                   src="/"
                   title={lang === 'es' ? 'Vista previa del sitio' : 'Site preview'}
-                  className="w-full h-full border-0"
+                  width={1280}
+                  height={720}
+                  className="shrink-0 border-0 origin-top scale-50 md:scale-[0.5833] lg:scale-[0.6806] pointer-events-none"
                   loading="lazy"
                 />
               </div>
-              <a
-                href={lang === 'es' ? '/es' : '/en'}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-lg border border-white/20 bg-black/70 px-3 py-1.5 text-[10px] md:text-xs font-switzer tracking-[0.16em] uppercase text-white/80 hover:bg-black/90 hover:border-white/50 transition-colors"
-              >
-                <span>{lang === 'es' ? 'Expandir' : 'Expand'}</span>
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path
-                    d="M14 5H19V10"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M10 19H5V14"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M19 5L13 11"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M5 19L11 13"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </a>
             </div>
           </div>
         </div>

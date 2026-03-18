@@ -63,90 +63,172 @@ export const extractTextFromChildren = (children: ReactNode): string => {
   return '';
 };
 
-// Recursively walk children and turn `\n` into <br /> so that
-// soft line breaks added in Prismic are respected in the UI, while also
-// preserving spaces between adjacent text segments (mirroring the behaviour
-// of `extractTextFromChildren` for non-animated content).
-const renderWithLineBreaks = (children: ReactNode): ReactNode => {
+type LineBreakSeg =
+  | { kind: 'text'; value: string }
+  | { kind: 'node'; node: ReactNode };
+
+/** Coalesce adjacent string/number siblings; insert space only when Prismic omitted it (same as extractTextFromChildren). */
+const buildLineBreakSegments = (arr: ReactNode[]): LineBreakSeg[] => {
+  const segs: LineBreakSeg[] = [];
+  let buf: string | null = null;
+
+  const flushBuf = () => {
+    if (buf !== null && buf.length > 0) {
+      segs.push({ kind: 'text', value: buf });
+    }
+    buf = null;
+  };
+
+  for (const child of arr) {
+    if (typeof child === 'string' || typeof child === 'number') {
+      const s = String(child);
+      if (!s) continue;
+      if (buf === null) {
+        buf = s;
+      } else {
+        const prevEndsWithSpace = /\s$/.test(buf);
+        const currentStartsWithSpace = /^\s/.test(s);
+        if (!prevEndsWithSpace && !currentStartsWithSpace) {
+          buf += ' ';
+        }
+        buf += s;
+      }
+    } else {
+      flushBuf();
+      if (child != null && child !== false) {
+        segs.push({ kind: 'node', node: child });
+      }
+    }
+  }
+  flushBuf();
+  return segs;
+};
+
+const firstTextChar = (node: ReactNode): string | null => {
+  if (node == null || typeof node === 'boolean') return null;
+  if (typeof node === 'string' || typeof node === 'number') {
+    const t = String(node);
+    return t.length > 0 ? t[0]! : null;
+  }
+  if (Array.isArray(node)) {
+    for (const x of node) {
+      const c = firstTextChar(x);
+      if (c !== null) return c;
+    }
+    return null;
+  }
+  if (isValidElement<ElementProps>(node)) {
+    return firstTextChar((node as ReactElement<ElementProps>).props?.children);
+  }
+  return null;
+};
+
+const lastTextChar = (node: ReactNode): string | null => {
+  if (node == null || typeof node === 'boolean') return null;
+  if (typeof node === 'string' || typeof node === 'number') {
+    const t = String(node);
+    return t.length > 0 ? t[t.length - 1]! : null;
+  }
+  if (Array.isArray(node)) {
+    for (let i = node.length - 1; i >= 0; i--) {
+      const c = lastTextChar(node[i]);
+      if (c !== null) return c;
+    }
+    return null;
+  }
+  if (isValidElement<ElementProps>(node)) {
+    return lastTextChar((node as ReactElement<ElementProps>).props?.children);
+  }
+  return null;
+};
+
+const needsSpaceBetweenSegments = (prev: LineBreakSeg, next: LineBreakSeg): boolean => {
+  const a =
+    prev.kind === 'text'
+      ? (prev.value.length > 0 ? prev.value[prev.value.length - 1]! : null)
+      : lastTextChar(prev.node);
+  const b =
+    next.kind === 'text'
+      ? (next.value.length > 0 ? next.value[0]! : null)
+      : firstTextChar(next.node);
+  if (a === null || b === null) return false;
+  if (/\s/.test(a)) return false;
+  if (/\s/.test(b)) return false;
+  return true;
+};
+
+/** Split on `\n` only; unique keys so multiple text runs in one paragraph do not reuse `br` keys (avoids broken line breaks). */
+const textToLineBreakNodes = (text: string, brKeyRef: { n: number }): ReactNode => {
+  if (!text.includes('\n')) return text;
+  const parts = text.split('\n');
+  const nodes: ReactNode[] = [];
+  parts.forEach((part, index) => {
+    if (index > 0) {
+      nodes.push(<br key={`rwl-br-${brKeyRef.n++}`} />);
+    }
+    if (part.length === 0) {
+      nodes.push(<br key={`rwl-br-${brKeyRef.n++}`} />);
+    } else {
+      nodes.push(part);
+    }
+  });
+  return nodes;
+};
+
+const renderLineBreakArray = (arr: ReactNode[], brKeyRef: { n: number }): ReactNode => {
+  const segs = buildLineBreakSegments(arr);
+  if (segs.length === 0) return null;
+  if (segs.length === 1) {
+    const only = segs[0]!;
+    if (only.kind === 'text') {
+      return textToLineBreakNodes(only.value, brKeyRef);
+    }
+    return renderWithLineBreaksInner(only.node, brKeyRef);
+  }
+
+  const out: ReactNode[] = [];
+  let fragKey = 0;
+  segs.forEach((seg, i) => {
+    if (i > 0 && needsSpaceBetweenSegments(segs[i - 1]!, seg)) {
+      out.push(' ');
+    }
+    if (seg.kind === 'text') {
+      const p = textToLineBreakNodes(seg.value, brKeyRef);
+      if (Array.isArray(p)) {
+        out.push(...p);
+      } else {
+        out.push(p);
+      }
+    } else {
+      out.push(
+        <Fragment key={`rwl-f-${fragKey++}`}>
+          {renderWithLineBreaksInner(seg.node, brKeyRef)}
+        </Fragment>
+      );
+    }
+  });
+  return out;
+};
+
+const renderWithLineBreaksInner = (children: ReactNode, brKeyRef: { n: number }): ReactNode => {
   if (typeof children === 'string' || typeof children === 'number') {
-    const text = String(children);
-    if (!text.includes('\n')) return text;
-
-    const parts = text.split('\n');
-    const nodes: ReactNode[] = [];
-
-    parts.forEach((part, index) => {
-      if (index > 0) {
-        // Separator break between logical lines
-        nodes.push(<br key={`br-sep-${index}`} />);
-      }
-      if (part.length === 0) {
-        // Empty segment (from consecutive "\n\n") → render an extra <br /> to
-        // preserve the visual empty line that exists in Prismic.
-        nodes.push(<br key={`br-empty-${index}`} />);
-      } else {
-        nodes.push(part);
-      }
-    });
-
-    return nodes;
+    return textToLineBreakNodes(String(children), brKeyRef);
   }
-
   if (Array.isArray(children)) {
-    const result: ReactNode[] = [];
-    let pendingText: string | null = null;
-
-    const flushPendingText = () => {
-      if (pendingText === null) return;
-      const processed = renderWithLineBreaks(pendingText);
-
-      if (Array.isArray(processed)) {
-        result.push(...processed);
-      } else {
-        result.push(processed);
-      }
-
-      pendingText = null;
-    };
-
-    children.forEach((child, index) => {
-      if (typeof child === 'string' || typeof child === 'number') {
-        const current = String(child);
-        if (!current) {
-          return;
-        }
-
-        if (pendingText === null) {
-          pendingText = current;
-        } else {
-          const prevEndsWithSpace = /\s$/.test(pendingText);
-          const currentStartsWithSpace = /^\s/.test(current);
-          if (!prevEndsWithSpace && !currentStartsWithSpace) {
-            pendingText += ' ';
-          }
-          pendingText += current;
-        }
-      } else {
-        flushPendingText();
-        result.push(
-          <Fragment key={index}>{renderWithLineBreaks(child)}</Fragment>
-        );
-      }
-    });
-
-    flushPendingText();
-
-    return result;
+    return renderLineBreakArray(children, brKeyRef);
   }
-
   if (isValidElement<ElementProps>(children)) {
     const element = children as ReactElement<ElementProps>;
-    const withProcessedChildren = renderWithLineBreaks(element.props?.children);
+    const withProcessedChildren = renderWithLineBreaksInner(element.props?.children, brKeyRef);
     return cloneElement(element, element.props, withProcessedChildren);
   }
-
   return children;
 };
+
+// Recursively walk children: `\n` → <br />, preserve `\n\n` empty lines, re-insert
+// missing spaces between words (including across inline markup) like extractTextFromChildren.
+const renderWithLineBreaks = (children: ReactNode): ReactNode =>
+  renderWithLineBreaksInner(children, { n: 0 });
 
 // Check if children contains inline React elements (bold, italic, links, etc.)
 const hasInlineElements = (children: ReactNode): boolean => {

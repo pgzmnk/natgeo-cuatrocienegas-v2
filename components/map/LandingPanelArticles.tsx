@@ -14,8 +14,8 @@ interface LandingPanelArticlesProps {
     lang: SimpleLocale;
 }
 
-const CARD_W = 180;
-const CARD_GAP = 10;
+const CARD_W = 360;
+const CARD_GAP = 12;
 
 const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
     articles,
@@ -72,7 +72,7 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
                     const isSelected = selectedArticleId === article.uid;
 
                     const imgSrc = isFilled.image(article.data.article_main_image)
-                        ? asImageSrc(article.data.article_main_image, { w: 360 })
+                        ? asImageSrc(article.data.article_main_image, { w: 720 })
                         : null;
 
                     return (
@@ -83,7 +83,7 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
                                 flex: `0 0 ${CARD_W}px`,
                                 width: CARD_W,
                                 textAlign: 'left',
-                                borderRadius: '10px',
+                                borderRadius: '12px',
                                 border: isSelected
                                     ? '2px solid rgba(180,120,60,0.6)'
                                     : '1px solid rgba(0,0,0,0.1)',
@@ -147,14 +147,14 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
 
                             {/* Text area — bottom 2/5 */}
                             <div style={{
-                                padding: '8px 10px 10px',
+                                padding: '16px 20px 20px',
                                 display: 'flex',
                                 flexDirection: 'column',
-                                gap: '3px',
+                                gap: '6px',
                             }}>
                                 <span style={{
                                     fontFamily: 'var(--font-switzer, sans-serif)',
-                                    fontSize: '12px',
+                                    fontSize: '24px',
                                     fontWeight: 600,
                                     color: 'rgba(0,0,0,0.78)',
                                     lineHeight: 1.3,
@@ -168,7 +168,7 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
                                 {description && (
                                     <span style={{
                                         fontFamily: 'var(--font-averia-serif-libre, serif)',
-                                        fontSize: '10px',
+                                        fontSize: '20px',
                                         lineHeight: 1.35,
                                         color: 'rgba(0,0,0,0.42)',
                                         display: '-webkit-box',
