@@ -175,7 +175,8 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
 
             const startRotation = () => {
               const rotate = () => {
-                map.setBearing((map.getBearing() + 0.03) % 360);
+                // Slow the rotation slightly so the cinematic orbit feels calmer
+                map.setBearing((map.getBearing() + 0.015) % 360);
                 rotationFrameRef.current = requestAnimationFrame(rotate);
               };
               rotationFrameRef.current = requestAnimationFrame(rotate);
@@ -485,26 +486,26 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
           </div>
         )}
 
-        {/* Action buttons — stack vertically on narrow screens */}
-        <div className="flex flex-col sm:flex-row gap-4">
+        {/* Action buttons — stack vertically on narrow screens, wrap if needed */}
+        <div className="mt-2 flex flex-col sm:flex-row sm:flex-wrap gap-4 sm:gap-5 items-stretch sm:items-center">
           <button
             onClick={handleExplore}
             aria-label="Explore the map"
-            className="font-bamba-bold rounded-[18px] px-10 h-16 flex items-center justify-center gap-4 cursor-pointer whitespace-nowrap shadow-[0_14px_30px_rgba(0,0,0,0.45)] hover:shadow-[0_10px_22px_rgba(0,0,0,0.4)] hover:-translate-y-0.5 text-base md:text-lg tracking-[0.18em] transition-all duration-300"
+            className="font-bamba-bold rounded-[18px] px-6 md:px-10 h-14 md:h-16 flex-1 sm:flex-none flex items-center justify-center gap-3 md:gap-4 cursor-pointer shadow-[0_14px_30px_rgba(0,0,0,0.45)] hover:shadow-[0_10px_22px_rgba(0,0,0,0.4)] hover:-translate-y-0.5 text-sm md:text-lg tracking-[0.18em] transition-all duration-300 text-center"
             style={{ backgroundColor: "#FACC15", color: "#000" }}
           >
             <Icon icon="material-symbols:map" width={24} />
-            <span>Navigate the landscape</span>
+            <span className="max-w-full break-words">Navigate the landscape</span>
           </button>
 
           <button
             onClick={handleHistory}
             aria-label="Continue scrolling"
-            className="font-bamba-bold rounded-[18px] px-10 h-16 flex items-center justify-center gap-4 border-2 cursor-pointer whitespace-nowrap hover:-translate-y-0.5 text-base md:text-lg tracking-[0.18em] transition-all duration-300"
+            className="font-bamba-bold rounded-[18px] px-6 md:px-10 h-14 md:h-16 flex-1 sm:flex-none flex items-center justify-center gap-3 md:gap-4 border-2 cursor-pointer hover:-translate-y-0.5 text-sm md:text-lg tracking-[0.18em] transition-all duration-300 text-center"
             style={{ backgroundColor: "#000", borderColor: "#FACC15", color: "#FACC15" }}
           >
             <Icon icon="guidance:down-arrow" width={24} />
-            <span>How did we get here?</span>
+            <span className="max-w-full break-words">How did we get here?</span>
           </button>
         </div>
       </div>
