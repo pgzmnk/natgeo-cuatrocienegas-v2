@@ -2,10 +2,11 @@
 
 import { useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { scrollToElement } from '@/utils/scrollTo';
 
 /**
  * Reads `?section=<slice_type>` from the URL and scrolls to the matching
- * `[data-slice-type]` element. Individual slices handle their own
+ * `[data-slice-type]` element using Lenis. Individual slices handle their own
  * sub-params (e.g. HorizontalScroll reads `?card=`).
  */
 export default function ScrollToSection() {
@@ -15,17 +16,16 @@ export default function ScrollToSection() {
   useEffect(() => {
     if (!sectionParam) return;
 
-    const scrollTo = () => {
+    const attempt = () => {
       const el = document.querySelector(`[data-slice-type="${sectionParam}"]`);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      if (el) scrollToElement(el);
     };
 
-    // Try immediately, then retry for dynamically loaded content
-    scrollTo();
-    const id = setTimeout(scrollTo, 600);
-    return () => clearTimeout(id);
+    // Try at 600ms (Lenis will have initialised) and again at 1500ms (after
+    // the Sequence slice releases its scroll lock on image preload).
+    const id1 = setTimeout(attempt, 600);
+    const id2 = setTimeout(attempt, 1500);
+    return () => { clearTimeout(id1); clearTimeout(id2); };
   }, [sectionParam]);
 
   return null;
