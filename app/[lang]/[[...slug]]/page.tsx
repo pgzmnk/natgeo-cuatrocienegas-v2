@@ -169,7 +169,7 @@ export default async function Page({ params: paramsPromise }: PageProps) {
             >
                 <ScrollToHash />
                 <ArticleHero data={articleData} locale={lang as SimpleLocale} />
-                <article className="relative">
+                <article className="relative max-w-[900px] mx-auto">
                     <WebflowRichText
                         slug={uid}
                         locale={lang as SimpleLocale}
