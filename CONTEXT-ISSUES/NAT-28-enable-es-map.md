@@ -7,10 +7,11 @@
 
 ## What to fix
 
-Two problems:
+Three problems:
 
-1. **Router doesn't recognize `/es/mapa`** — navigating to `cienegas.org/es/mapa` returns 404 because the universal slug router only checks for the literal string `"map"`, not the localized `"mapa"`.
+1. **Router doesn't recognize `/es/mapa`** — navigating to `cienegas.org/es/mapa` returns 404 because the universal slug router only checks for the literal string `"map"`, not the localized `"mapa"`. we want to use map, not mapa. ensure this link is the one used across every reference in the site. 
 2. **MapOverview CTA hardcodes `/map`** — the "Explore" button in the `MapOverview` slice always navigates to `/${locale}/map`, even when the locale is `es`.
+3. Any english content hardcoded into the drawer (headers, ai description, weather, titles), hardcode it into spanish so it shows up in /es
 
 ---
 
