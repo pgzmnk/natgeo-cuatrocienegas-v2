@@ -1,6 +1,7 @@
 [
     {
         "id": "poza-churince",
+        "slug": "pozachurince",
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_28oct2025_pozachurince_dia4/3dtiles_cesium_v1p0/tileset.json",
         "positionz": 679,
         "clipBox": {
@@ -15,6 +16,7 @@
     },
     {
         "id": "becerra",
+        "slug": "labecerra",
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/becerra_24oct2025_metashape/becerra_24oct2025_3dtiles_cesium_v1p0_v4/tileset.json",
         "positionz": 688,
         "hide": false,
@@ -30,6 +32,7 @@
     },
     {
         "id": "pozasazules",
+        "slug": "pozasazules",
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_18sep2025_pozasazules/pozasazules_18sep2025_3dtiles_cesium_v1p1/tileset.json",
         "positionz": 659,
         "hide": false,
@@ -45,6 +48,7 @@
     },
     {
         "id": "lagunachurince_misnomer",
+        "slug": "lagunachurince",
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_18sep2025_playitasfinalday/playitasfinalday_18sep2025_3dtiles_cesium_v1p1/tileset.json",
         "positionz": 582,
         "hide": false,
@@ -61,6 +65,7 @@
     },
     {
         "id": "playitas",
+        "slug": "playitas",
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/playitas_4jun2025_3dtiles_3tz/tileset.json",
         "positionz": 430,
         "hide": false,
@@ -76,6 +81,7 @@
     },
     {
         "id": "kiko2_mezquites",
+        "slug": "mezquites",
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_23sep2025_kiko2_mezquites/kiko2_mezquites_23sep2025_3dtiles_cesium_v1p1/tileset.json",
         "positionz": 475,
         "notes": "This is the version that looks geometrically unappealing. The other version is the one that looks good.",
@@ -92,6 +98,7 @@
     },
     {
         "id": "kiko_both",
+        "slug": "mezquites",
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_4sep2025_job2_kiko_both/3dtiles_cesium_unzipped/tileset.json",
         "positionz": 534.5,
         "hide": false,

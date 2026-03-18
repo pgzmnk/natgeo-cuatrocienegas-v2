@@ -50,7 +50,7 @@ const Footer: React.FC<FooterProps> = ({ locale }) => {
 
     const pathname = usePathname();
     const pathSegments = (pathname || '').split('/').filter(Boolean);
-    const shouldHideFooter = pathSegments[1] === 'map';
+    const shouldHideFooter = pathSegments[1] === 'map' || pathSegments[1] === 'feedback';
 
     // Check if we're on an article page and get article colors
     useEffect(() => {
@@ -88,9 +88,19 @@ const Footer: React.FC<FooterProps> = ({ locale }) => {
             <div className="container mx-auto px-6 flex flex-col items-center">
                 {/* CTA Button - Links to Map */}
                 <TransitionLink href={`/${locale}/map`} className="inline-block mb-16">
-                    <button className="bg-[#fbbf24] hover:bg-[#f59e0b] text-black font-bold px-8 py-3 rounded-full transition-colors duration-300 flex items-center gap-2 cursor-pointer">
-                        <span className="text-sm tracking-wider">{content.ctaButton}</span>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeMiterlimit="10" strokeWidth="1.5" d="m14 16l4-4m0 0l-4-4m4 4H6" /></svg>
+                    <button className="bg-[#facc15] hover:bg-[#fbbf24] text-black font-bamba-bold px-10 py-4 rounded-2xl shadow-lg shadow-[rgba(0,0,0,0.25)] hover:shadow-[rgba(0,0,0,0.35)] hover:-translate-y-0.5 transition-all duration-300 flex items-center gap-3 cursor-pointer">
+                        <span className="text-lg md:text-xl tracking-[0.18em]">{content.ctaButton}</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" className="shrink-0">
+                            <path
+                                fill="none"
+                                stroke="currentColor"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeMiterlimit="10"
+                                strokeWidth="1.8"
+                                d="m14 16l4-4m0 0l-4-4m4 4H6"
+                            />
+                        </svg>
                     </button>
                 </TransitionLink>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useRef, useState, useEffect } from "react";
+import { FC, Fragment, useRef, useState, useEffect } from "react";
 import { Content, isFilled, asText } from "@prismicio/client";
 import { SliceComponentProps } from "@prismicio/react";
 import { useGSAP } from "@gsap/react";
@@ -26,6 +26,15 @@ const DEFAULT_ZOOM = 13;
 const START_ZOOM = 1;
 // Hide the red beacon once the map has zoomed in enough that the region is recognisable
 const PIN_HIDE_ZOOM = 5;
+
+/** Renders text with Prismic line breaks (\n) as <br /> elements */
+const textWithLineBreaks = (text: string, keyPrefix?: string) =>
+  text.split("\n").map((part, i) => (
+    <Fragment key={keyPrefix ? `${keyPrefix}-${i}` : i}>
+      {i > 0 && <br />}
+      {part}
+    </Fragment>
+  ));
 
 export type MapOverviewProps = SliceComponentProps<Content.MapOverviewSlice>;
 
@@ -385,21 +394,37 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
   const handleHistory = () => {
     if (typeof window === "undefined") return;
     const win = window as unknown as WindowWithLenis;
-    const nextSlice = containerRef.current?.nextElementSibling as HTMLElement | null;
+    const currentSlice = containerRef.current;
+    const nextSlice = currentSlice?.nextElementSibling as HTMLElement | null;
 
-    if (nextSlice) {
-      const scrollTarget = nextSlice.getBoundingClientRect().top + window.scrollY;
+    // First, gently scroll to (or keep) the bottom of the current slice,
+    // then after a short pause, continue into the next slice.
+    const scrollTo = (target: number | string) => {
       if (win.lenis) {
-        win.lenis.scrollTo(scrollTarget);
+        win.lenis.scrollTo(target, { duration: 1 });
       } else {
-        window.scrollTo({ top: scrollTarget, behavior: "smooth" });
+        const top = typeof target === "number" ? target : document.body.scrollHeight;
+        window.scrollTo({ top, behavior: "smooth" });
       }
+    };
+
+    if (currentSlice) {
+      const sliceRect = currentSlice.getBoundingClientRect();
+      const bottomTarget = sliceRect.top + window.scrollY + sliceRect.height - window.innerHeight;
+      scrollTo(bottomTarget);
+
+      if (nextSlice) {
+        const nextTarget = nextSlice.getBoundingClientRect().top + window.scrollY;
+        // Pause briefly at the bottom of the current slice before continuing.
+        window.setTimeout(() => {
+          scrollTo(nextTarget);
+        }, 900);
+      }
+    } else if (nextSlice) {
+      const nextTarget = nextSlice.getBoundingClientRect().top + window.scrollY;
+      scrollTo(nextTarget);
     } else {
-      if (win.lenis) {
-        win.lenis.scrollTo("bottom");
-      } else {
-        window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
-      }
+      scrollTo("bottom");
     }
   };
 
@@ -426,7 +451,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
             ref={headingRef}
             className="shadow-text font-bamba-bold text-4xl md:text-6xl mb-5 md:mb-8 leading-tight"
           >
-            {asText(slice.primary.heading)}
+            {textWithLineBreaks(asText(slice.primary.heading))}
           </h2>
         )}
 
@@ -436,12 +461,15 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
             className="shadow-text font-averia text-lg md:text-2xl mb-8 md:mb-12 leading-relaxed"
             style={{ color: "var(--color-pink)" }}
           >
-            {slice.primary.body.map((block, index) => (
-              <span key={index}>
-                {"text" in block ? block.text : asText([block])}
-                {index < slice.primary.body.length - 1 && <br />}
-              </span>
-            ))}
+            {slice.primary.body.map((block, index) => {
+              const text = "text" in block ? block.text : asText([block]);
+              return (
+                <span key={index}>
+                  {textWithLineBreaks(text, `body-${index}`)}
+                  {index < slice.primary.body.length - 1 && <br />}
+                </span>
+              );
+            })}
           </p>
         )}
 
@@ -458,24 +486,24 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
         )}
 
         {/* Action buttons — stack vertically on narrow screens */}
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-col sm:flex-row gap-4">
           <button
             onClick={handleExplore}
             aria-label="Explore the map"
-            className="font-bamba-bold rounded-full px-6 h-12 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
-            style={{ backgroundColor: "#FFCC00", color: "#000" }}
+            className="font-bamba-bold rounded-[18px] px-10 h-16 flex items-center justify-center gap-4 cursor-pointer whitespace-nowrap shadow-[0_14px_30px_rgba(0,0,0,0.45)] hover:shadow-[0_10px_22px_rgba(0,0,0,0.4)] hover:-translate-y-0.5 text-base md:text-lg tracking-[0.18em] transition-all duration-300"
+            style={{ backgroundColor: "#FACC15", color: "#000" }}
           >
-            <Icon icon="material-symbols:map" width={20} />
+            <Icon icon="material-symbols:map" width={24} />
             <span>Navigate the landscape</span>
           </button>
 
           <button
             onClick={handleHistory}
             aria-label="Continue scrolling"
-            className="font-bamba-bold rounded-full px-6 h-12 flex items-center justify-center gap-2 border-2 cursor-pointer whitespace-nowrap"
-            style={{ backgroundColor: "#000", borderColor: "#FFCC00", color: "#FFCC00" }}
+            className="font-bamba-bold rounded-[18px] px-10 h-16 flex items-center justify-center gap-4 border-2 cursor-pointer whitespace-nowrap hover:-translate-y-0.5 text-base md:text-lg tracking-[0.18em] transition-all duration-300"
+            style={{ backgroundColor: "#000", borderColor: "#FACC15", color: "#FACC15" }}
           >
-            <Icon icon="guidance:down-arrow" width={20} />
+            <Icon icon="guidance:down-arrow" width={24} />
             <span>How did we get here?</span>
           </button>
         </div>

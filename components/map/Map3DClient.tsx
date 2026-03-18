@@ -22,6 +22,11 @@ interface TilesetConfig {
     id: string;
     url: string;
     positionz: number;
+    /**
+     * Slug used to associate this tileset with an article.
+     * We match this against Prismic article UID (after normalization).
+     */
+    slug?: string;
     clipY?: number; // % of height to keep (50 = bottom half, 100 = no clip)
     clipYawDeg?: number; // rotation (degrees) of clipping volume around world Z
     hide?: boolean;
@@ -36,6 +41,83 @@ type ClippingBox = {
 };
 
 const FULL_BOX: ClippingBox = { xMin: 0, xMax: 1, yMin: 0, yMax: 1, zMin: 0, zMax: 1 };
+
+function normalizeTilesetKey(value: string): string {
+    // Normalize for matching between article UID/name/title and tileset ids/slugs.
+    // Keep alphanumerics, '-' and '_' since tilesets.json uses both.
+    return (value ?? "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9_-]+/g, "-")
+        .replace(/-+/g, "-")
+        .replace(/^-|-$/g, "");
+}
+
+type ClippingTilesetEntry = {
+    id: string;
+    group: THREE.Object3D;
+    bounds: THREE.Box3 | null;
+    /**
+     * Normalized slug used for article <-> tileset mapping.
+     * Derived from TilesetConfig.slug (preferred) or TilesetConfig.id.
+     */
+    slugKey?: string;
+};
+
+function getTilesetIdsForSelectedLocation(
+    selectedLocation: LocationData | null,
+    tilesets: ClippingTilesetEntry[]
+): string[] {
+    if (!selectedLocation) return [];
+    if (!tilesets.length) return [];
+
+    const uidKey = selectedLocation.uid ? normalizeTilesetKey(selectedLocation.uid) : "";
+
+    const matched: string[] = [];
+
+    if (uidKey) {
+        for (const t of tilesets) {
+            if (t.slugKey && t.slugKey === uidKey) {
+                matched.push(t.id);
+            }
+        }
+    }
+
+    // Fallback: keep prior fuzzy behaviour using name/title against tileset ids,
+    // in case some tilesets don't yet have a slug configured.
+    if (!matched.length) {
+        const candidates = [
+            selectedLocation.uid,
+            selectedLocation.name,
+            selectedLocation.title,
+        ]
+            .filter((v): v is string => !!v)
+            .map(normalizeTilesetKey)
+            .filter(Boolean);
+
+        if (!candidates.length) return [];
+
+        const idLookup = new Map<string, string>();
+        for (const t of tilesets) {
+            const base = normalizeTilesetKey(t.id);
+            idLookup.set(base, t.id);
+            idLookup.set(base.replace(/_/g, "-"), t.id);
+            idLookup.set(base.replace(/-/g, "_"), t.id);
+        }
+
+        for (const c of candidates) {
+            const direct = idLookup.get(c);
+            if (direct && !matched.includes(direct)) matched.push(direct);
+            const dash = idLookup.get(c.replace(/_/g, "-"));
+            if (dash && !matched.includes(dash)) matched.push(dash);
+            const underscore = idLookup.get(c.replace(/-/g, "_"));
+            if (underscore && !matched.includes(underscore)) matched.push(underscore);
+        }
+    }
+
+    return matched;
+}
 
 // Compute world-space bounding box for all meshes in a group
 function computeWorldBounds(root: THREE.Object3D): THREE.Box3 | null {
@@ -166,7 +248,7 @@ async function add3DTilesLayers(
     mapInstance: mapboxgl.Map,
     isDebugMode: boolean,
     clippingDataRef: React.MutableRefObject<{
-        tilesets: Array<{ id: string; group: THREE.Object3D; bounds: THREE.Box3 | null }>;
+        tilesets: ClippingTilesetEntry[];
         renderer: THREE.WebGLRenderer | null;
     }>,
     clippingStateRef: React.MutableRefObject<{ enabled: boolean; boxesById: Record<string, ClippingBox>; yawDegById: Record<string, number> }>,
@@ -186,7 +268,7 @@ async function add3DTilesLayers(
         mapInstance.addLayer(scene);
 
         // Track all tileset groups for per-tileset axis-aligned clipping
-        const tilesetsLocal: Array<{ id: string; group: THREE.Object3D; bounds: THREE.Box3 | null }> = [];
+        const tilesetsLocal: ClippingTilesetEntry[] = [];
         const tilesetObjects: Array<{ id: string; tileset: Tileset }> = [];
 
         // Enable local clipping on the WebGL renderer after the layer is added
@@ -229,7 +311,12 @@ async function add3DTilesLayers(
 
                         const existing = tilesetsLocal.find((t) => t.id === config.id);
                         if (!existing) {
-                            tilesetsLocal.push({ id: config.id, group: loadedTileset.group, bounds: null });
+                            tilesetsLocal.push({
+                                id: config.id,
+                                group: loadedTileset.group,
+                                bounds: null,
+                                slugKey: config.slug ? normalizeTilesetKey(config.slug) : normalizeTilesetKey(config.id),
+                            });
                         }
                         if (isDebugMode) console.log(`[Clipping] Tileset loaded: ${config.id}`);
 
@@ -313,10 +400,11 @@ async function add3DTilesLayers(
             // Store data for dynamic clipping (per tileset)
             clippingDataRef.current.tilesets = tilesetsLocal;
 
-            // Apply initial visibility: show only the tileset matching the currently selected location
+            // Apply initial visibility: show tilesets matching the currently selected location
             const sel = selectedLocationRef.current;
+            const visibleIds = getTilesetIdsForSelectedLocation(sel, tilesetsLocal);
             tilesetsLocal.forEach(({ id, group }) => {
-                group.visible = sel ? id === sel.uid : false;
+                group.visible = visibleIds.includes(id);
             });
 
             // If clipping was enabled before bounds were ready, apply once now
@@ -1055,8 +1143,9 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
     useEffect(() => {
         const tilesets = clippingDataRef.current.tilesets;
         if (!tilesets.length) return;
+        const visibleIds = getTilesetIdsForSelectedLocation(selectedLocation, tilesets);
         tilesets.forEach(({ id, group }) => {
-            group.visible = selectedLocation ? id === selectedLocation.uid : false;
+            group.visible = visibleIds.includes(id);
         });
     }, [selectedLocation]);
 
@@ -1086,31 +1175,6 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
         // Load and add layers when map is ready
         map.current.on('load', () => {
             try {
-                // Add the road layer
-                if (map.current && !map.current.getSource('road-route')) {
-                    map.current.addSource('road-route', {
-                        type: 'geojson',
-                        data: '/map-road.geojson'
-                    });
-
-                    // Add the dashed line layer
-                    map.current.addLayer({
-                        id: 'road-route-line',
-                        type: 'line',
-                        source: 'road-route',
-                        layout: {
-                            'line-join': 'round',
-                            'line-cap': 'round'
-                        },
-                        paint: {
-                            'line-color': '#C93535',
-                            'line-width': 8,
-                            'line-dasharray': [3, 2],
-                            'line-opacity': 0.6
-                        }
-                    });
-                }
-
                 // Add 3D tiles layers from tilesets.json
                 add3DTilesLayers(map.current!, isDebugMode, clippingDataRef, clippingStateRef, selectedLocationRef, () => {
                     if (isDebugMode) console.log('[Clipping] System ready');
@@ -1157,6 +1221,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
             style={{
                 height: "var(--app-height, 100vh)",
                 minHeight: "-webkit-fill-available",
+                boxSizing: "border-box",
                 touchAction: "pan-x pan-y pinch-zoom",
                 padding: "8px",
                 paddingTop: "max(8px, env(safe-area-inset-top))",
@@ -1218,7 +1283,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
                 className="relative w-full h-full rounded-lg overflow-hidden border border-white/20 shadow-2xl"
                 style={{
                     touchAction: "auto",
-                    pointerEvents: articleSlug || landingPanelOpen ? "none" : "auto",
+                    pointerEvents: "auto",
                 }}
             >
                 <div

@@ -828,6 +828,26 @@ export type AllDocumentTypes =
  */
 export interface ArticleGridBlockSliceDefaultPrimary {
   /**
+   * Nav Title field in *ArticleGridBlock → Default → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: Section name for navigation
+   * - **API ID Path**: article_grid_block.default.primary.nav_title
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  nav_title: prismic.KeyTextField;
+
+  /**
+   * Nav Icon field in *ArticleGridBlock → Default → Primary*
+   *
+   * - **Field Type**: Image
+   * - **Placeholder**: *None*
+   * - **API ID Path**: article_grid_block.default.primary.nav_icon
+   * - **Documentation**: https://prismic.io/docs/fields/image
+   */
+  nav_icon: prismic.ImageField<never>;
+
+  /**
    * Section ID field in *ArticleGridBlock → Default → Primary*
    *
    * - **Field Type**: Text
@@ -1034,6 +1054,26 @@ export type ArticleGridBlockSlice = prismic.SharedSlice<
  */
 export interface ArticleHeaderBlockSliceDefaultPrimary {
   /**
+   * Nav Title field in *ArticleHeaderBlock → Default → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: Section name for navigation
+   * - **API ID Path**: article_header_block.default.primary.nav_title
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  nav_title: prismic.KeyTextField;
+
+  /**
+   * Nav Icon field in *ArticleHeaderBlock → Default → Primary*
+   *
+   * - **Field Type**: Image
+   * - **Placeholder**: *None*
+   * - **API ID Path**: article_header_block.default.primary.nav_icon
+   * - **Documentation**: https://prismic.io/docs/fields/image
+   */
+  nav_icon: prismic.ImageField<never>;
+
+  /**
    * Section ID field in *ArticleHeaderBlock → Default → Primary*
    *
    * - **Field Type**: Text
@@ -1109,6 +1149,26 @@ export type ArticleHeaderBlockSlice = prismic.SharedSlice<
  * Primary content in *BeforeAfter → Default → Primary*
  */
 export interface BeforeAfterSliceDefaultPrimary {
+  /**
+   * Nav Title field in *BeforeAfter → Default → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: Section name for navigation
+   * - **API ID Path**: before_after.default.primary.nav_title
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  nav_title: prismic.KeyTextField;
+
+  /**
+   * Nav Icon field in *BeforeAfter → Default → Primary*
+   *
+   * - **Field Type**: Image
+   * - **Placeholder**: *None*
+   * - **API ID Path**: before_after.default.primary.nav_icon
+   * - **Documentation**: https://prismic.io/docs/fields/image
+   */
+  nav_icon: prismic.ImageField<never>;
+
   /**
    * Before Image field in *BeforeAfter → Default → Primary*
    *
@@ -1397,6 +1457,26 @@ export interface BlockSequenceSliceEmbedBackgroundPrimaryPhraseItem {
  */
 export interface BlockSequenceSliceDefaultPrimary {
   /**
+   * Nav Title field in *Block Sequence → Color Background → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: Section name for navigation
+   * - **API ID Path**: block_sequence.default.primary.nav_title
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  nav_title: prismic.KeyTextField;
+
+  /**
+   * Nav Icon field in *Block Sequence → Color Background → Primary*
+   *
+   * - **Field Type**: Image
+   * - **Placeholder**: *None*
+   * - **API ID Path**: block_sequence.default.primary.nav_icon
+   * - **Documentation**: https://prismic.io/docs/fields/image
+   */
+  nav_icon: prismic.ImageField<never>;
+
+  /**
    * Phrases field in *Block Sequence → Color Background → Primary*
    *
    * - **Field Type**: Group
@@ -1436,6 +1516,26 @@ export type BlockSequenceSliceDefault = prismic.SharedSliceVariation<
  * Primary content in *Block Sequence → Media Background (Image/Video) → Primary*
  */
 export interface BlockSequenceSliceMediaBackgroundPrimary {
+  /**
+   * Nav Title field in *Block Sequence → Media Background (Image/Video) → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: Section name for navigation
+   * - **API ID Path**: block_sequence.mediaBackground.primary.nav_title
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  nav_title: prismic.KeyTextField;
+
+  /**
+   * Nav Icon field in *Block Sequence → Media Background (Image/Video) → Primary*
+   *
+   * - **Field Type**: Image
+   * - **Placeholder**: *None*
+   * - **API ID Path**: block_sequence.mediaBackground.primary.nav_icon
+   * - **Documentation**: https://prismic.io/docs/fields/image
+   */
+  nav_icon: prismic.ImageField<never>;
+
   /**
    * Phrases field in *Block Sequence → Media Background (Image/Video) → Primary*
    *
@@ -1479,6 +1579,26 @@ export type BlockSequenceSliceMediaBackground = prismic.SharedSliceVariation<
  * Primary content in *Block Sequence → Embed Background (YouTube/Vimeo) → Primary*
  */
 export interface BlockSequenceSliceEmbedBackgroundPrimary {
+  /**
+   * Nav Title field in *Block Sequence → Embed Background (YouTube/Vimeo) → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: Section name for navigation
+   * - **API ID Path**: block_sequence.embedBackground.primary.nav_title
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  nav_title: prismic.KeyTextField;
+
+  /**
+   * Nav Icon field in *Block Sequence → Embed Background (YouTube/Vimeo) → Primary*
+   *
+   * - **Field Type**: Image
+   * - **Placeholder**: *None*
+   * - **API ID Path**: block_sequence.embedBackground.primary.nav_icon
+   * - **Documentation**: https://prismic.io/docs/fields/image
+   */
+  nav_icon: prismic.ImageField<never>;
+
   /**
    * Phrases field in *Block Sequence → Embed Background (YouTube/Vimeo) → Primary*
    *
@@ -1536,6 +1656,51 @@ export type BlockSequenceSlice = prismic.SharedSlice<
 >;
 
 /**
+ * Primary content in *Footer Map → Default → Primary*
+ */
+export interface FooterMapSliceDefaultPrimary {
+  /**
+   * Nav Title field in *Footer Map → Default → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: Section name for navigation
+   * - **API ID Path**: footer_map.default.primary.nav_title
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  nav_title: prismic.KeyTextField;
+}
+
+/**
+ * Default variation for Footer Map Slice
+ *
+ * - **API ID**: `default`
+ * - **Description**: Full-viewport footer with satellite map background
+ * - **Documentation**: https://prismic.io/docs/slices
+ */
+export type FooterMapSliceDefault = prismic.SharedSliceVariation<
+  "default",
+  Simplify<FooterMapSliceDefaultPrimary>,
+  never
+>;
+
+/**
+ * Slice variation for *Footer Map*
+ */
+type FooterMapSliceVariation = FooterMapSliceDefault;
+
+/**
+ * Footer Map Shared Slice
+ *
+ * - **API ID**: `footer_map`
+ * - **Description**: Landing page footer with lazy-loaded flat Mapbox satellite map background
+ * - **Documentation**: https://prismic.io/docs/slices
+ */
+export type FooterMapSlice = prismic.SharedSlice<
+  "footer_map",
+  FooterMapSliceVariation
+>;
+
+/**
  * Item in *GalleryCarousel → Default → Primary → Images*
  */
 export interface GalleryCarouselSliceDefaultPrimaryImagesItem {
@@ -1554,6 +1719,26 @@ export interface GalleryCarouselSliceDefaultPrimaryImagesItem {
  * Primary content in *GalleryCarousel → Default → Primary*
  */
 export interface GalleryCarouselSliceDefaultPrimary {
+  /**
+   * Nav Title field in *GalleryCarousel → Default → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: Section name for navigation
+   * - **API ID Path**: gallery_carousel.default.primary.nav_title
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  nav_title: prismic.KeyTextField;
+
+  /**
+   * Nav Icon field in *GalleryCarousel → Default → Primary*
+   *
+   * - **Field Type**: Image
+   * - **Placeholder**: *None*
+   * - **API ID Path**: gallery_carousel.default.primary.nav_icon
+   * - **Documentation**: https://prismic.io/docs/fields/image
+   */
+  nav_icon: prismic.ImageField<never>;
+
   /**
    * Images field in *GalleryCarousel → Default → Primary*
    *
@@ -1762,6 +1947,26 @@ export interface HorizontalScrollSliceDefaultPrimaryTimelineItem {
  */
 export interface HorizontalScrollSliceDefaultPrimary {
   /**
+   * Nav Title field in *HorizontalScroll → Default → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: Section name for navigation
+   * - **API ID Path**: horizontal_scroll.default.primary.nav_title
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  nav_title: prismic.KeyTextField;
+
+  /**
+   * Nav Icon field in *HorizontalScroll → Default → Primary*
+   *
+   * - **Field Type**: Image
+   * - **Placeholder**: *None*
+   * - **API ID Path**: horizontal_scroll.default.primary.nav_icon
+   * - **Documentation**: https://prismic.io/docs/fields/image
+   */
+  nav_icon: prismic.ImageField<never>;
+
+  /**
    * Timeline field in *HorizontalScroll → Default → Primary*
    *
    * - **Field Type**: Group
@@ -1808,6 +2013,26 @@ export type HorizontalScrollSlice = prismic.SharedSlice<
  * Primary content in *Iframe → Default → Primary*
  */
 export interface IframeSliceDefaultPrimary {
+  /**
+   * Nav Title field in *Iframe → Default → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: Section name for navigation
+   * - **API ID Path**: iframe.default.primary.nav_title
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  nav_title: prismic.KeyTextField;
+
+  /**
+   * Nav Icon field in *Iframe → Default → Primary*
+   *
+   * - **Field Type**: Image
+   * - **Placeholder**: *None*
+   * - **API ID Path**: iframe.default.primary.nav_icon
+   * - **Documentation**: https://prismic.io/docs/fields/image
+   */
+  nav_icon: prismic.ImageField<never>;
+
   /**
    * Section ID field in *Iframe → Default → Primary*
    *
@@ -1857,31 +2082,29 @@ type IframeSliceVariation = IframeSliceDefault;
 export type IframeSlice = prismic.SharedSlice<"iframe", IframeSliceVariation>;
 
 /**
- * Footer Map Shared Slice
- *
- * - **API ID**: `footer_map`
- * - **Description**: Landing page footer with lazy-loaded flat Mapbox satellite map background
- * - **Documentation**: https://prismic.io/docs/slices
- */
-export type FooterMapSliceDefault = prismic.SharedSliceVariation<
-  "default",
-  Record<string, never>,
-  never
->;
-
-/** Slice variation for *Footer Map* */
-type FooterMapSliceVariation = FooterMapSliceDefault;
-
-/** Footer Map Shared Slice */
-export type FooterMapSlice = prismic.SharedSlice<
-  "footer_map",
-  FooterMapSliceVariation
->;
-
-/**
  * Primary content in *Map Overview → Default → Primary*
  */
 export interface MapOverviewSliceDefaultPrimary {
+  /**
+   * Nav Title field in *Map Overview → Default → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: Section name for navigation
+   * - **API ID Path**: map_overview.default.primary.nav_title
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  nav_title: prismic.KeyTextField;
+
+  /**
+   * Nav Icon field in *Map Overview → Default → Primary*
+   *
+   * - **Field Type**: Image
+   * - **Placeholder**: *None*
+   * - **API ID Path**: map_overview.default.primary.nav_icon
+   * - **Documentation**: https://prismic.io/docs/fields/image
+   */
+  nav_icon: prismic.ImageField<never>;
+
   /**
    * Heading field in *Map Overview → Default → Primary*
    *
@@ -1963,6 +2186,26 @@ export type MapOverviewSlice = prismic.SharedSlice<
  * Primary content in *MediaOverlay → Default → Primary*
  */
 export interface MediaOverlaySliceDefaultPrimary {
+  /**
+   * Nav Title field in *MediaOverlay → Default → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: Section name for navigation
+   * - **API ID Path**: media_overlay.default.primary.nav_title
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  nav_title: prismic.KeyTextField;
+
+  /**
+   * Nav Icon field in *MediaOverlay → Default → Primary*
+   *
+   * - **Field Type**: Image
+   * - **Placeholder**: *None*
+   * - **API ID Path**: media_overlay.default.primary.nav_icon
+   * - **Documentation**: https://prismic.io/docs/fields/image
+   */
+  nav_icon: prismic.ImageField<never>;
+
   /**
    * Section ID field in *MediaOverlay → Default → Primary*
    *
@@ -2063,6 +2306,26 @@ export type MediaOverlaySlice = prismic.SharedSlice<
  * Primary content in *MediaScale → Media (Image/Video) → Primary*
  */
 export interface MediaScaleSliceDefaultPrimary {
+  /**
+   * Nav Title field in *MediaScale → Media (Image/Video) → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: Section name for navigation
+   * - **API ID Path**: media_scale.default.primary.nav_title
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  nav_title: prismic.KeyTextField;
+
+  /**
+   * Nav Icon field in *MediaScale → Media (Image/Video) → Primary*
+   *
+   * - **Field Type**: Image
+   * - **Placeholder**: *None*
+   * - **API ID Path**: media_scale.default.primary.nav_icon
+   * - **Documentation**: https://prismic.io/docs/fields/image
+   */
+  nav_icon: prismic.ImageField<never>;
+
   /**
    * Media (Image or Video) field in *MediaScale → Media (Image/Video) → Primary*
    *
@@ -2321,6 +2584,26 @@ export interface SequenceSliceDefaultPrimaryTextItemsItem {
  */
 export interface SequenceSliceDefaultPrimary {
   /**
+   * Nav Title field in *Sequence → Default → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: Section name for navigation
+   * - **API ID Path**: sequence.default.primary.nav_title
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  nav_title: prismic.KeyTextField;
+
+  /**
+   * Nav Icon field in *Sequence → Default → Primary*
+   *
+   * - **Field Type**: Image
+   * - **Placeholder**: *None*
+   * - **API ID Path**: sequence.default.primary.nav_icon
+   * - **Documentation**: https://prismic.io/docs/fields/image
+   */
+  nav_icon: prismic.ImageField<never>;
+
+  /**
    * S3 Bucket Path field in *Sequence → Default → Primary*
    *
    * - **Field Type**: Text
@@ -2430,6 +2713,26 @@ export type SequenceSlice = prismic.SharedSlice<
  * Primary content in *TwoColumns → Default → Primary*
  */
 export interface TwoColumnsSliceDefaultPrimary {
+  /**
+   * Nav Title field in *TwoColumns → Default → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: Section name for navigation
+   * - **API ID Path**: two_columns.default.primary.nav_title
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  nav_title: prismic.KeyTextField;
+
+  /**
+   * Nav Icon field in *TwoColumns → Default → Primary*
+   *
+   * - **Field Type**: Image
+   * - **Placeholder**: *None*
+   * - **API ID Path**: two_columns.default.primary.nav_icon
+   * - **Documentation**: https://prismic.io/docs/fields/image
+   */
+  nav_icon: prismic.ImageField<never>;
+
   /**
    * Section ID field in *TwoColumns → Default → Primary*
    *
@@ -2630,6 +2933,10 @@ declare module "@prismicio/client" {
       BlockSequenceSliceDefault,
       BlockSequenceSliceMediaBackground,
       BlockSequenceSliceEmbedBackground,
+      FooterMapSlice,
+      FooterMapSliceDefaultPrimary,
+      FooterMapSliceVariation,
+      FooterMapSliceDefault,
       GalleryCarouselSlice,
       GalleryCarouselSliceDefaultPrimaryImagesItem,
       GalleryCarouselSliceDefaultPrimary,
@@ -2640,9 +2947,6 @@ declare module "@prismicio/client" {
       HorizontalScrollSliceDefaultPrimary,
       HorizontalScrollSliceVariation,
       HorizontalScrollSliceDefault,
-      FooterMapSlice,
-      FooterMapSliceDefault,
-      FooterMapSliceVariation,
       IframeSlice,
       IframeSliceDefaultPrimary,
       IframeSliceVariation,
