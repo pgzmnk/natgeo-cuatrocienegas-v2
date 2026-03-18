@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
+import { scrollToElement } from '@/utils/scrollTo';
 
 export default function ScrollToHash() {
   const pathname = usePathname();
@@ -12,20 +13,13 @@ export default function ScrollToHash() {
 
     const elementId = hash.slice(1); // Remove the # character
 
-    // Small delay to ensure the page is fully rendered
-    const scrollToElement = () => {
-      const element = document.getElementById(elementId);
-      if (element) {
-        element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+    const attempt = () => {
+      const el = document.getElementById(elementId);
+      if (el) scrollToElement(el);
     };
 
-    // Try immediately
-    scrollToElement();
-
-    // Also try after a delay for dynamically loaded content
-    const timeoutId = setTimeout(scrollToElement, 500);
-
+    attempt();
+    const timeoutId = setTimeout(attempt, 500);
     return () => clearTimeout(timeoutId);
   }, [pathname]);
 
