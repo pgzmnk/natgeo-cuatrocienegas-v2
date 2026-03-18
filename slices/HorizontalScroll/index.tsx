@@ -357,8 +357,8 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
           </div>
         </div>
 
-        <div className="absolute inset-0 flex items-center justify-center pt-36 sm:pt-40 pb-12">
-          <div className="relative" style={{ width: cardWidth, aspectRatio: CARD_ASPECT_RATIO, maxHeight: 'calc(100vh - 220px)' }}>
+        <div className="absolute inset-0 flex items-start justify-center pt-[136px] sm:pt-[152px] pb-12">
+          <div className="relative" style={{ width: cardWidth, aspectRatio: CARD_ASPECT_RATIO, maxHeight: 'calc(100dvh - 200px)' }}>
             {timeline.map((item, i) => {
               const href = getArticleHref(item);
               const isActive = i === activeIdx;
