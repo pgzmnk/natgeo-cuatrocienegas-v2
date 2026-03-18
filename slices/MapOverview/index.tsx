@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useRef, useState, useEffect } from "react";
+import { FC, Fragment, useRef, useState, useEffect } from "react";
 import { Content, isFilled, asText } from "@prismicio/client";
 import { SliceComponentProps } from "@prismicio/react";
 import { useGSAP } from "@gsap/react";
@@ -26,6 +26,15 @@ const DEFAULT_ZOOM = 13;
 const START_ZOOM = 1;
 // Hide the red beacon once the map has zoomed in enough that the region is recognisable
 const PIN_HIDE_ZOOM = 5;
+
+/** Renders text with Prismic line breaks (\n) as <br /> elements */
+const textWithLineBreaks = (text: string, keyPrefix?: string) =>
+  text.split("\n").map((part, i) => (
+    <Fragment key={keyPrefix ? `${keyPrefix}-${i}` : i}>
+      {i > 0 && <br />}
+      {part}
+    </Fragment>
+  ));
 
 export type MapOverviewProps = SliceComponentProps<Content.MapOverviewSlice>;
 
@@ -426,7 +435,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
             ref={headingRef}
             className="shadow-text font-bamba-bold text-4xl md:text-6xl mb-5 md:mb-8 leading-tight"
           >
-            {asText(slice.primary.heading)}
+            {textWithLineBreaks(asText(slice.primary.heading))}
           </h2>
         )}
 
@@ -436,12 +445,15 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
             className="shadow-text font-averia text-lg md:text-2xl mb-8 md:mb-12 leading-relaxed"
             style={{ color: "var(--color-pink)" }}
           >
-            {slice.primary.body.map((block, index) => (
-              <span key={index}>
-                {"text" in block ? block.text : asText([block])}
-                {index < slice.primary.body.length - 1 && <br />}
-              </span>
-            ))}
+            {slice.primary.body.map((block, index) => {
+              const text = "text" in block ? block.text : asText([block]);
+              return (
+                <span key={index}>
+                  {textWithLineBreaks(text, `body-${index}`)}
+                  {index < slice.primary.body.length - 1 && <br />}
+                </span>
+              );
+            })}
           </p>
         )}
 

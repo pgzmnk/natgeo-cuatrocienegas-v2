@@ -24,22 +24,6 @@ export interface ShareButtonProps {
     overlay?: boolean;
 }
 
-const SHARE_BUTTON_STYLE: React.CSSProperties = {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
-    padding: '7px 12px',
-    borderRadius: '8px',
-    border: '1px solid rgba(0,0,0,0.12)',
-    cursor: 'pointer',
-    transition: 'background 0.15s',
-    fontFamily: 'var(--font-switzer, sans-serif)',
-    fontSize: '12px',
-    fontWeight: 500,
-    pointerEvents: 'auto',
-    touchAction: 'manipulation',
-};
-
 export const ShareButton: React.FC<ShareButtonProps> = ({ url, title, image, overlay }) => {
     const [showCopied, setShowCopied] = useState(false);
     const [showPopup, setShowPopup] = useState(false);
@@ -72,28 +56,23 @@ export const ShareButton: React.FC<ShareButtonProps> = ({ url, title, image, ove
         }
     };
 
-    const background = showCopied
-        ? 'rgba(60,180,90,0.15)'
+    const baseClass =
+        'inline-flex items-center gap-2 rounded-xl px-3 py-2 font-switzer text-xs font-medium tracking-wide transition-colors pointer-events-auto touch-manipulation';
+    const className = showCopied
+        ? `${baseClass} bg-emerald-500/15 text-emerald-100 border border-emerald-400/25`
         : overlay
-            ? 'rgba(255,255,255,0.9)'
-            : 'rgba(180,168,152,0.28)';
-    const color = showCopied ? 'rgba(30,120,60,0.9)' : overlay ? 'rgba(0,0,0,0.7)' : 'rgba(0,0,0,0.6)';
-    const border = overlay ? '1px solid rgba(255,255,255,0.5)' : '1px solid rgba(0,0,0,0.12)';
+            ? `${baseClass} bg-white/90 text-black/70 border border-white/60 hover:bg-white`
+            : `${baseClass} bg-[rgba(208,200,180,0.28)] text-black/65 border border-black/10 hover:bg-[rgba(208,200,180,0.38)]`;
 
     return (
         <>
             <button
                 onClick={handleShare}
                 aria-label="Share"
-                style={{
-                    ...SHARE_BUTTON_STYLE,
-                    background,
-                    color,
-                    border,
-                }}
+                className={className}
             >
                 <ShareIcon />
-                {showCopied ? 'Link copied!' : 'Share'}
+                {showCopied ? 'Copied' : 'Share'}
             </button>
             {showPopup && url && (
                 <SharePopup

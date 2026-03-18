@@ -363,6 +363,7 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
                                     overscrollBehavior: 'contain',
                                     touchAction: 'pan-y',
                                 }}
+                                onPointerDown={(e) => e.stopPropagation()}
                                 onWheel={(e) => e.stopPropagation()}
                             >
                                 {desktopContent}

@@ -271,17 +271,18 @@ export async function generateMetadata({
 
         // Check for timeline card deep-link: ?section=horizontal_scroll&card=N
         const sectionParam = typeof searchParams.section === 'string' ? searchParams.section : null;
-        const cardParam = typeof searchParams.card === 'string' ? parseInt(searchParams.card, 10) : NaN;
-        if (sectionParam === 'horizontal_scroll' && !isNaN(cardParam) && docType === PrismicDocumentType.HOME) {
+        const cardParamRaw = typeof searchParams.card === 'string' ? parseInt(searchParams.card, 10) : NaN;
+        const cardIdx = !isNaN(cardParamRaw) ? (cardParamRaw <= 0 ? 0 : cardParamRaw - 1) : NaN;
+        if (sectionParam === 'horizontal_scroll' && !isNaN(cardIdx) && docType === PrismicDocumentType.HOME) {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const slices = (pageData as any).slices as any[] | undefined;
             const hSlice = slices?.find((s) => s.slice_type === 'horizontal_scroll');
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const item = hSlice?.primary?.timeline?.[cardParam] as { year?: string; image?: { url?: string } } | undefined;
+            const item = hSlice?.primary?.timeline?.[cardIdx] as { year?: string; image?: { url?: string } } | undefined;
             if (item) {
                 const cardTitle = item.year ? `${item.year} — Cuatro Ciénegas` : (pageData.meta_title || 'Cuatro Ciénegas');
                 const cardImage = item.image?.url;
-                const cardUrl = `${currentUrl}?section=horizontal_scroll&card=${cardParam}`;
+                const cardUrl = `${currentUrl}?section=horizontal_scroll&card=${isNaN(cardParamRaw) ? '' : String(cardParamRaw)}`;
                 return {
                     title: cardTitle,
                     description: pageData.meta_description || 'Cuatro Ciénegas',

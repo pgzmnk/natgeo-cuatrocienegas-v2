@@ -37,6 +37,62 @@ type ClippingBox = {
 
 const FULL_BOX: ClippingBox = { xMin: 0, xMax: 1, yMin: 0, yMax: 1, zMin: 0, zMax: 1 };
 
+function normalizeTilesetKey(value: string): string {
+    // Normalize for fuzzy matching between article fields and tileset ids.
+    // Keep alphanumerics, '-' and '_' since tilesets.json uses both.
+    return (value ?? "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9_-]+/g, "-")
+        .replace(/-+/g, "-")
+        .replace(/^-|-$/g, "");
+}
+
+function getTilesetIdForSelectedLocation(
+    selectedLocation: LocationData | null,
+    tilesetIds: string[]
+): string | null {
+    if (!selectedLocation) return null;
+    if (!tilesetIds.length) return null;
+
+    // Fast path: exact match by uid (deep-link slug)
+    if (selectedLocation.uid && tilesetIds.includes(selectedLocation.uid)) {
+        return selectedLocation.uid;
+    }
+
+    const candidates = [
+        selectedLocation.uid,
+        selectedLocation.name,
+        selectedLocation.title,
+    ]
+        .filter((v): v is string => !!v)
+        .map(normalizeTilesetKey)
+        .filter(Boolean);
+
+    if (!candidates.length) return null;
+
+    // Build normalized lookup once.
+    const byNormalized = new Map<string, string>();
+    for (const id of tilesetIds) {
+        byNormalized.set(normalizeTilesetKey(id), id);
+        // Also allow '-'/'_' interchange.
+        byNormalized.set(normalizeTilesetKey(id).replace(/_/g, "-"), id);
+        byNormalized.set(normalizeTilesetKey(id).replace(/-/g, "_"), id);
+    }
+
+    for (const c of candidates) {
+        const direct = byNormalized.get(c);
+        if (direct) return direct;
+        const dash = byNormalized.get(c.replace(/_/g, "-"));
+        if (dash) return dash;
+        const underscore = byNormalized.get(c.replace(/-/g, "_"));
+        if (underscore) return underscore;
+    }
+
+    return null;
+}
+
 // Compute world-space bounding box for all meshes in a group
 function computeWorldBounds(root: THREE.Object3D): THREE.Box3 | null {
     const bounds = new THREE.Box3();
@@ -315,8 +371,9 @@ async function add3DTilesLayers(
 
             // Apply initial visibility: show only the tileset matching the currently selected location
             const sel = selectedLocationRef.current;
+            const visibleId = getTilesetIdForSelectedLocation(sel, tilesetsLocal.map((t) => t.id));
             tilesetsLocal.forEach(({ id, group }) => {
-                group.visible = sel ? id === sel.uid : false;
+                group.visible = !!visibleId && id === visibleId;
             });
 
             // If clipping was enabled before bounds were ready, apply once now
@@ -1055,8 +1112,9 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
     useEffect(() => {
         const tilesets = clippingDataRef.current.tilesets;
         if (!tilesets.length) return;
+        const visibleId = getTilesetIdForSelectedLocation(selectedLocation, tilesets.map((t) => t.id));
         tilesets.forEach(({ id, group }) => {
-            group.visible = selectedLocation ? id === selectedLocation.uid : false;
+            group.visible = !!visibleId && id === visibleId;
         });
     }, [selectedLocation]);
 
@@ -1086,31 +1144,6 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
         // Load and add layers when map is ready
         map.current.on('load', () => {
             try {
-                // Add the road layer
-                if (map.current && !map.current.getSource('road-route')) {
-                    map.current.addSource('road-route', {
-                        type: 'geojson',
-                        data: '/map-road.geojson'
-                    });
-
-                    // Add the dashed line layer
-                    map.current.addLayer({
-                        id: 'road-route-line',
-                        type: 'line',
-                        source: 'road-route',
-                        layout: {
-                            'line-join': 'round',
-                            'line-cap': 'round'
-                        },
-                        paint: {
-                            'line-color': '#C93535',
-                            'line-width': 8,
-                            'line-dasharray': [3, 2],
-                            'line-opacity': 0.6
-                        }
-                    });
-                }
-
                 // Add 3D tiles layers from tilesets.json
                 add3DTilesLayers(map.current!, isDebugMode, clippingDataRef, clippingStateRef, selectedLocationRef, () => {
                     if (isDebugMode) console.log('[Clipping] System ready');
@@ -1218,7 +1251,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
                 className="relative w-full h-full rounded-lg overflow-hidden border border-white/20 shadow-2xl"
                 style={{
                     touchAction: "auto",
-                    pointerEvents: articleSlug || landingPanelOpen ? "none" : "auto",
+                    pointerEvents: "auto",
                 }}
             >
                 <div

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, type ReactNode } from 'react';
+import React, { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 export interface SharePopupProps {
     onClose: () => void;
@@ -16,17 +16,33 @@ const SOCIAL_ICONS: Record<string, ReactNode> = {
     WhatsApp: <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 00-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />,
 };
 
-const SOCIALS = [
-    { name: 'Facebook', color: '#1877F2' },
-    { name: 'X', color: '#000' },
-    { name: 'LinkedIn', color: '#0A66C2' },
-    { name: 'WhatsApp', color: '#25D366' },
-];
+const CopyIcon = (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+        <path d="M8 7h11v14H8z" />
+        <path d="M5 17H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v1" />
+    </svg>
+);
+
+const CheckIcon = (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+        <path d="M20 6L9 17l-5-5" />
+    </svg>
+);
 
 export const SharePopup: React.FC<SharePopupProps> = ({ onClose, url, title, image }) => {
     const [copied, setCopied] = useState(false);
     const encodedUrl = encodeURIComponent(url);
     const encodedTitle = encodeURIComponent(title);
+
+    const socials = useMemo(
+        () => [
+            { name: 'Facebook', color: '#1877F2' },
+            { name: 'X', color: '#000' },
+            { name: 'LinkedIn', color: '#0A66C2' },
+            { name: 'WhatsApp', color: '#25D366' },
+        ],
+        []
+    );
 
     useEffect(() => {
         const block = (e: Event) => {
@@ -42,9 +58,13 @@ export const SharePopup: React.FC<SharePopupProps> = ({ onClose, url, title, ima
     }, []);
 
     const copyLink = async () => {
-        await navigator.clipboard.writeText(url);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
+        try {
+            await navigator.clipboard.writeText(url);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch {
+            // If clipboard is blocked, do nothing (user can still manually select/copy).
+        }
     };
 
     const getShareUrl = (name: string) => {
@@ -54,7 +74,9 @@ export const SharePopup: React.FC<SharePopupProps> = ({ onClose, url, title, ima
             case 'X':
                 return `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`;
             case 'LinkedIn':
-                return `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`;
+                // LinkedIn's "share-offsite" endpoint doesn't support prefilled text.
+                // This endpoint typically opens a share composer with title/summary.
+                return `https://www.linkedin.com/shareArticle?mini=true&url=${encodedUrl}&title=${encodedTitle}`;
             case 'WhatsApp':
                 return `https://wa.me/?text=${encodedTitle}%20${encodedUrl}`;
             default:
@@ -69,12 +91,12 @@ export const SharePopup: React.FC<SharePopupProps> = ({ onClose, url, title, ima
         >
             <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
             <div
-                className="relative bg-[#1c1c1c] rounded-2xl p-5 sm:p-6 w-full max-w-[320px] sm:max-w-[360px] shadow-2xl"
+                className="relative w-full max-w-[520px] rounded-3xl border border-white/10 bg-[#121212] p-7 sm:p-10 shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
             >
                 <button
                     onClick={onClose}
-                    className="absolute top-3 right-3 sm:top-4 sm:right-4 w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-white/60 hover:text-white transition-colors z-10"
+                    className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-xl bg-white/5 text-white/70 transition-colors hover:bg-white/10 hover:text-white"
                 >
                     <svg
                         width="16"
@@ -90,50 +112,51 @@ export const SharePopup: React.FC<SharePopupProps> = ({ onClose, url, title, ima
                 </button>
 
                 {image ? (
-                    <div className="flex gap-3 sm:gap-4 mb-5 sm:mb-6 items-center">
-                        <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden flex-shrink-0 bg-white/10">
+                    <div className="mb-8 flex items-center gap-5">
+                        <div className="h-16 w-16 overflow-hidden rounded-2xl bg-white/10">
                             <img src={image} alt="" className="w-full h-full object-cover" />
                         </div>
-                        <div className="flex-1 min-w-0 pr-6">
-                            <p className="text-white font-medium text-sm sm:text-base truncate">
+                        <div className="min-w-0 flex-1 pr-10">
+                            <p className="font-switzer text-lg font-medium text-white truncate">
                                 {title}
                             </p>
-                            <p className="text-white/40 text-xs mt-0.5">Cuatro Ciénegas</p>
+                            <p className="font-switzer text-xs text-white/45 mt-1">Cuatro Ciénegas</p>
                         </div>
                     </div>
                 ) : (
-                    <h3 className="text-white font-medium text-base sm:text-lg mb-5 sm:mb-6 pr-8">
-                        Share
-                    </h3>
+                    <div className="mb-6 pr-10">
+                        <h3 className="font-bamba-bold text-xl tracking-wide text-white">Share</h3>
+                        <p className="font-switzer text-sm text-white/55 mt-1">Send this page to someone.</p>
+                    </div>
                 )}
 
-                <div className="flex justify-center gap-3 sm:gap-4 mb-5 sm:mb-6">
-                    {SOCIALS.map((s) => (
+                <div className="flex flex-wrap items-center justify-center gap-4">
+                    {socials.map((s) => (
                         <a
                             key={s.name}
                             href={getShareUrl(s.name)}
                             target="_blank"
                             rel="noopener noreferrer"
                             title={s.name}
-                            className="w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-white transition-transform hover:scale-110"
+                            className="group flex h-14 w-14 items-center justify-center rounded-2xl text-white transition-transform hover:scale-[1.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                             style={{ backgroundColor: s.color }}
                         >
-                            <svg viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5">
+                            <svg viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6 opacity-95 transition-opacity group-hover:opacity-100">
                                 {SOCIAL_ICONS[s.name]}
                             </svg>
                         </a>
                     ))}
-                </div>
 
-                <div className="flex gap-2">
-                    <div className="flex-1 min-w-0 px-3 sm:px-4 py-2.5 bg-white/5 rounded-xl border border-white/10">
-                        <p className="text-white/50 text-xs sm:text-sm truncate">{url}</p>
-                    </div>
                     <button
+                        type="button"
                         onClick={copyLink}
-                        className={`px-3 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-colors flex-shrink-0 ${copied ? 'bg-green-500 text-white' : 'bg-[#FFCE00] text-black hover:bg-[#FFD93D]'}`}
+                        title={copied ? 'Copied' : 'Copy link'}
+                        aria-label={copied ? 'Copied' : 'Copy link'}
+                        className="group flex h-14 w-14 items-center justify-center rounded-2xl bg-white/5 text-white/85 ring-1 ring-white/12 transition-transform hover:scale-[1.03] hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                     >
-                        {copied ? 'Copied' : 'Copy'}
+                        <span className="transition-opacity group-hover:opacity-100">
+                            {copied ? CheckIcon : CopyIcon}
+                        </span>
                     </button>
                 </div>
             </div>
