@@ -59,8 +59,7 @@ const CARD_WIDTH_DESKTOP = 420;
 const CARD_GAP_DESKTOP = 28;
 const PEEK_AMOUNT = 50;
 const CARD_ASPECT_RATIO = 9 / 16;
-const YEAR_WIDTH = 100;
-const YEAR_GAP = 24;
+const YEAR_GAP = 32;
 
 const SOCIAL_ICONS: Record<string, ReactNode> = {
   Facebook: <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />,
@@ -198,12 +197,34 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
   const updateYears = useCallback((idx: number, animate = true) => {
     const i = Math.max(0, Math.min(count - 1, idx));
+    const elements = yearsRef.current;
+
+    // Compute cumulative positions based on actual rendered widths
+    const positions = new Map<number, number>();
+    positions.set(i, 0);
+
+    // Forward (j > i): accumulate from right edge of active
+    let rightEdge = (elements[i]?.offsetWidth ?? 200) / 2;
+    for (let j = i + 1; j < count; j++) {
+      const w = elements[j]?.offsetWidth ?? 200;
+      positions.set(j, rightEdge + YEAR_GAP + w / 2);
+      rightEdge += YEAR_GAP + w;
+    }
+
+    // Backward (j < i): accumulate from left edge of active
+    let leftEdge = (elements[i]?.offsetWidth ?? 200) / 2;
+    for (let j = i - 1; j >= 0; j--) {
+      const w = elements[j]?.offsetWidth ?? 200;
+      positions.set(j, -(leftEdge + YEAR_GAP + w / 2));
+      leftEdge += YEAR_GAP + w;
+    }
+
     yearsRef.current.forEach((year, j) => {
       if (!year) return;
       const offset = j - i;
       const dist = Math.abs(offset);
       const isActive = offset === 0;
-      const x = offset * (YEAR_WIDTH + YEAR_GAP);
+      const x = positions.get(j) ?? 0;
       const scale = isActive ? 1.15 : dist === 1 ? 0.85 : dist === 2 ? 0.7 : 0.55;
       const opacity = isActive ? 1 : dist === 1 ? 0.5 : dist === 2 ? 0.25 : 0.1;
 
@@ -314,11 +335,11 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
       <div ref={innerRef} className="relative w-full overflow-hidden" style={{ height: '100dvh' }}>
         <div ref={overlayRef} className="absolute inset-0 bg-black z-50 pointer-events-none" />
 
-        <div className="absolute top-6 sm:top-10 left-0 right-0 z-30 overflow-hidden">
-          <div className="relative w-full flex items-center justify-center h-10">
+        <div className="absolute top-16 sm:top-20 left-0 right-0 z-30">
+          <div className="relative w-full flex items-center justify-center h-14">
             {timeline.map((item, i) => (
               <div key={i} ref={el => { yearsRef.current[i] = el; }} onClick={() => onCardClick(i)} className="absolute cursor-pointer select-none origin-center hover:opacity-80" style={{ opacity: 0, left: '50%', transform: 'translateX(-50%)' }}>
-                <span className={`block font-bamba-bold whitespace-nowrap text-center text-3xl sm:text-4xl transition-colors duration-300 ${i === activeIdx ? 'text-[var(--color-pink)]' : 'text-white'}`}>{item.year}</span>
+                <span className={`block font-bamba-bold whitespace-nowrap text-center text-4xl sm:text-5xl transition-colors duration-300 ${i === activeIdx ? 'text-[var(--color-pink)]' : 'text-white'}`}>{item.year}</span>
               </div>
             ))}
           </div>
