@@ -35,6 +35,9 @@ export const LandingPanelContent: React.FC<LandingPanelContentProps> = ({
     landingDrawerImage,
 }) => {
     const drawerContext = useDrawerContext();
+    const subtitle = lang === 'es'
+        ? 'Un antiguo oasis desértico en Coahuila, México'
+        : 'An ancient desert oasis in Coahuila, Mexico';
     const heroBgImage = isFilled.image(landingDrawerImage)
         ? asImageSrc(landingDrawerImage)
         : '/landing-cover.jpg';
@@ -108,14 +111,14 @@ export const LandingPanelContent: React.FC<LandingPanelContentProps> = ({
                         margin: '6px 0 0',
                         lineHeight: 1.4,
                     }}>
-                        An ancient desert oasis in Coahuila, Mexico
+                        {subtitle}
                     </p>
                 </div>
                 <div style={SECTION_STYLE}>
-                    <LandingPanelWeather />
+                    <LandingPanelWeather lang={lang} />
                 </div>
                 <div style={SECTION_STYLE}>
-                    <LandingPanelFacts />
+                    <LandingPanelFacts lang={lang} />
                 </div>
                 <div>
                     <LandingPanelArticles

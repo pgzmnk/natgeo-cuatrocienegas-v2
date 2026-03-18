@@ -22,10 +22,7 @@ const Navbar: React.FC<NavbarProps> = ({ settings }) => {
 
     // Concise logic for page detection
     const isHomePage = pathSegments.length === 1; // Only locale segment
-    const isMapPage = (
-        (pathSegments[0] === 'en' && pathSegments[1] === 'map') ||
-        (pathSegments[0] === 'es' && pathSegments[1] === 'mapa')
-    );
+    const isMapPage = pathSegments[1] === 'map';
 
     const [isVisible, setIsVisible] = useState(true);
     const { scrollY } = useScroll();
@@ -129,7 +126,7 @@ const Navbar: React.FC<NavbarProps> = ({ settings }) => {
                     {!isMapPage && (
                         <div className="rounded-xl border border-white">
                             <PressableButton
-                                onPress={() => router.push(`/${locale}/${locale === 'es' ? 'mapa' : 'map'}`)}
+                                onPress={() => router.push(`/${locale}/map`)}
                                 className="flex items-center justify-center w-12 h-12 text-white rounded-xl"
                                 ariaLabel="Go to map"
                                 title="Go to map"

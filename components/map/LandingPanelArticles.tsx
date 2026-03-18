@@ -25,6 +25,7 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
 }) => {
     const scrollRef = useRef<HTMLDivElement>(null);
     const section = getLocalizedSection('articles', lang);
+    const storiesLabel = lang === 'es' ? 'Historias' : 'Stories';
 
     if (!articles.length) return null;
 
@@ -41,7 +42,7 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
                 color: 'rgba(0,0,0,0.4)',
                 paddingBottom: '2px',
             }}>
-                Stories
+                {storiesLabel}
             </div>
 
             <div

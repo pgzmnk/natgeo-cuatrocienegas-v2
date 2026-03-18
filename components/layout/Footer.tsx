@@ -50,10 +50,7 @@ const Footer: React.FC<FooterProps> = ({ locale }) => {
 
     const pathname = usePathname();
     const pathSegments = (pathname || '').split('/').filter(Boolean);
-    const shouldHideFooter = (
-        (pathSegments[0] === 'en' && pathSegments[1] === 'map') ||
-        (pathSegments[0] === 'es' && pathSegments[1] === 'mapa')
-    );
+    const shouldHideFooter = pathSegments[1] === 'map';
 
     // Check if we're on an article page and get article colors
     useEffect(() => {
@@ -90,7 +87,7 @@ const Footer: React.FC<FooterProps> = ({ locale }) => {
         <footer className="w-full pb-16 pt-[20vh]" style={{ backgroundColor: footerBg }}>
             <div className="container mx-auto px-6 flex flex-col items-center">
                 {/* CTA Button - Links to Map */}
-                <TransitionLink href={`/${locale}/${locale === 'es' ? 'mapa' : 'map'}`} className="inline-block mb-16">
+                <TransitionLink href={`/${locale}/map`} className="inline-block mb-16">
                     <button className="bg-[#fbbf24] hover:bg-[#f59e0b] text-black font-bold px-8 py-3 rounded-full transition-colors duration-300 flex items-center gap-2 cursor-pointer">
                         <span className="text-sm tracking-wider">{content.ctaButton}</span>
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeMiterlimit="10" strokeWidth="1.5" d="m14 16l4-4m0 0l-4-4m4 4H6" /></svg>
