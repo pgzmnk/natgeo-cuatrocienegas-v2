@@ -134,7 +134,7 @@ const DrawerTabButton: React.FC<DrawerTabButtonProps> = ({
             onClick={onClick}
             onMouseEnter={() => onHoverChange(true)}
             onMouseLeave={() => onHoverChange(false)}
-            aria-label={size === 'inset' ? 'Expand' : 'Shrink'}
+            aria-label={size === 'inset' ? 'Expand' : 'Close'}
             style={{ ...base, ...(isVertical ? vertical : horizontal) }}
         >
             {isVertical
@@ -342,12 +342,12 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
                         transition={hasEntered ? SPRING : { x: OPEN_TWEEN, default: SPRING }}
                         onAnimationComplete={() => setHasEntered(true)}
                     >
-                        {canExpand && size !== 'full' && (
+                        {canExpand && (
                             <DrawerTabButton
                                 orientation="vertical"
                                 size={size}
                                 hovered={tabHovered}
-                                onClick={toggleSize}
+                                onClick={size === 'inset' ? toggleSize : onClose}
                                 onHoverChange={setTabHovered}
                             />
                         )}
@@ -363,12 +363,16 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
                                     overscrollBehavior: 'contain',
                                     touchAction: 'pan-y',
                                 }}
+                                onWheel={(e) => e.stopPropagation()}
                             >
                                 {desktopContent}
                             </div>
                         </div>
                         {slug && onBack && <BackToStoriesButton onClick={onBack} />}
-                        <CollapseButton orientation="vertical" onClick={onClose} />
+                        <CollapseButton
+                            orientation="vertical"
+                            onClick={size === 'inset' ? onClose : () => { setSize('inset'); onSizeChange?.('inset'); }}
+                        />
                     </motion.div>
 
                     {/*
@@ -397,12 +401,12 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
                         exit={{ y: '100vh' }}
                         transition={hasEntered ? SPRING : { y: OPEN_TWEEN, default: SPRING }}
                     >
-                        {canExpand && size !== 'full' && (
+                        {canExpand && (
                             <DrawerTabButton
                                 orientation="horizontal"
                                 size={size}
                                 hovered={tabHovered}
-                                onClick={toggleSize}
+                                onClick={size === 'inset' ? toggleSize : onClose}
                                 onHoverChange={setTabHovered}
                             />
                         )}
@@ -419,12 +423,16 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
                                     touchAction: 'pan-y',
                                 }}
                                 onPointerDown={(e) => e.stopPropagation()}
+                                onWheel={(e) => e.stopPropagation()}
                             >
                                 {mobileContent}
                             </div>
                         </div>
                         {slug && onBack && <BackToStoriesButton onClick={onBack} />}
-                        <CollapseButton orientation="horizontal" onClick={onClose} />
+                        <CollapseButton
+                            orientation="horizontal"
+                            onClick={size === 'inset' ? onClose : () => { setSize('inset'); onSizeChange?.('inset'); }}
+                        />
                     </motion.div>
                     </>
                 )}
