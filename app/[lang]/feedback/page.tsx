@@ -48,45 +48,43 @@ export default async function FeedbackPage({ params }: PageProps) {
   const c = COPY[(lang as SimpleLocale)] ?? COPY.en;
 
   return (
-    <main className="h-screen flex flex-col bg-[#020617] text-white overflow-x-hidden overflow-y-auto">
+    <main className="min-h-[var(--app-height)] flex flex-col bg-[var(--color-beige)] text-[var(--color-dark-brown)]">
       {/* Background gradient */}
       <div className="pointer-events-none absolute inset-0 z-0">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(34,197,94,0.18),transparent_55%),radial-gradient(circle_at_bottom,_rgba(59,130,246,0.2),transparent_55%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_color-mix(in_oklab,var(--color-turquoise)_18%,transparent),transparent_58%),radial-gradient(circle_at_bottom,_color-mix(in_oklab,var(--color-olive)_16%,transparent),transparent_60%)]" />
       </div>
 
-      <div className="relative z-10 max-w-6xl mx-auto px-6 py-10 md:py-14 flex-1 flex flex-col gap-8 md:gap-10">
+      <div className="relative z-10 max-w-6xl mx-auto px-6 py-10 md:py-14 flex flex-col gap-8 md:gap-10">
 
         {/* Top row: copy + site preview */}
         <div className="grid lg:grid-cols-2 gap-6 md:gap-8 items-start">
           {/* Hero */}
           <div className="max-w-xl">
-            <p className="text-caption tracking-[0.25em] uppercase mb-5 text-[var(--color-turquoise)]">
+            <p className="text-caption tracking-[0.25em] uppercase mb-5 text-[var(--color-olive)]">
               {c.eyebrow}
             </p>
             <h1 className="text-display font-bamba-bold leading-[0.9] mb-4 whitespace-pre-line">
               {c.headline}
             </h1>
-            <p className="text-body max-w-xl text-white/70 text-sm md:text-base">
+            <p className="text-body max-w-xl text-[color-mix(in_oklab,var(--color-dark-brown)_72%,transparent)] text-sm md:text-base">
               {c.body}
             </p>
             <a
               href="/"
-              className="inline-flex items-center justify-center mt-6 bg-white text-black font-bamba-bold tracking-[0.18em] text-[11px] md:text-xs px-7 py-2.5 rounded-xl border border-white/10 hover:bg-white/90 hover:border-white/30 transition-all duration-200 uppercase"
+              className="inline-flex items-center justify-center mt-6 bg-[var(--color-dark-brown)] text-[var(--color-beige)] font-bamba-bold tracking-[0.18em] text-[11px] md:text-xs px-7 py-2.5 rounded-xl border border-[color-mix(in_oklab,var(--color-dark-brown)_25%,transparent)] hover:bg-[color-mix(in_oklab,var(--color-dark-brown)_92%,black)] transition-all duration-200 uppercase"
             >
               {lang === 'es' ? 'Ir al sitio principal' : 'Go to the main site'}
             </a>
           </div>
 
-          {/* Embedded home preview — fixed desktop viewport + scale so inner site stays desktop, not mobile */}
+          {/* Embedded home preview */}
           <div className="w-full h-full">
-            <div className="w-full rounded-2xl border border-white/10 bg-black/40 overflow-hidden">
-              <div className="flex w-full justify-center overflow-hidden bg-black h-[360px] md:h-[420px] lg:h-[490px]">
+            <div className="w-full rounded-2xl border border-[color-mix(in_oklab,var(--color-dark-brown)_18%,transparent)] bg-[color-mix(in_oklab,var(--color-white)_55%,transparent)] overflow-hidden">
+              <div className="relative w-full bg-[color-mix(in_oklab,var(--color-dark-brown)_6%,transparent)] aspect-[16/9]">
                 <iframe
                   src="/"
                   title={lang === 'es' ? 'Vista previa del sitio' : 'Site preview'}
-                  width={1280}
-                  height={720}
-                  className="shrink-0 border-0 origin-top scale-50 md:scale-[0.5833] lg:scale-[0.6806] pointer-events-none"
+                  className="absolute inset-0 w-full h-full border-0"
                   loading="lazy"
                 />
               </div>
@@ -98,20 +96,20 @@ export default async function FeedbackPage({ params }: PageProps) {
         <div className="grid lg:grid-cols-5 gap-6 overflow-hidden">
 
           {/* Calendar card — takes 3/5 */}
-          <div className="lg:col-span-3 bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-6 md:p-7 flex flex-col gap-5">
+          <div className="lg:col-span-3 bg-[color-mix(in_oklab,var(--color-white)_60%,transparent)] backdrop-blur-xl border border-[color-mix(in_oklab,var(--color-dark-brown)_14%,transparent)] rounded-2xl p-6 md:p-7 flex flex-col gap-5">
             <div>
               <h2 className="text-heading font-bamba-bold mb-1">{c.schedule_heading}</h2>
-              <p className="text-body text-white/70">{c.schedule_sub}</p>
+              <p className="text-body text-[color-mix(in_oklab,var(--color-dark-brown)_72%,transparent)]">{c.schedule_sub}</p>
             </div>
             <a
               href="https://calendar.superhuman.com/book/11SzDH014YHRqde4eC/p6xhG"
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-3 inline-flex items-center justify-center bg-[var(--color-turquoise)] text-black font-bamba-bold tracking-[0.16em] text-xs md:text-sm px-7 py-3 rounded-xl hover:bg-[var(--color-turquoise-strong)] transition-all duration-200 uppercase"
+              className="mt-3 inline-flex items-center justify-center bg-[var(--color-olive)] text-[var(--color-white)] font-bamba-bold tracking-[0.16em] text-xs md:text-sm px-7 py-3 rounded-xl hover:bg-[color-mix(in_oklab,var(--color-olive)_88%,black)] transition-all duration-200 uppercase"
             >
               {lang === 'es' ? 'Abrir calendario y reservar 15 minutos' : 'Open calendar & book 15 minutes'}
             </a>
-            <p className="text-caption text-white/40">
+            <p className="text-caption text-[color-mix(in_oklab,var(--color-dark-brown)_55%,transparent)]">
               {lang === 'es'
                 ? 'Se abrirá en una nueva pestaña.'
                 : 'Opens in a new tab.'}
@@ -123,14 +121,14 @@ export default async function FeedbackPage({ params }: PageProps) {
 
             {/* "or" divider on mobile */}
             <div className="flex items-center gap-4 lg:hidden">
-              <div className="flex-1 h-px bg-white/10" />
-              <span className="text-white/30 font-switzer text-sm">{c.or}</span>
-              <div className="flex-1 h-px bg-white/10" />
+              <div className="flex-1 h-px bg-[color-mix(in_oklab,var(--color-dark-brown)_18%,transparent)]" />
+              <span className="text-[color-mix(in_oklab,var(--color-dark-brown)_55%,transparent)] font-switzer text-sm">{c.or}</span>
+              <div className="flex-1 h-px bg-[color-mix(in_oklab,var(--color-dark-brown)_18%,transparent)]" />
             </div>
 
-            <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-6 md:p-7 flex flex-col gap-6 flex-1">
+            <div className="bg-[color-mix(in_oklab,var(--color-white)_60%,transparent)] backdrop-blur-xl border border-[color-mix(in_oklab,var(--color-dark-brown)_14%,transparent)] rounded-2xl p-6 md:p-7 flex flex-col gap-6 flex-1">
               {/* Loom logo mark */}
-              <div className="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center flex-shrink-0">
+              <div className="w-12 h-12 rounded-xl bg-[color-mix(in_oklab,var(--color-dark-brown)_6%,transparent)] border border-[color-mix(in_oklab,var(--color-dark-brown)_18%,transparent)] flex items-center justify-center flex-shrink-0">
                 <svg width="28" height="28" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <circle cx="28" cy="28" r="12" fill="white" />
                   <circle cx="28" cy="28" r="4" fill="#625DF5" />
@@ -147,14 +145,14 @@ export default async function FeedbackPage({ params }: PageProps) {
 
               <div className="flex-1">
                 <h2 className="font-bamba-bold text-2xl md:text-3xl mb-2">{c.loom_heading}</h2>
-                <p className="text-white/70 font-switzer text-sm leading-relaxed">{c.loom_sub}</p>
+                <p className="text-[color-mix(in_oklab,var(--color-dark-brown)_72%,transparent)] font-switzer text-sm leading-relaxed">{c.loom_sub}</p>
               </div>
 
               <a
                 href="https://www.loom.com/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex items-center justify-between w-full bg-white/10 hover:bg-white/20 text-white font-bamba-bold tracking-[0.14em] text-xs md:text-sm py-3 px-5 rounded-xl transition-all duration-200 uppercase"
+                className="group flex items-center justify-between w-full bg-[color-mix(in_oklab,var(--color-dark-brown)_6%,transparent)] hover:bg-[color-mix(in_oklab,var(--color-dark-brown)_10%,transparent)] text-[var(--color-dark-brown)] font-bamba-bold tracking-[0.14em] text-xs md:text-sm py-3 px-5 rounded-xl transition-all duration-200 uppercase"
               >
                 <span>{c.loom_cta}</span>
                 <svg
@@ -174,13 +172,13 @@ export default async function FeedbackPage({ params }: PageProps) {
 
               {/* "or" vertical — desktop only */}
               <div className="hidden lg:flex items-center gap-4 my-2">
-                <div className="flex-1 h-px bg-white/10" />
-                <span className="text-white/30 font-switzer text-xs">{c.or}</span>
-                <div className="flex-1 h-px bg-white/10" />
+                <div className="flex-1 h-px bg-[color-mix(in_oklab,var(--color-dark-brown)_18%,transparent)]" />
+                <span className="text-[color-mix(in_oklab,var(--color-dark-brown)_55%,transparent)] font-switzer text-xs">{c.or}</span>
+                <div className="flex-1 h-px bg-[color-mix(in_oklab,var(--color-dark-brown)_18%,transparent)]" />
               </div>
 
               {/* Subtle nudge */}
-              <p className="hidden lg:block text-white/25 font-switzer text-xs text-center leading-relaxed">
+              <p className="hidden lg:block text-[color-mix(in_oklab,var(--color-dark-brown)_42%,transparent)] font-switzer text-xs text-center leading-relaxed">
                 ← {lang === 'es' ? 'Agenda directamente en el calendario' : 'Book directly in the calendar on the left'}
               </p>
             </div>

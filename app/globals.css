@@ -199,6 +199,21 @@ body {
   border: none;
 }
 
+/* Webflow sometimes outputs video iframes directly under <figure> with an inline
+   padding-bottom ratio on the <figure> itself. In that case, the padding becomes
+   "extra space" unless we neutralize it and use aspect-ratio on the iframe. */
+.webflow-richtext figure.w-richtext-figure-type-video {
+  padding-bottom: 0 !important;
+}
+.webflow-richtext figure.w-richtext-figure-type-video > iframe {
+  position: static;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: none;
+}
+
 .webflow-richtext iframe {
   max-width: 100%;
   border: none;
