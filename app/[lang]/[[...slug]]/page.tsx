@@ -223,6 +223,27 @@ export async function generateMetadata({ params: paramsPromise }: { params: Prom
                         'es': `${baseUrl}/es/map`,
                     }
                 },
+                openGraph: {
+                    title: page.data.meta_title || 'Map - Cuatro Ciénegas',
+                    description: page.data.meta_description || 'Explore Cuatro Ciénegas',
+                    url: currentUrl,
+                    siteName: 'Cuatro Ciénegas',
+                    type: 'website',
+                    images: page.data.meta_image ? [{
+                        url: asImageSrc(page.data.meta_image, { w: 1200, h: 630, fit: 'crop' }) ?? '',
+                        width: 1200,
+                        height: 630,
+                        alt: page.data.meta_title || 'Cuatro Ciénegas Map',
+                    }] : [],
+                },
+                twitter: {
+                    card: 'summary_large_image' as const,
+                    title: page.data.meta_title || 'Map - Cuatro Ciénegas',
+                    description: page.data.meta_description || 'Explore Cuatro Ciénegas',
+                    images: page.data.meta_image
+                        ? [asImageSrc(page.data.meta_image, { w: 1200, h: 630, fit: 'crop' }) ?? '']
+                        : [],
+                },
             };
         } catch {
             return {
@@ -257,18 +278,17 @@ export async function generateMetadata({ params: paramsPromise }: { params: Prom
                 type: 'website',
                 locale: fullLocale,
                 images: pageData.meta_image ? [{
-                    url: asImageSrc(pageData.meta_image) ?? "",
+                    url: asImageSrc(pageData.meta_image, { w: 1200, h: 630, fit: 'crop' }) ?? '',
                     width: 1200,
                     height: 630,
-                    alt: pageData.meta_title || 'Cuatro Ciénegas'
+                    alt: pageData.meta_title || 'Cuatro Ciénegas',
                 }] : [],
             },
             twitter: {
                 card: 'summary_large_image',
-                title: pageData.meta_title ||
-                    'Cuatro Ciénegas',
+                title: pageData.meta_title || 'Cuatro Ciénegas',
                 description: pageData.meta_description || 'Cuatro Ciénegas',
-                images: pageData.meta_image ? [asImageSrc(pageData.meta_image) ?? ""] : [],
+                images: pageData.meta_image ? [asImageSrc(pageData.meta_image, { w: 1200, h: 630, fit: 'crop' }) ?? ''] : [],
             },
             robots: {
                 index: true,
