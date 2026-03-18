@@ -150,25 +150,36 @@ const FooterMap: FC<FooterMapProps> = ({ slice }) => {
           >
             <button
               style={{
-                backgroundColor: "#fbbf24",
+                backgroundColor: "#FACC15",
                 color: "#000",
-                fontWeight: "bold",
-                padding: "0.75rem 2rem",
-                borderRadius: "9999px",
+                fontFamily: "var(--font-bamba-bold, system-ui, sans-serif)",
+                fontWeight: 700,
+                padding: "1rem 2.75rem",
+                borderRadius: "18px",
                 border: "none",
                 cursor: "pointer",
                 display: "flex",
                 alignItems: "center",
-                gap: "0.5rem",
-                fontSize: "0.875rem",
-                letterSpacing: "0.1em",
-                transition: "background-color 0.3s",
+                gap: "0.75rem",
+                fontSize: "1rem",
+                letterSpacing: "0.18em",
+                boxShadow: "0 14px 30px rgba(0,0,0,0.45)",
+                transform: "translateY(0)",
+                transition: "background-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease",
               }}
               onMouseEnter={(e) =>
-                ((e.currentTarget as HTMLButtonElement).style.backgroundColor = "#f59e0b")
+                Object.assign(e.currentTarget.style, {
+                  backgroundColor: "#FBBF24",
+                  boxShadow: "0 10px 22px rgba(0,0,0,0.4)",
+                  transform: "translateY(-2px)",
+                })
               }
               onMouseLeave={(e) =>
-                ((e.currentTarget as HTMLButtonElement).style.backgroundColor = "#fbbf24")
+                Object.assign(e.currentTarget.style, {
+                  backgroundColor: "#FACC15",
+                  boxShadow: "0 14px 30px rgba(0,0,0,0.45)",
+                  transform: "translateY(0)",
+                })
               }
             >
               <span>{content.ctaButton}</span>

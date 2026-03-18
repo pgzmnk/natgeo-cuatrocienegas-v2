@@ -11,11 +11,11 @@ const COPY = {
     meta_description: 'Help us build the best digital experience for one of Earth\'s most extraordinary ecosystems.',
     eyebrow: 'We want to hear from you',
     headline: 'Help Shape\nThis Experience',
-    body: 'Cuatro Ciénegas is one of Earth\'s most biodiverse and ancient places — we\'re building an immersive digital story to bring it to the world. We\'re looking for feedback on usability: what\'s working, what\'s confusing, and what could be better.',
+    body: 'Through a National Geographic Storytelling Grant, we\'re building an immersive digital experience for Cuatro Ciénegas — and we\'d love your feedback on what\'s working, what\'s confusing, and what could be better.',
     schedule_heading: 'Join a live session',
-    schedule_sub: 'Book 30 minutes with us. We\'ll walk through the site together and take notes in real time.',
+    schedule_sub: 'Book 15 minutes with us. We\'ll walk through the site together and take notes in real time.',
     loom_heading: 'Record yourself on Loom',
-    loom_sub: 'Prefer async? Record a short video of yourself exploring the site at your own pace and send it our way.',
+    loom_sub: 'Prefer async? Record a short video of yourself exploring the site at your own pace, talking to the camera, and send it our way.',
     loom_cta: 'Open Loom & Record',
     or: 'or',
   },
@@ -24,9 +24,9 @@ const COPY = {
     meta_description: 'Ayúdanos a crear la mejor experiencia digital para uno de los ecosistemas más extraordinarios de la Tierra.',
     eyebrow: 'Queremos escucharte',
     headline: 'Ayúdanos a Dar\nForma a Esta Experiencia',
-    body: 'Cuatro Ciénegas es uno de los lugares más biodiversos y antiguos del planeta — estamos construyendo una historia digital inmersiva para compartirla con el mundo. Buscamos retroalimentación sobre usabilidad: qué funciona, qué es confuso y qué podría mejorar.',
+    body: 'Gracias a una National Geographic Storytelling Grant, estamos construyendo una experiencia digital inmersiva sobre Cuatro Ciénegas — y queremos tu retroalimentación sobre qué funciona, qué es confuso y qué podría mejorar.',
     schedule_heading: 'Únete a una sesión en vivo',
-    schedule_sub: 'Reserva 30 minutos con nosotros. Exploraremos el sitio juntos y tomaremos notas en tiempo real.',
+    schedule_sub: 'Reserva 15 minutos con nosotros. Exploraremos el sitio juntos y tomaremos notas en tiempo real.',
     loom_heading: 'Grábate en Loom',
     loom_sub: '¿Prefieres lo asíncrono? Graba un video corto explorando el sitio a tu propio ritmo y envíanoslo.',
     loom_cta: 'Abrir Loom y Grabar',
@@ -48,47 +48,55 @@ export default async function FeedbackPage({ params }: PageProps) {
   const c = COPY[(lang as SimpleLocale)] ?? COPY.en;
 
   return (
-    <main className="min-h-screen bg-black text-white overflow-x-hidden">
-      {/* Background radial glow */}
-      <div className="pointer-events-none fixed inset-0 z-0">
-        <div className="absolute top-[-20%] left-1/2 -translate-x-1/2 w-[900px] h-[700px] rounded-full bg-[var(--color-turquoise)]/8 blur-[120px]" />
-        <div className="absolute bottom-0 right-[-10%] w-[600px] h-[600px] rounded-full bg-[var(--color-pink)]/5 blur-[100px]" />
+    <main className="h-screen flex flex-col bg-[#020617] text-white overflow-hidden">
+      {/* Background gradient */}
+      <div className="pointer-events-none absolute inset-0 z-0">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(34,197,94,0.18),transparent_55%),radial-gradient(circle_at_bottom,_rgba(59,130,246,0.2),transparent_55%)]" />
       </div>
 
-      <div className="relative z-10 max-w-6xl mx-auto px-6 py-24 md:py-32">
+      <div className="relative z-10 max-w-6xl mx-auto px-6 py-16 md:py-20 flex-1 flex flex-col">
 
         {/* Hero */}
-        <div className="max-w-2xl mb-20 md:mb-28">
-          <p className="text-[var(--color-turquoise)] font-switzer text-xs tracking-[0.25em] uppercase mb-6">
+        <div className="max-w-2xl mb-10 md:mb-14">
+          <p className="text-caption tracking-[0.25em] uppercase mb-5 text-[var(--color-turquoise)]">
             {c.eyebrow}
           </p>
-          <h1 className="font-bamba-bold text-5xl md:text-7xl lg:text-8xl leading-[0.95] mb-8 whitespace-pre-line">
+          <h1 className="text-display font-bamba-bold leading-[0.9] mb-6 whitespace-pre-line">
             {c.headline}
           </h1>
-          <p className="text-white/60 font-switzer text-lg md:text-xl leading-relaxed max-w-xl">
+          <p className="text-body max-w-xl text-white/70">
             {c.body}
           </p>
+          <a
+            href="/"
+            className="inline-flex items-center justify-center mt-10 bg-white text-black font-bamba-bold tracking-[0.18em] text-xs md:text-sm px-8 py-3 rounded-xl border border-white/10 hover:bg-white/90 hover:border-white/30 transition-all duration-200 uppercase"
+          >
+            {lang === 'es' ? 'Ir al sitio principal' : 'Go to the main site'}
+          </a>
         </div>
 
         {/* Cards grid */}
-        <div className="grid lg:grid-cols-5 gap-6">
+        <div className="grid lg:grid-cols-5 gap-6 mt-8 md:mt-10 overflow-hidden">
 
           {/* Calendar card — takes 3/5 */}
-          <div className="lg:col-span-3 bg-white/[0.04] backdrop-blur-xl border border-white/10 rounded-3xl p-6 md:p-8 flex flex-col gap-6">
+          <div className="lg:col-span-3 bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-6 md:p-7 flex flex-col gap-5">
             <div>
-              <h2 className="font-bamba-bold text-3xl md:text-4xl mb-2">{c.schedule_heading}</h2>
-              <p className="text-white/50 font-switzer text-sm leading-relaxed">{c.schedule_sub}</p>
+              <h2 className="text-heading font-bamba-bold mb-1">{c.schedule_heading}</h2>
+              <p className="text-body text-white/70">{c.schedule_sub}</p>
             </div>
-            <div className="rounded-2xl overflow-hidden bg-white flex-1" style={{ minHeight: 580 }}>
-              <iframe
-                src="https://calendar.superhuman.com/book/11SzDH014YHRqde4eC/p6xhG"
-                width="100%"
-                height="580"
-                style={{ border: 'none', display: 'block' }}
-                title={c.schedule_heading}
-                loading="lazy"
-              />
-            </div>
+            <a
+              href="https://calendar.superhuman.com/book/11SzDH014YHRqde4eC/p6xhG"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 inline-flex items-center justify-center bg-[var(--color-turquoise)] text-black font-bamba-bold tracking-[0.16em] text-xs md:text-sm px-7 py-3 rounded-xl hover:bg-[var(--color-turquoise-strong)] transition-all duration-200 uppercase"
+            >
+              {lang === 'es' ? 'Abrir calendario y reservar 15 minutos' : 'Open calendar & book 15 minutes'}
+            </a>
+            <p className="text-caption text-white/40">
+              {lang === 'es'
+                ? 'Se abrirá en una nueva pestaña.'
+                : 'Opens in a new tab.'}
+            </p>
           </div>
 
           {/* Divider + Loom card — takes 2/5 */}
@@ -101,9 +109,9 @@ export default async function FeedbackPage({ params }: PageProps) {
               <div className="flex-1 h-px bg-white/10" />
             </div>
 
-            <div className="bg-white/[0.04] backdrop-blur-xl border border-white/10 rounded-3xl p-6 md:p-8 flex flex-col gap-8 flex-1">
+            <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-6 md:p-7 flex flex-col gap-6 flex-1">
               {/* Loom logo mark */}
-              <div className="w-14 h-14 rounded-2xl bg-[#625DF5]/20 border border-[#625DF5]/30 flex items-center justify-center flex-shrink-0">
+              <div className="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center flex-shrink-0">
                 <svg width="28" height="28" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <circle cx="28" cy="28" r="12" fill="white" />
                   <circle cx="28" cy="28" r="4" fill="#625DF5" />
@@ -119,15 +127,15 @@ export default async function FeedbackPage({ params }: PageProps) {
               </div>
 
               <div className="flex-1">
-                <h2 className="font-bamba-bold text-3xl md:text-4xl mb-3">{c.loom_heading}</h2>
-                <p className="text-white/50 font-switzer text-sm leading-relaxed">{c.loom_sub}</p>
+                <h2 className="font-bamba-bold text-2xl md:text-3xl mb-2">{c.loom_heading}</h2>
+                <p className="text-white/70 font-switzer text-sm leading-relaxed">{c.loom_sub}</p>
               </div>
 
               <a
-                href="https://www.loom.com/looms/new"
+                href="https://www.loom.com/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex items-center justify-between w-full bg-[#625DF5] hover:bg-[#7B77F7] text-white font-switzer font-semibold text-base md:text-lg py-4 px-6 rounded-2xl transition-all duration-200"
+                className="group flex items-center justify-between w-full bg-white/10 hover:bg-white/20 text-white font-bamba-bold tracking-[0.14em] text-xs md:text-sm py-3 px-5 rounded-xl transition-all duration-200 uppercase"
               >
                 <span>{c.loom_cta}</span>
                 <svg

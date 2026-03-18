@@ -486,24 +486,24 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
         )}
 
         {/* Action buttons — stack vertically on narrow screens */}
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-col sm:flex-row gap-4">
           <button
             onClick={handleExplore}
             aria-label="Explore the map"
-            className="font-bamba-bold rounded-full px-6 h-12 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
-            style={{ backgroundColor: "#FFCC00", color: "#000" }}
+            className="font-bamba-bold rounded-[18px] px-10 h-16 flex items-center justify-center gap-4 cursor-pointer whitespace-nowrap shadow-[0_14px_30px_rgba(0,0,0,0.45)] hover:shadow-[0_10px_22px_rgba(0,0,0,0.4)] hover:-translate-y-0.5 text-base md:text-lg tracking-[0.18em] transition-all duration-300"
+            style={{ backgroundColor: "#FACC15", color: "#000" }}
           >
-            <Icon icon="material-symbols:map" width={20} />
+            <Icon icon="material-symbols:map" width={24} />
             <span>Navigate the landscape</span>
           </button>
 
           <button
             onClick={handleHistory}
             aria-label="Continue scrolling"
-            className="font-bamba-bold rounded-full px-6 h-12 flex items-center justify-center gap-2 border-2 cursor-pointer whitespace-nowrap"
-            style={{ backgroundColor: "#000", borderColor: "#FFCC00", color: "#FFCC00" }}
+            className="font-bamba-bold rounded-[18px] px-10 h-16 flex items-center justify-center gap-4 border-2 cursor-pointer whitespace-nowrap hover:-translate-y-0.5 text-base md:text-lg tracking-[0.18em] transition-all duration-300"
+            style={{ backgroundColor: "#000", borderColor: "#FACC15", color: "#FACC15" }}
           >
-            <Icon icon="guidance:down-arrow" width={20} />
+            <Icon icon="guidance:down-arrow" width={24} />
             <span>How did we get here?</span>
           </button>
         </div>

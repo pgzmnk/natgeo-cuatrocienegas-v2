@@ -75,9 +75,14 @@ const renderWithLineBreaks = (children: ReactNode): ReactNode => {
 
     parts.forEach((part, index) => {
       if (index > 0) {
-        nodes.push(<br key={`br-${index}`} />);
+        // Separator break between logical lines
+        nodes.push(<br key={`br-sep-${index}`} />);
       }
-      if (part.length > 0) {
+      if (part.length === 0) {
+        // Empty segment (from consecutive "\n\n") → render an extra <br /> to
+        // preserve the visual empty line that exists in Prismic.
+        nodes.push(<br key={`br-empty-${index}`} />);
+      } else {
         nodes.push(part);
       }
     });

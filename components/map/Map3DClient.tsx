@@ -1221,6 +1221,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
             style={{
                 height: "var(--app-height, 100vh)",
                 minHeight: "-webkit-fill-available",
+                boxSizing: "border-box",
                 touchAction: "pan-x pan-y pinch-zoom",
                 padding: "8px",
                 paddingTop: "max(8px, env(safe-area-inset-top))",
