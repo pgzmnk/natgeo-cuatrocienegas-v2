@@ -10,7 +10,7 @@ import type { ArticlePostDocumentData, HomePageDocumentData, PageDocumentData, A
 import ArticleHero from "@/components/ArticleHero";
 import ArticleNavigation, { type ArticleNavigationItem } from "@/components/ArticleNavigation";
 import ScrollToHash from "@/components/ScrollToHash";
-import ScrollProgressBar from "@/components/ScrollProgressBar";
+import SectionNav from "@/components/layout/SectionNav";
 import WebflowRichText from "@/components/WebflowRichText";
 
 import MapPage from "@/app/[lang]/map/page";
@@ -140,12 +140,7 @@ export default async function Page({ params: paramsPromise }: PageProps) {
     if (docType === PrismicDocumentType.HOME) {
         return (
             <main className="relative">
-                <ScrollProgressBar
-                    color="#ffffff"
-                    backgroundColor="rgba(255, 255, 255, 0.2)"
-                    height={150}
-                    width={2}
-                />
+                <SectionNav />
                 <SliceZone slices={page.data.slices} components={components} />
             </main>
         );

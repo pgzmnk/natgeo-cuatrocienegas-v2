@@ -410,6 +410,8 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
       ref={containerRef}
       data-slice-type={slice.slice_type}
       data-slice-variation={slice.variation}
+      data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined}
+      data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url ?? undefined}
       className="relative md:flex md:flex-row"
     >
       {/* Map panel — sticky on mobile (map locks in place while text scrolls over), sticky left on desktop */}

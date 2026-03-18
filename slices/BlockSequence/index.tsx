@@ -170,7 +170,7 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
   if (!phrases.length) return null;
 
   return (
-    <section ref={containerRef} className="relative w-full bg-black" style={{ height: '200vh', isolation: 'isolate' }} data-slice-type={slice.slice_type} data-slice-variation={slice.variation}>
+    <section ref={containerRef} className="relative w-full bg-black" style={{ height: '200vh', isolation: 'isolate' }} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined} data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url ?? undefined}>
       <div ref={innerRef} className="relative w-full overflow-hidden" style={{ backgroundColor: bgColor || 'transparent', height: '100dvh' }}>
         {hasMedia && (
           <div ref={bgRef} className="absolute inset-0 w-full h-full z-0">

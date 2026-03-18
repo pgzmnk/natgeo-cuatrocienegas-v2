@@ -331,7 +331,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
   if (!timeline?.length) return null;
 
   return (
-    <section ref={containerRef} className="relative w-full bg-black" data-slice-type={slice.slice_type} style={{ height: '200vh', isolation: 'isolate' }}>
+    <section ref={containerRef} className="relative w-full bg-black" data-slice-type={slice.slice_type} data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined} data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url ?? undefined} style={{ height: '200vh', isolation: 'isolate' }}>
       <div ref={innerRef} className="relative w-full overflow-hidden" style={{ height: '100dvh' }}>
         <div ref={overlayRef} className="absolute inset-0 bg-black z-50 pointer-events-none" />
 

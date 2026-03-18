@@ -12,6 +12,21 @@
       "description": "Staggered two-column layout",
       "imageUrl": "",
       "primary": {
+        "nav_title": {
+          "type": "Text",
+          "config": {
+            "label": "Nav Title",
+            "placeholder": "Section name for navigation"
+          }
+        },
+        "nav_icon": {
+          "type": "Image",
+          "config": {
+            "label": "Nav Icon",
+            "constraint": { "width": 48, "height": 48 },
+            "thumbnails": []
+          }
+        },
         "section_id": {
           "type": "Text",
           "config": {
