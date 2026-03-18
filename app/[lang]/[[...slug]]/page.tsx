@@ -11,6 +11,8 @@ import ArticleHero from "@/components/ArticleHero";
 import ArticleNavigation, { type ArticleNavigationItem } from "@/components/ArticleNavigation";
 import ScrollToHash from "@/components/ScrollToHash";
 import ScrollProgressBar from "@/components/ScrollProgressBar";
+import SectionNav from "@/components/layout/SectionNav";
+import ScrollToSection from "@/components/ScrollToSection";
 import WebflowRichText from "@/components/WebflowRichText";
 
 import MapPage from "@/app/[lang]/map/page";
@@ -146,6 +148,8 @@ export default async function Page({ params: paramsPromise }: PageProps) {
                     height={150}
                     width={2}
                 />
+                <SectionNav />
+                <ScrollToSection />
                 <SliceZone slices={page.data.slices} components={components} />
             </main>
         );
@@ -190,8 +194,15 @@ export default async function Page({ params: paramsPromise }: PageProps) {
     );
 }
 
-export async function generateMetadata({ params: paramsPromise }: { params: Promise<PageParams> }): Promise<Metadata> {
+export async function generateMetadata({
+    params: paramsPromise,
+    searchParams: searchParamsPromise,
+}: {
+    params: Promise<PageParams>;
+    searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
     const params = await paramsPromise;
+    const searchParams = await searchParamsPromise;
     const { lang, slug = [] } = params;
 
     const firstSegment = slug[0] || '';
@@ -238,6 +249,43 @@ export async function generateMetadata({ params: paramsPromise }: { params: Prom
         const currentUrl = slug.length > 0 ? `${baseUrl}/${lang}/${slug.join('/')}` : `${baseUrl}/${lang}`;
 
         const pageData = page.data as ArticlePostDocumentData | HomePageDocumentData | PageDocumentData;
+
+        // Check for timeline card deep-link: ?section=horizontal_scroll&card=N
+        const sectionParam = typeof searchParams.section === 'string' ? searchParams.section : null;
+        const cardParam = typeof searchParams.card === 'string' ? parseInt(searchParams.card, 10) : NaN;
+        if (sectionParam === 'horizontal_scroll' && !isNaN(cardParam) && docType === PrismicDocumentType.HOME) {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const slices = (pageData as any).slices as any[] | undefined;
+            const hSlice = slices?.find((s) => s.slice_type === 'horizontal_scroll');
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const item = hSlice?.primary?.timeline?.[cardParam] as { year?: string; image?: { url?: string } } | undefined;
+            if (item) {
+                const cardTitle = item.year ? `${item.year} — Cuatro Ciénegas` : (pageData.meta_title || 'Cuatro Ciénegas');
+                const cardImage = item.image?.url;
+                const cardUrl = `${currentUrl}?section=horizontal_scroll&card=${cardParam}`;
+                return {
+                    title: cardTitle,
+                    description: pageData.meta_description || 'Cuatro Ciénegas',
+                    metadataBase: new URL(baseUrl),
+                    openGraph: {
+                        title: cardTitle,
+                        description: pageData.meta_description || 'Cuatro Ciénegas',
+                        url: cardUrl,
+                        siteName: 'Cuatro Ciénegas',
+                        type: 'website',
+                        locale: fullLocale,
+                        images: cardImage ? [{ url: cardImage, width: 1200, height: 630, alt: cardTitle }] : [],
+                    },
+                    twitter: {
+                        card: 'summary_large_image',
+                        title: cardTitle,
+                        description: pageData.meta_description || 'Cuatro Ciénegas',
+                        images: cardImage ? [cardImage] : [],
+                    },
+                };
+            }
+        }
+
         return {
             title: pageData.meta_title || 'Cuatro Ciénegas',
             description: pageData.meta_description || 'Cuatro Ciénegas',
