@@ -47,10 +47,7 @@ export const LandingPanelContent: React.FC<LandingPanelContentProps> = ({
             flexDirection: 'column',
             gap: 0,
             padding: 0,
-            overflowY: 'auto',
-            height: '100%',
             boxSizing: 'border-box',
-            overscrollBehavior: 'contain',
         }}>
             {/* Hero section with background image — share button at bottom right */}
             <div
