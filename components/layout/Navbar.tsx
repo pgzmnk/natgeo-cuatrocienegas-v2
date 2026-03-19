@@ -74,7 +74,7 @@ const Navbar: React.FC<NavbarProps> = ({ settings }) => {
                     transition={{ duration: 0.6, ease: "easeOut" }}
                 >
                     <p className="font-switzer text-xs md:text-sm font-medium tracking-wide">
-                        Work in Progress, Get in Touch via{' '}
+                        {locale === 'es' ? 'Trabajo en progreso, Ponte en contacto por ' : 'Work in Progress, Get in Touch via '}
                         <a 
                             href="https://www.linkedin.com/in/plinioguzman/" 
                             target="_blank" 

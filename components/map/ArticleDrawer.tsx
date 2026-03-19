@@ -387,9 +387,9 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
                         className="md:hidden"
                         style={{
                             position: 'fixed',
-                            left: 'max(8px, env(safe-area-inset-left))',
-                            right: 'max(8px, env(safe-area-inset-right))',
-                            bottom: 'max(8px, env(safe-area-inset-bottom))',
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
                             zIndex: isVisible ? 10001 : 50,
                             overflow: 'visible',
                         }}
@@ -422,6 +422,8 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
                                     overflowY: 'auto',
                                     overscrollBehavior: 'contain',
                                     touchAction: 'pan-y',
+                                    paddingBottom: 'env(safe-area-inset-bottom)',
+                                    boxSizing: 'border-box',
                                 }}
                                 onPointerDown={(e) => e.stopPropagation()}
                                 onWheel={(e) => e.stopPropagation()}
