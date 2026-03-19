@@ -105,7 +105,9 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
                                 position: 'relative',
                                 width: '100%',
                                 height: 0,
-                                paddingBottom: '120%',
+                                // Reduce card height by 25% while keeping width fixed.
+                                // (Card height is primarily driven by this aspect-ratio padding.)
+                                paddingBottom: '90%',
                                 background: '#e0d8cc',
                                 overflow: 'hidden',
                             }}>
@@ -147,7 +149,8 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
 
                             {/* Text area — bottom 2/5 */}
                             <div style={{
-                                padding: '16px 20px 20px',
+                                // Match the card height reduction proportionally.
+                                padding: '12px 20px 15px',
                                 display: 'flex',
                                 flexDirection: 'column',
                                 gap: '6px',
