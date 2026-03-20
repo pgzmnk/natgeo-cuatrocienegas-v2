@@ -53,18 +53,19 @@ export const LandingPanelContent: React.FC<LandingPanelContentProps> = ({
             <div
                 style={{
                     position: 'relative',
-                    minHeight: '25vh',
+                    height: '25vh',
+                    minHeight: 140,
                     background: '#d2c8b9',
-                    padding: '10px 14px 12px',
                     boxSizing: 'border-box',
                 }}
             >
                 <div
                     style={{
-                        position: 'relative',
+                        position: 'absolute',
+                        inset: 0,
                         width: '100%',
                         height: '100%',
-                        borderRadius: '12px',
+                        borderRadius: 0,
                         border: '1px solid rgba(255,255,255,0.7)',
                         overflow: 'hidden',
                         backgroundImage: `url(${heroBgImage})`,
