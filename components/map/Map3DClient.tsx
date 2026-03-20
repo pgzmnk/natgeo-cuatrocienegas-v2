@@ -1125,8 +1125,8 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
 
         map.current.flyTo({
             center: selectedLocation.coordinates,
-            zoom: 18,
-            pitch: 75,
+            zoom: 19,
+            pitch: 85,
             bearing: -30,
             duration: 1500,
         });
