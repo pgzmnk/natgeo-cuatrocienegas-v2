@@ -14,8 +14,11 @@ interface LandingPanelArticlesProps {
     lang: SimpleLocale;
 }
 
-const CARD_W = 360;
-const CARD_GAP = 12;
+// On mobile the panel is full-width. Target: 3.5 cards visible at once.
+// LandingPanel has 20px padding on each side → 40px total horizontal padding.
+// calc((100vw - 40px) / 3.5) ≈ 100px on a 390px iPhone.
+const CARD_W = 'calc((100vw - 40px) / 3.5)';
+const CARD_GAP = 8;
 
 const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
     articles,
@@ -80,7 +83,7 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
                             key={article.id}
                             onClick={() => enabled && onOpenArticle(article.uid!)}
                             style={{
-                                flex: `0 0 ${CARD_W}px`,
+                                flex: `0 0 ${CARD_W}`,
                                 width: CARD_W,
                                 textAlign: 'left',
                                 borderRadius: '12px',
@@ -100,14 +103,12 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
                                 padding: 0,
                             }}
                         >
-                            {/* Image area — enlarged thumbnail */}
+                            {/* Image area — squarish aspect ratio (4:3) */}
                             <div style={{
                                 position: 'relative',
                                 width: '100%',
                                 height: 0,
-                                // Reduce card height by 25% while keeping width fixed.
-                                // (Card height is primarily driven by this aspect-ratio padding.)
-                                paddingBottom: '90%',
+                                paddingBottom: '75%',
                                 background: '#e0d8cc',
                                 overflow: 'hidden',
                             }}>
@@ -147,17 +148,16 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
                                 )}
                             </div>
 
-                            {/* Text area — bottom 2/5 */}
+                            {/* Text area — compact for small cards */}
                             <div style={{
-                                // Match the card height reduction proportionally.
-                                padding: '12px 20px 15px',
+                                padding: '6px 8px 8px',
                                 display: 'flex',
                                 flexDirection: 'column',
-                                gap: '6px',
+                                gap: '3px',
                             }}>
                                 <span style={{
                                     fontFamily: 'var(--font-switzer, sans-serif)',
-                                    fontSize: '24px',
+                                    fontSize: '11px',
                                     fontWeight: 600,
                                     color: 'rgba(0,0,0,0.78)',
                                     lineHeight: 1.3,
@@ -171,11 +171,11 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
                                 {description && (
                                     <span style={{
                                         fontFamily: 'var(--font-averia-serif-libre, serif)',
-                                        fontSize: '20px',
-                                        lineHeight: 1.35,
+                                        fontSize: '9px',
+                                        lineHeight: 1.3,
                                         color: 'rgba(0,0,0,0.42)',
                                         display: '-webkit-box',
-                                        WebkitLineClamp: 2,
+                                        WebkitLineClamp: 1,
                                         WebkitBoxOrient: 'vertical' as React.CSSProperties['WebkitBoxOrient'],
                                         overflow: 'hidden',
                                     }}>

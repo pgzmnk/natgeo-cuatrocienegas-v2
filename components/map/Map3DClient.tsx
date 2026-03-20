@@ -1280,7 +1280,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
 
             {/* Map Container with rounded frame — pointer-events: none when drawer open so touches reach drawer on mobile */}
             <div
-                className="relative w-full h-full rounded-lg overflow-hidden border border-white/20 shadow-2xl"
+                className={`relative w-full h-full rounded-lg overflow-hidden border border-white/20 shadow-2xl${(articleSlug || landingPanelOpen) ? ' map-controls-hidden-mobile' : ''}`}
                 style={{
                     touchAction: "auto",
                     pointerEvents: "auto",
