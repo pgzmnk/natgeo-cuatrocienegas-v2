@@ -93,6 +93,22 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
   const { locale } = useLocale();
   const router = useRouter();
 
+  const mapContent = {
+    en: {
+      buttonExplore: 'Navigate the landscape',
+      buttonHistory: 'How did we get here?',
+      ariaExplore: 'Explore the map',
+      ariaHistory: 'Continue scrolling',
+    },
+    es: {
+      buttonExplore: 'Navega el paisaje',
+      buttonHistory: '¿Cómo llegamos aquí?',
+      ariaExplore: 'Explorar el mapa',
+      ariaHistory: 'Continuar desplazándose',
+    },
+  };
+  const t = mapContent[locale as keyof typeof mapContent] ?? mapContent.en;
+
   // Effect 1: Fetch article locations client-side
   useEffect(() => {
     const fetchLocations = async () => {
@@ -490,22 +506,22 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
         <div className="mt-2 flex flex-col sm:flex-row sm:flex-wrap gap-4 sm:gap-5 items-stretch sm:items-center">
           <button
             onClick={handleExplore}
-            aria-label="Explore the map"
+            aria-label={t.ariaExplore}
             className="font-bamba-bold rounded-[18px] px-6 md:px-10 h-14 md:h-16 flex-1 sm:flex-none flex items-center justify-center gap-3 md:gap-4 cursor-pointer shadow-[0_14px_30px_rgba(0,0,0,0.45)] hover:shadow-[0_10px_22px_rgba(0,0,0,0.4)] hover:-translate-y-0.5 text-sm md:text-lg tracking-[0.18em] transition-all duration-300 text-center"
             style={{ backgroundColor: "#FACC15", color: "#000" }}
           >
             <Icon icon="material-symbols:map" width={24} />
-            <span className="max-w-full break-words">Navigate the landscape</span>
+            <span className="max-w-full break-words">{t.buttonExplore}</span>
           </button>
 
           <button
             onClick={handleHistory}
-            aria-label="Continue scrolling"
+            aria-label={t.ariaHistory}
             className="font-bamba-bold rounded-[18px] px-6 md:px-10 h-14 md:h-16 flex-1 sm:flex-none flex items-center justify-center gap-3 md:gap-4 border-2 cursor-pointer hover:-translate-y-0.5 text-sm md:text-lg tracking-[0.18em] transition-all duration-300 text-center"
             style={{ backgroundColor: "#000", borderColor: "#FACC15", color: "#FACC15" }}
           >
             <Icon icon="guidance:down-arrow" width={24} />
-            <span className="max-w-full break-words">How did we get here?</span>
+            <span className="max-w-full break-words">{t.buttonHistory}</span>
           </button>
         </div>
       </div>
