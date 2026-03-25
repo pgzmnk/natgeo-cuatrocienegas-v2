@@ -41,7 +41,7 @@ const SNAP_DEBOUNCE = 90;
 const SNAP_DEBOUNCE_COARSE = 55;
 const SNAP_MIN_DELTA = 0.018;
 const SNAP_DURATION = 0.85;
-/** Scales default (n+1)×100vh track height. Lower = less scrolling to reach the end (ScrollTrigger `end`). */
+/** Scales default n×100vh track height (n = text items). Lower = less scrolling to reach the end (ScrollTrigger `end`). */
 const SCROLL_TRACK_SCALE = 0.48;
 /** Shorter track on touch so each swipe advances timeline progress more (cross gaps between snap zones). */
 const SCROLL_TRACK_SCALE_COARSE = 0.30;
@@ -59,7 +59,6 @@ const VIDEO_FRAME_SKIP = 5;
  * {@link VIDEO_FRAME_SKIP} into a seek range — not a wall-clock heuristic.
  */
 const VIDEO_FPS_FOR_FRAME_MATH = 30;
-
 function scrubVideoCurrentTime(video: HTMLVideoElement, progress: number, reverse: boolean) {
   if (video.readyState < 2 || !isFinite(video.duration)) return;
   const d = video.duration;
@@ -133,6 +132,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
 
   const [loaded, setLoaded] = useState(false);
   const [indicatorVisible, setIndicatorVisible] = useState(true);
+  const [progressBarFilled, setProgressBarFilled] = useState(0);
   const [locale] = useState<SimpleLocale>(() =>
     typeof window === 'undefined' ? 'en' : document.documentElement.lang.startsWith('es') ? 'es' : 'en',
   );
@@ -170,7 +170,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   const scrollTrackScale = coarsePointer ? SCROLL_TRACK_SCALE_COARSE : SCROLL_TRACK_SCALE;
   const sectionVh = Math.max(
     coarsePointer ? MIN_SECTION_VH_COARSE : MIN_SECTION_VH,
-    Math.round(Math.max(2, sections.length + 1) * 100 * scrollTrackScale),
+    Math.round(Math.max(2, sections.length) * 100 * scrollTrackScale),
   );
   const textScrub = coarsePointer ? TEXT_SCRUB_COARSE : TEXT_SCRUB;
   const snapDebounce = coarsePointer ? SNAP_DEBOUNCE_COARSE : SNAP_DEBOUNCE;
@@ -306,6 +306,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
               indicatorShownRef.current = show;
               setIndicatorVisible(show);
             }
+            setProgressBarFilled(Math.min(n, sectionAt(self.progress, n) + 1));
           },
         },
       });
@@ -478,6 +479,26 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
                   )}
                 </div>
               </div>
+            ))}
+          </div>
+        )}
+
+        {loaded && ready && hasText && sections.length > 0 && (
+          <div
+            className="absolute bottom-0 left-0 right-0 z-[25] pointer-events-none flex h-3 gap-px"
+            aria-hidden
+          >
+            {Array.from({ length: sections.length }, (_, i) => (
+              <div
+                key={i}
+                className="min-w-0 flex-1"
+                style={{
+                  backgroundColor:
+                    i < progressBarFilled
+                      ? 'var(--color-pink)'
+                      : 'color-mix(in srgb, var(--color-pink) 26%, transparent)',
+                }}
+              />
             ))}
           </div>
         )}
