@@ -304,13 +304,14 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
     map: any,
     locs: LocationData[]
   ) => {
+    const mapLocale = locale === "es" ? "mapa" : "map";
     locs.forEach((loc) => {
       if (!loc.enabled) return;
       const el = createArticleMarkerEl(loc);
       el.style.display = "none"; // hidden until zoom-in completes
       el.addEventListener("click", () => {
         setSelectedLocation(loc);
-        router.push(loc.url);
+        router.push(`/${locale}/${mapLocale}?article=${encodeURIComponent(loc.uid)}`);
       });
       const marker = new mapboxgl.Marker({ element: el, anchor: "left" })
         .setLngLat(loc.coordinates)
