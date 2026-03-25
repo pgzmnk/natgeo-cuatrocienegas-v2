@@ -33,23 +33,19 @@ interface TextSection {
 }
 
 // Text overlay band timing across 0–100 GSAP timeline
-const FADE_IN_FRAC = 0.12;
-const FADE_OUT_START_FRAC = 0.72;
-const FADE_OUT_FRAC = 0.2;
-const TEXT_SCRUB = 0.55;
-/** Lower = timeline follows scroll sooner; helps small touch swipes register on the pinned track. */
-const TEXT_SCRUB_COARSE = 0.22;
-const SNAP_DEBOUNCE = 90;
-const SNAP_DEBOUNCE_COARSE = 55;
-const SNAP_MIN_DELTA = 0.018;
-const SNAP_DURATION = 0.85;
-/** Scales default n×100vh track height (n = text items). Lower = less scrolling to reach the end (ScrollTrigger `end`). */
-const SCROLL_TRACK_SCALE = 0.48;
-/** Shorter track on touch so each swipe advances timeline progress more (cross gaps between snap zones). */
-const SCROLL_TRACK_SCALE_COARSE = 0.30;
-const MIN_SECTION_VH = 152;
-/** Floor when `(pointer: coarse)` so short sequences can still use a tighter track than desktop min. */
-const MIN_SECTION_VH_COARSE = 118;
+const FADE_IN_FRAC = 0.12; // fraction of each band width for fade-in; snap zone starts after fade-in ends
+const FADE_OUT_START_FRAC = 0.72; // where fade-out begins within each band (fraction of band width from start)
+const FADE_OUT_FRAC = 0.2; // fade-out duration as fraction of band width (capped before band end)
+const TEXT_SCRUB = 0.55; // ScrollTrigger scrub for fine pointer; higher = timeline lags scroll more
+const TEXT_SCRUB_COARSE = 0.22; // lower scrub on touch so small swipes still move the pinned timeline
+const SNAP_DEBOUNCE = 90; // ms after last scroll before snap runs (fine pointer)
+const SNAP_DEBOUNCE_COARSE = 55; // shorter debounce on touch so snap fires sooner after a swipe
+const SNAP_MIN_DELTA = 0.018; // if progress is within this of snap target, skip scrollTo (reduces jitter)
+const SNAP_DURATION = 0.85; // seconds for Lenis scrollTo when snapping to caption center
+const SCROLL_TRACK_SCALE = 0.48; // multiplies n×100vh track (n = text items); lower = less scroll to reach ScrollTrigger end
+const SCROLL_TRACK_SCALE_COARSE = 0.30; // shorter track on touch so each swipe advances timeline progress more (cross snap gaps)
+const MIN_SECTION_VH = 152; // minimum slice height (vh) so the scroll track is never too short for scrubbing
+const MIN_SECTION_VH_COARSE = 118; // lower floor on touch so short sequences can use a tighter track than desktop min
 /**
  * Skip this many frames at the bad EOF tail. Forward: scrub [0, duration − skip]. Reversed: narrative
  * starts at the file end (scroll progress 0); trim the same tail there — do not eat the file head
@@ -61,6 +57,9 @@ const VIDEO_FRAME_SKIP = 5;
  * {@link VIDEO_FRAME_SKIP} into a seek range — not a wall-clock heuristic.
  */
 const VIDEO_FPS_FOR_FRAME_MATH = 30;
+/** Debug: throttle scrub logs (session 4a59f7) */
+let _dbgScrubLogAt = 0;
+let _dbgScrubEarlyN = 0;
 /** Progress segments: scrubbed wave on the same timeline as captions (scroll-reversible). */
 const PROGRESS_SEG_CLASS = 'seq-progress-seg';
 /** Travel most of the viewport height (slightly under 100vh so motion reads clearly). */
@@ -71,12 +70,66 @@ const WAVE_SEGMENT_DURATION = 1.55;
 const WAVE_FOLLOW_OFFSET_FRAC = 0.1;
 
 function scrubVideoCurrentTime(video: HTMLVideoElement, progress: number, reverse: boolean) {
-  if (video.readyState < 2 || !isFinite(video.duration)) return;
+  // Require metadata + duration. Do not require HAVE_CURRENT_DATA (2): assigning currentTime starts a
+  // seek and readyState often drops to HAVE_METADATA (1) until seeked — skipping those frames
+  // stalled scrub and caused long black regions (see debug session 4a59f7).
+  if (!isFinite(video.duration) || video.duration <= 0 || video.readyState < 1) {
+    // #region agent log
+    if (_dbgScrubEarlyN < 12) {
+      _dbgScrubEarlyN += 1;
+      fetch('http://127.0.0.1:7884/ingest/67d49453-9811-4a70-aa72-598938cc931a', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '4a59f7' },
+        body: JSON.stringify({
+          sessionId: '4a59f7',
+          location: 'Sequence/index.tsx:scrubVideoCurrentTime',
+          message: 'scrub skipped (early return)',
+          data: {
+            hypothesisId: 'C',
+            readyState: video.readyState,
+            duration: video.duration,
+            progress,
+            reverse,
+            runId: 'post-fix',
+          },
+          timestamp: Date.now(),
+        }),
+      }).catch(() => { });
+    }
+    // #endregion
+    return;
+  }
   const d = video.duration;
   const skipSec = VIDEO_FRAME_SKIP / VIDEO_FPS_FOR_FRAME_MATH;
   const skip = Math.min(skipSec, d * 0.45);
   const span = Math.max(0, d - skip);
   video.currentTime = reverse ? (1 - progress) * span : progress * span;
+  // #region agent log
+  const now = Date.now();
+  if (now - _dbgScrubLogAt > 180) {
+    _dbgScrubLogAt = now;
+    fetch('http://127.0.0.1:7884/ingest/67d49453-9811-4a70-aa72-598938cc931a', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '4a59f7' },
+      body: JSON.stringify({
+        sessionId: '4a59f7',
+        location: 'Sequence/index.tsx:scrubVideoCurrentTime',
+        message: 'scrub applied',
+        data: {
+          hypothesisId: 'A',
+          readyState: video.readyState,
+          currentTime: video.currentTime,
+          progress,
+          reverse,
+          vw: video.videoWidth,
+          vh: video.videoHeight,
+          runId: 'post-fix',
+        },
+        timestamp: Date.now(),
+      }),
+    }).catch(() => { });
+  }
+  // #endregion
 }
 
 function computeBands(n: number) {
@@ -217,6 +270,60 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     };
   }, [videoUrl]);
 
+  // Seek lifecycle (decode vs black frame while scrubbing)
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !videoUrl) return;
+    let seekDepth = 0;
+    let lastSeekLog = 0;
+    const onSeeking = () => {
+      seekDepth += 1;
+      const t = Date.now();
+      if (t - lastSeekLog > 220) {
+        lastSeekLog = t;
+        // #region agent log
+        fetch('http://127.0.0.1:7884/ingest/67d49453-9811-4a70-aa72-598938cc931a', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '4a59f7' },
+          body: JSON.stringify({
+            sessionId: '4a59f7',
+            location: 'Sequence/index.tsx:video seeking',
+            message: 'video seeking',
+            data: { hypothesisId: 'A', seekDepth, phase: 'seeking' },
+            timestamp: Date.now(),
+          }),
+        }).catch(() => { });
+        // #endregion
+      }
+    };
+    const onSeeked = () => {
+      seekDepth = Math.max(0, seekDepth - 1);
+      const t = Date.now();
+      if (t - lastSeekLog > 220) {
+        lastSeekLog = t;
+        // #region agent log
+        fetch('http://127.0.0.1:7884/ingest/67d49453-9811-4a70-aa72-598938cc931a', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '4a59f7' },
+          body: JSON.stringify({
+            sessionId: '4a59f7',
+            location: 'Sequence/index.tsx:video seeked',
+            message: 'video seeked',
+            data: { hypothesisId: 'A', seekDepth, phase: 'seeked' },
+            timestamp: Date.now(),
+          }),
+        }).catch(() => { });
+        // #endregion
+      }
+    };
+    video.addEventListener('seeking', onSeeking);
+    video.addEventListener('seeked', onSeeked);
+    return () => {
+      video.removeEventListener('seeking', onSeeking);
+      video.removeEventListener('seeked', onSeeked);
+    };
+  }, [videoUrl, loaded]);
+
   // Align to the start of this slice and refresh ScrollTrigger so the first slide matches scroll.
   useEffect(() => {
     if (!loaded || !videoUrl) return;
@@ -225,6 +332,19 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     const y = el.offsetTop;
     const lenis = (window as { lenis?: { scrollTo: (t: number, opts?: { immediate?: boolean }) => void } }).lenis;
     const run = () => {
+      // #region agent log
+      fetch('http://127.0.0.1:7884/ingest/67d49453-9811-4a70-aa72-598938cc931a', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '4a59f7' },
+        body: JSON.stringify({
+          sessionId: '4a59f7',
+          location: 'Sequence/index.tsx:postLoadScrollAlign',
+          message: 'lenis scrollTo slice top + ST refresh',
+          data: { hypothesisId: 'D', y, offsetTop: el.offsetTop, scrollY: typeof window !== 'undefined' ? window.scrollY : -1 },
+          timestamp: Date.now(),
+        }),
+      }).catch(() => { });
+      // #endregion
       lenis?.scrollTo(y, { immediate: true });
       ScrollTrigger.refresh();
     };
@@ -280,6 +400,35 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
         scrubVideoCurrentTime(video, progress, !!reverse);
       };
 
+      let stDbgAt = 0;
+      const dbgScrollTriggerUpdate = (self: ScrollTrigger) => {
+        const now = Date.now();
+        if (now - stDbgAt < 200) return;
+        stDbgAt = now;
+        const vr = video.getBoundingClientRect();
+        const stDir = (self as unknown as { direction?: number }).direction;
+        // #region agent log
+        fetch('http://127.0.0.1:7884/ingest/67d49453-9811-4a70-aa72-598938cc931a', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '4a59f7' },
+          body: JSON.stringify({
+            sessionId: '4a59f7',
+            location: 'Sequence/index.tsx:ScrollTrigger.onUpdate',
+            message: 'ST onUpdate',
+            data: {
+              hypothesisId: 'BE',
+              progress: self.progress,
+              isActive: self.isActive,
+              direction: stDir,
+              scrollY: window.scrollY,
+              videoRect: { w: vr.width, h: vr.height, top: vr.top },
+            },
+            timestamp: Date.now(),
+          }),
+        }).catch(() => { });
+        // #endregion
+      };
+
       if (!hasText) {
         const st = ScrollTrigger.create({
           trigger: container,
@@ -300,10 +449,16 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
           },
           onUpdate: (self) => {
             scrubVideo(self.progress);
+            dbgScrollTriggerUpdate(self);
             emitProgress(self, self.progress, self.isActive);
           },
         });
         ScrollTrigger.refresh();
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            scrubVideo(st.progress);
+          });
+        });
         return () => st.kill();
       }
 
@@ -347,6 +502,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
           },
           onUpdate: (self) => {
             scrubVideo(self.progress);
+            dbgScrollTriggerUpdate(self);
             emitProgress(self, self.progress, self.isActive);
             const show = self.progress * 100 < firstFadeOutEnd + 0.5;
             if (show !== indicatorShownRef.current) {
@@ -429,6 +585,12 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       });
 
       ScrollTrigger.refresh();
+      const stInit = tl.scrollTrigger;
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (stInit) scrubVideo(stInit.progress);
+        });
+      });
 
       return () => {
         clearTimeout(snapTimer);
