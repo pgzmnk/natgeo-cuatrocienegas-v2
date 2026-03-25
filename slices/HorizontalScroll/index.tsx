@@ -253,7 +253,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
               return (
                 <div key={i} ref={el => { cardsRef.current[i] = el; }} className="absolute top-0 left-0 w-full h-full" style={{ opacity: 0 }}>
                   <div className={`bg-[#1a1a1a] rounded-2xl overflow-hidden w-full h-full flex flex-col ${!isActive ? 'cursor-pointer' : ''}`} onClick={!isActive ? () => onCardClick(i) : undefined}>
-                    <div className="relative w-full flex-1 min-h-0 bg-black/30">
+                    <div className={`relative w-full flex-1 min-h-0 ${item.image_fit === 'contain' ? 'bg-black' : 'bg-black/30'}`}>
                       {item.image?.url && <PrismicNextImage field={item.image} fill className={imageFit} sizes={`${cardWidth}px`} priority={i <= 2} fallbackAlt="" />}
                       {item.year ? (
                         <div className="absolute top-3 right-3 z-10">
