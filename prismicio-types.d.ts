@@ -320,7 +320,8 @@ type HomePageDocumentDataSlicesSlice =
   | BeforeAfterSlice
   | HorizontalScrollSlice
   | BlockSequenceSlice
-  | SequenceSlice;
+  | SequenceSlice
+  | TextImageSlice;
 
 /**
  * Content for Home Page documents
@@ -2865,6 +2866,91 @@ export type TwoColumnsSlice = prismic.SharedSlice<
   TwoColumnsSliceVariation
 >;
 
+/**
+ * Primary content in *TextImage → Default → Primary*
+ */
+export interface TextImageSliceDefaultPrimary {
+  /**
+   * Nav Title field in *TextImage → Default → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: Section name for navigation
+   * - **API ID Path**: text_image.default.primary.nav_title
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  nav_title: prismic.KeyTextField;
+
+  /**
+   * Nav Icon field in *TextImage → Default → Primary*
+   *
+   * - **Field Type**: Image
+   * - **Placeholder**: *None*
+   * - **API ID Path**: text_image.default.primary.nav_icon
+   * - **Documentation**: https://prismic.io/docs/fields/image
+   */
+  nav_icon: prismic.ImageField<never>;
+
+  /**
+   * Section ID field in *TextImage → Default → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: e.g. chapter-1, intro, conclusion
+   * - **API ID Path**: text_image.default.primary.section_id
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  section_id: prismic.KeyTextField;
+
+  /**
+   * Description field in *TextImage → Default → Primary*
+   *
+   * - **Field Type**: Rich Text
+   * - **Placeholder**: Add text content for the left column (desktop) or overlay (mobile)
+   * - **API ID Path**: text_image.default.primary.description
+   * - **Documentation**: https://prismic.io/docs/fields/rich-text
+   */
+  description: prismic.RichTextField;
+
+  /**
+   * Image field in *TextImage → Default → Primary*
+   *
+   * - **Field Type**: Link to Media
+   * - **Placeholder**: Select an image file
+   * - **API ID Path**: text_image.default.primary.image
+   * - **Documentation**: https://prismic.io/docs/fields/link-to-media
+   */
+  image: prismic.LinkToMediaField<prismic.FieldState, "Image">;
+}
+
+/**
+ * Default variation for TextImage Slice
+ *
+ * - **API ID**: `default`
+ * - **Description**: Text on left, image on right (desktop); full-bleed image with text overlay (mobile)
+ * - **Documentation**: https://prismic.io/docs/slices
+ */
+export type TextImageSliceDefault = prismic.SharedSliceVariation<
+  "default",
+  Simplify<TextImageSliceDefaultPrimary>,
+  never
+>;
+
+/**
+ * Slice variation for *TextImage*
+ */
+type TextImageSliceVariation = TextImageSliceDefault;
+
+/**
+ * TextImage Shared Slice
+ *
+ * - **API ID**: `text_image`
+ * - **Description**: 50/50 text and image layout on desktop, full-bleed image with text overlay on mobile
+ * - **Documentation**: https://prismic.io/docs/slices
+ */
+export type TextImageSlice = prismic.SharedSlice<
+  "text_image",
+  TextImageSliceVariation
+>;
+
 declare module "@prismicio/client" {
   interface CreateClient {
     (
@@ -2976,6 +3062,10 @@ declare module "@prismicio/client" {
       TwoColumnsSliceVariation,
       TwoColumnsSliceDefault,
       TwoColumnsSliceOneColumn,
+      TextImageSlice,
+      TextImageSliceDefaultPrimary,
+      TextImageSliceVariation,
+      TextImageSliceDefault,
     };
   }
 }

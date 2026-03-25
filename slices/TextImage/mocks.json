@@ -1,0 +1,43 @@
+[
+  {
+    "__TYPE__": "SharedSliceContent",
+    "variation": "default",
+    "primary": {
+      "section_id": {
+        "__TYPE__": "FieldContent",
+        "value": "text-image-section",
+        "type": "Text"
+      },
+      "description": {
+        "__TYPE__": "StructuredTextContent",
+        "value": [
+          {
+            "type": "paragraph",
+            "content": {
+              "text": "We tracked down photos from NatGeo magazine shot in 1995 to evidence the change across three decades."
+            }
+          }
+        ]
+      },
+      "image": {
+        "__TYPE__": "LinkContent",
+        "key": "c5f42e8a-42d6-4d4f-9e2a-bb7f6c8f3a1d",
+        "value": {
+          "__TYPE__": "FileLink",
+          "id": "mock_Image_link",
+          "kind": "file",
+          "name": "mock_image",
+          "url": "https://source.unsplash.com/random?w=1920&h=1080",
+          "size": "0",
+          "variant": "Image"
+        }
+      }
+    },
+    "items": [
+      {
+        "__TYPE__": "GroupItemContent",
+        "value": []
+      }
+    ]
+  }
+]
