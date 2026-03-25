@@ -119,6 +119,24 @@ function getTilesetIdsForSelectedLocation(
     return matched;
 }
 
+/**
+ * Get visible tileset IDs based on the showAll query parameter.
+ * When showAll=1 is active, return all tilesets where hide !== true.
+ * Otherwise, return only tilesets for the selected location.
+ */
+function getVisibleTilesetIds(
+    showAll: boolean,
+    selectedLocation: LocationData | null,
+    tilesets: ClippingTilesetEntry[]
+): string[] {
+    if (showAll) {
+        // Show all tilesets that are not explicitly hidden
+        return tilesets.map((t) => t.id);
+    }
+    // Fall back to location-based visibility
+    return getTilesetIdsForSelectedLocation(selectedLocation, tilesets);
+}
+
 // Compute world-space bounding box for all meshes in a group
 function computeWorldBounds(root: THREE.Object3D): THREE.Box3 | null {
     const bounds = new THREE.Box3();
@@ -247,6 +265,7 @@ const DEFAULT_VIEW = {
 async function add3DTilesLayers(
     mapInstance: mapboxgl.Map,
     isDebugMode: boolean,
+    showAll: boolean,
     clippingDataRef: React.MutableRefObject<{
         tilesets: ClippingTilesetEntry[];
         renderer: THREE.WebGLRenderer | null;
@@ -400,9 +419,9 @@ async function add3DTilesLayers(
             // Store data for dynamic clipping (per tileset)
             clippingDataRef.current.tilesets = tilesetsLocal;
 
-            // Apply initial visibility: show tilesets matching the currently selected location
+            // Apply initial visibility: show tilesets based on showAll flag or selected location
             const sel = selectedLocationRef.current;
-            const visibleIds = getTilesetIdsForSelectedLocation(sel, tilesetsLocal);
+            const visibleIds = getVisibleTilesetIds(showAll, sel, tilesetsLocal);
             tilesetsLocal.forEach(({ id, group }) => {
                 group.visible = visibleIds.includes(id);
             });
@@ -622,6 +641,12 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
     const [isDebugMode] = useState(() =>
         typeof window !== 'undefined'
             ? new URLSearchParams(window.location.search).get('debug') === 'true'
+            : false
+    );
+    // Read showAll flag from query params to bypass location filter
+    const [showAll] = useState(() =>
+        typeof window !== 'undefined'
+            ? new URLSearchParams(window.location.search).get('showAll') === '1'
             : false
     );
     // null on both server and client — avoids SSR/hydration mismatch.
@@ -1139,15 +1164,15 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [selectedLocation]);
 
-    // Sync 3D tileset visibility to selected location
+    // Sync 3D tileset visibility based on showAll flag or selected location
     useEffect(() => {
         const tilesets = clippingDataRef.current.tilesets;
         if (!tilesets.length) return;
-        const visibleIds = getTilesetIdsForSelectedLocation(selectedLocation, tilesets);
+        const visibleIds = getVisibleTilesetIds(showAll, selectedLocation, tilesets);
         tilesets.forEach(({ id, group }) => {
             group.visible = visibleIds.includes(id);
         });
-    }, [selectedLocation]);
+    }, [showAll, selectedLocation]);
 
     useEffect(() => {
         if (map.current || !mapContainer.current) return;
@@ -1176,7 +1201,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
         map.current.on('load', () => {
             try {
                 // Add 3D tiles layers from tilesets.json
-                add3DTilesLayers(map.current!, isDebugMode, clippingDataRef, clippingStateRef, selectedLocationRef, () => {
+                add3DTilesLayers(map.current!, isDebugMode, showAll, clippingDataRef, clippingStateRef, selectedLocationRef, () => {
                     if (isDebugMode) console.log('[Clipping] System ready');
                 });
             } catch (error) {
