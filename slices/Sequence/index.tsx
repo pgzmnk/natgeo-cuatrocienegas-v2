@@ -64,7 +64,7 @@ export const SEQUENCE_SCROLL_PROFILES: Record<
     snapDurationSec: 0.9,
   },
   mid: {
-    timelineScrub: 0.48,
+    timelineScrub: 0.08,
     snapDebounceMs: 78,
     scrollTrackScale: 0.42,
     minSectionVh: 140,
