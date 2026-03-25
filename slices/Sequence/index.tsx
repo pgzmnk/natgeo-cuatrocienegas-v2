@@ -82,7 +82,7 @@ export const SEQUENCE_SCROLL_PROFILES: Record<
 };
 
 /** Change to `'mid'` or `'coarse'` to compare feels. */
-const ACTIVE_SEQUENCE_SCROLL_PROFILE: SequenceScrollProfileName = 'smooth';
+const ACTIVE_SEQUENCE_SCROLL_PROFILE: SequenceScrollProfileName = 'mid';
 /**
  * Optional EOF trim (frames at assumed FPS) to hide black tail on some files. `0` = full duration, no skipped content.
  */
