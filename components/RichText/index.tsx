@@ -362,6 +362,12 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
     heading6: createHeading('h6', 'h6'),
 
     paragraph: ({ children }) => {
+      // Check if children is empty (blank paragraph from Prismic) and render <br> instead
+      const isEmpty = !children || (Array.isArray(children) && children.every(c => !c));
+      if (isEmpty) {
+        return <br />;
+      }
+
       // For center alignment: center block and remove inner max-width (container already has max-width)
       const isCentered = textAlign === 'center';
       const centerClass = isCentered ? 'mx-auto' : '';
