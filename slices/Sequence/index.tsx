@@ -19,8 +19,10 @@ if (typeof window !== 'undefined') gsap.registerPlugin(ScrollTrigger);
 
 export type SequenceProps = SliceComponentProps<Content.SequenceSlice>;
 
+/** Max Prismic text items used before band/timeline math; rest are ignored. */
+const CAP = 8;
+
 interface TextSection {
-  startPercentage: number;
   subtitle: RichTextField;
   title: RichTextField;
   description: RichTextField;
@@ -98,6 +100,33 @@ const PROGRESS_SEG_WAVE_Y = '-92vh';
 const WAVE_SEGMENT_DURATION = 1.55;
 /** Next segment starts after this fraction of the *previous* segment’s motion (1/10 = overlapping wave). */
 const WAVE_FOLLOW_OFFSET_FRAC = 0.1;
+/**
+ * When the second caption’s fade-in completes (end of 1→2 transition), this fraction of the video file
+ * has played (12%); remainder of the file maps linearly to the rest of the timeline. UI/captions still
+ * use raw timeline progress.
+ */
+const VIDEO_THROUGH_FIRST_GAP_VIDEO_FRACTION = 0.12;
+
+/**
+ * Map timeline progress (0–1) to video progress (0–1). From scroll start through the end of the
+ * second caption’s fade-in, video reaches {@link VIDEO_THROUGH_FIRST_GAP_VIDEO_FRACTION} of the file;
+ * after that, linear through the rest. Only used when `n >= 2` and `bands[1]` exists.
+ */
+function mapTimelineToVideoProgressThroughFirstGap(
+  p: number,
+  bands: ReturnType<typeof computeBands>,
+): number {
+  p = Math.min(1, Math.max(0, p));
+  const b1 = bands[1];
+  if (!b1) return p;
+  const pEnd = (b1.start + b1.fadeInDur) / 100;
+  const vEnd = VIDEO_THROUGH_FIRST_GAP_VIDEO_FRACTION;
+  if (pEnd <= 1e-6) return p;
+  if (p <= pEnd) {
+    return (p / pEnd) * vEnd;
+  }
+  return vEnd + ((p - pEnd) / (1 - pEnd)) * (1 - vEnd);
+}
 
 function scrubVideoCurrentTime(video: HTMLVideoElement, progress: number, reverse: boolean) {
   // Require metadata + duration. Do not require HAVE_CURRENT_DATA (2): assigning currentTime starts a
@@ -137,7 +166,8 @@ function computeBands(n: number) {
 }
 
 function snapZoneIndexForProgress(p: number, bands: { snapZoneStart01: number; snapZoneEnd01: number }[]): number | null {
-  for (let i = 0; i < bands.length; i++) {
+  // No snap to the first caption’s center — avoids Lenis fighting scroll while moving toward item 2+.
+  for (let i = 1; i < bands.length; i++) {
     const { snapZoneStart01: lo, snapZoneEnd01: hi } = bands[i];
     if (p >= lo && p <= hi) return i;
   }
@@ -181,6 +211,8 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   const [loaded, setLoaded] = useState(false);
   const [indicatorVisible, setIndicatorVisible] = useState(true);
   const [progressBarFilled, setProgressBarFilled] = useState(0);
+  const [activeTextIndex, setActiveTextIndex] = useState(0);
+  const navigateToTextItemRef = useRef<((index: number) => void) | null>(null);
   const [locale] = useState<SimpleLocale>(() =>
     typeof window === 'undefined' ? 'en' : document.documentElement.lang.startsWith('es') ? 'es' : 'en',
   );
@@ -188,23 +220,24 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   const sections = useMemo<TextSection[]>(() => {
     const items = slice.primary.text_items;
     if (!items?.length) return [];
-    return items
-      .map((item) => ({
-        startPercentage: item.start_percentage ?? 0,
-        subtitle: item.subtitle ?? [],
-        title: item.title ?? [],
-        description: item.description ?? [],
-        horizontalPosition: (item.horizontal_position as 'left' | 'center' | 'right') ?? 'center',
-        yPosition: 50 - ((item.y_position ?? 0) / 2),
-        textColor: item.text_color ?? mainColor,
-        textSize: (item.text_size as 'small' | 'medium' | 'large') ?? 'medium',
-        backgroundType: (item.background_type as 'transparent' | 'color' | 'glassmorphism') ?? 'transparent',
-        backgroundColor: item.background_color ?? '#000000',
-      }))
-      .sort((a, b) => a.startPercentage - b.startPercentage);
+    return items.slice(0, CAP).map((item) => ({
+      subtitle: item.subtitle ?? [],
+      title: item.title ?? [],
+      description: item.description ?? [],
+      horizontalPosition: (item.horizontal_position as 'left' | 'center' | 'right') ?? 'center',
+      yPosition: 50 - ((item.y_position ?? 0) / 2),
+      textColor: item.text_color ?? mainColor,
+      textSize: (item.text_size as 'small' | 'medium' | 'large') ?? 'medium',
+      backgroundType: (item.background_type as 'transparent' | 'color' | 'glassmorphism') ?? 'transparent',
+      backgroundColor: item.background_color ?? '#000000',
+    }));
   }, [slice.primary.text_items, mainColor]);
 
   const hasText = sections.length > 0;
+
+  useEffect(() => {
+    setActiveTextIndex(0);
+  }, [sections.length]);
 
   const scroll = SEQUENCE_SCROLL_PROFILES[ACTIVE_SEQUENCE_SCROLL_PROFILE];
   const sectionVh = Math.max(
@@ -304,7 +337,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       const video = videoRef.current;
       if (!container || !inner || !video) return;
 
-      const scrubVideo = (progress: number) => {
+      const scrubVideoLinear = (progress: number) => {
         scrubVideoCurrentTime(video, progress, !!reverse);
       };
 
@@ -327,14 +360,14 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
             emitLeave();
           },
           onUpdate: (self) => {
-            scrubVideo(self.progress);
+            scrubVideoLinear(self.progress);
             emitProgress(self, self.progress, self.isActive);
           },
         });
         ScrollTrigger.refresh();
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
-            scrubVideo(st.progress);
+            scrubVideoLinear(st.progress);
           });
         });
         return () => st.kill();
@@ -345,6 +378,11 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       textRefs.current = els;
       const bands = computeBands(n);
       const firstFadeOutEnd = bands[0].fadeOutStart + bands[0].fadeOutDur;
+
+      const scrubVideo = (p: number) => {
+        const vp = n >= 2 ? mapTimelineToVideoProgressThroughFirstGap(p, bands) : p;
+        scrubVideoCurrentTime(video, vp, !!reverse);
+      };
 
       const progressSegs = () =>
         Array.from(inner.querySelectorAll<HTMLElement>(`.${PROGRESS_SEG_CLASS}`));
@@ -444,6 +482,19 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
           setIndicatorVisible(show);
         }
         setProgressBarFilled(Math.min(n, sectionAt(p, n) + 1));
+        const capIdx = sectionAt(p, n);
+        setActiveTextIndex((prev) => (prev === capIdx ? prev : capIdx));
+      };
+
+      navigateToTextItemRef.current = (index: number) => {
+        const st = tl.scrollTrigger;
+        if (!lenis || !st || index < 0 || index >= n) return;
+        const target = bands[index].snap01;
+        const y = st.start + target * (st.end - st.start);
+        lenis.scrollTo(y, {
+          duration: scroll.snapDurationSec * 0.85,
+          easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        });
       };
 
       const queueTimelineFlush = () => {
@@ -488,6 +539,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       });
 
       return () => {
+        navigateToTextItemRef.current = null;
         if (flushRaf) cancelAnimationFrame(flushRaf);
         tl.eventCallback('onUpdate', null);
         clearTimeout(snapTimer);
@@ -653,6 +705,39 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
           </div>
         )}
       </div>
+
+      {typeof document !== 'undefined' &&
+        hasText &&
+        sections.length > 1 &&
+        loaded &&
+        ready &&
+        createPortal(
+          <div
+            className="fixed bottom-6 right-6 z-[60] flex items-center gap-1 rounded-full border border-white/25 bg-black/35 p-1 shadow-lg backdrop-blur-md md:bottom-8 md:right-8"
+            role="toolbar"
+            aria-label="Caption navigation"
+          >
+            <button
+              type="button"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-white transition hover:bg-white/15 disabled:pointer-events-none disabled:opacity-35"
+              aria-label={getSequenceStrings(locale).prevCaption}
+              disabled={activeTextIndex <= 0}
+              onClick={() => navigateToTextItemRef.current?.(activeTextIndex - 1)}
+            >
+              <Icon icon="mdi:chevron-left" width={28} height={28} aria-hidden />
+            </button>
+            <button
+              type="button"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-white transition hover:bg-white/15 disabled:pointer-events-none disabled:opacity-35"
+              aria-label={getSequenceStrings(locale).nextCaption}
+              disabled={activeTextIndex >= sections.length - 1}
+              onClick={() => navigateToTextItemRef.current?.(activeTextIndex + 1)}
+            >
+              <Icon icon="mdi:chevron-right" width={28} height={28} aria-hidden />
+            </button>
+          </div>,
+          document.body,
+        )}
 
       {typeof document !== 'undefined' &&
         videoUrl &&

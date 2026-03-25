@@ -4,6 +4,8 @@ interface SequenceStrings {
   swipe: string;
   scroll: string;
   loading: string;
+  prevCaption: string;
+  nextCaption: string;
 }
 
 const SEQUENCE_STRINGS: Record<SimpleLocale, SequenceStrings> = {
@@ -11,11 +13,15 @@ const SEQUENCE_STRINGS: Record<SimpleLocale, SequenceStrings> = {
     swipe: 'Swipe',
     scroll: 'Scroll',
     loading: 'Loading',
+    prevCaption: 'Previous text',
+    nextCaption: 'Next text',
   },
   es: {
     swipe: 'Desliza',
     scroll: 'Desplaza',
     loading: 'Cargando',
+    prevCaption: 'Texto anterior',
+    nextCaption: 'Texto siguiente',
   },
 };
 
