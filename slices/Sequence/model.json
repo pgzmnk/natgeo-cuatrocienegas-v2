@@ -27,11 +27,20 @@
             "thumbnails": []
           }
         },
-        "s3_bucket_url": {
+        "video_url": {
           "type": "Text",
           "config": {
-            "label": "S3 Bucket Path",
-            "placeholder": "s3://bucket-name/path/to/sequence/"
+            "label": "Video URL",
+            "placeholder": "https://..."
+          }
+        },
+        "reverse": {
+          "type": "Boolean",
+          "config": {
+            "label": "Reverse Video",
+            "placeholder_false": "Forward",
+            "placeholder_true": "Reverse",
+            "default_value": false
           }
         },
         "end_fade_out": {

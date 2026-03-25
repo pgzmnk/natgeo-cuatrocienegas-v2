@@ -19,100 +19,88 @@ export type SequenceProps = SliceComponentProps<Content.SequenceSlice>;
 
 interface TextSection {
   startPercentage: number;
-  endPercentage: number;
   subtitle: RichTextField;
   title: RichTextField;
   description: RichTextField;
   horizontalPosition: 'left' | 'center' | 'right';
   yPosition: number;
-  textColor?: string;
+  textColor: string;
   textSize: 'small' | 'medium' | 'large';
   backgroundType: 'transparent' | 'color' | 'glassmorphism';
-  backgroundColor?: string;
+  backgroundColor: string;
 }
 
-interface ImageData {
-  id: number;
-  url: string;
-  filename: string;
-  bucketImagePath: string;
-}
-
-/** Per-section band on 0–100 timeline: fade-in, long hold, slower fade-out, gap */
-const BAND_FADE_IN_FRAC = 0.12;
-const BAND_FADE_OUT_START_FRAC = 0.72;
-const BAND_FADE_OUT_FRAC = 0.2;
-const TEXT_SCRUB_SEC = 1.05;
-const SNAP_DEBOUNCE_MS = 160;
+// Text overlay band timing across 0–100 GSAP timeline
+const FADE_IN_FRAC = 0.12;
+const FADE_OUT_START_FRAC = 0.72;
+const FADE_OUT_FRAC = 0.2;
+const TEXT_SCRUB = 0.55;
+const SNAP_DEBOUNCE = 90;
 const SNAP_MIN_DELTA = 0.018;
-const SNAP_SCROLL_DURATION = 0.85;
+const SNAP_DURATION = 0.85;
+/** Scales default (n+1)×100vh track height. Lower = less scrolling to reach the end (ScrollTrigger `end`). */
+const SCROLL_TRACK_SCALE = 0.48;
+const MIN_SECTION_VH = 152;
 
-function textBandLayout(sectionCount: number) {
-  const W = 100 / sectionCount;
-  return Array.from({ length: sectionCount }, (_, i) => {
-    const bandStart = i * W;
-    const fadeInEnd = bandStart + W * BAND_FADE_IN_FRAC;
-    const fadeOutStart = bandStart + W * BAND_FADE_OUT_START_FRAC;
-    const fadeOutEnd = Math.min(bandStart + W * 0.98, fadeOutStart + W * BAND_FADE_OUT_FRAC);
-    const snap01 = (bandStart + W * 0.42) / 100;
-    return { bandStart, fadeInEnd, fadeOutStart, fadeOutEnd, fadeInDur: W * BAND_FADE_IN_FRAC, fadeOutDur: fadeOutEnd - fadeOutStart, snap01, W };
+function computeBands(n: number) {
+  const W = 100 / n;
+  return Array.from({ length: n }, (_, i) => {
+    const start = i * W;
+    const fadeOutStart = start + W * FADE_OUT_START_FRAC;
+    const fadeOutEnd = Math.min(start + W * 0.98, fadeOutStart + W * FADE_OUT_FRAC);
+    return {
+      start,
+      fadeInDur: W * FADE_IN_FRAC,
+      fadeOutStart,
+      fadeOutDur: fadeOutEnd - fadeOutStart,
+      snap01: (start + W * 0.42) / 100,
+    };
   });
 }
 
-function nearestSnap01(value: number, points: number[]): number {
-  if (points.length === 0) return value;
+function closestSnap(value: number, points: number[]) {
   return points.reduce((best, p) => (Math.abs(p - value) < Math.abs(best - value) ? p : best));
 }
 
-function sectionIndexFromScrollProgress(progress01: number, sectionCount: number): number {
-  if (sectionCount <= 0) return 0;
-  const x = progress01 * 100;
-  const W = 100 / sectionCount;
-  return Math.min(sectionCount - 1, Math.max(0, Math.floor(x / W)));
+function sectionAt(progress01: number, n: number) {
+  const W = 100 / n;
+  return Math.min(n - 1, Math.max(0, Math.floor((progress01 * 100) / W)));
 }
 
-const POSITIONS = {
+const POS = {
   left: 'text-left max-w-2xl mr-auto',
   center: 'text-center max-w-5xl mx-auto',
   right: 'text-right max-w-2xl ml-auto',
 };
-const BACKGROUNDS = {
+const BG = {
   transparent: '',
   color: 'backdrop-blur-sm',
   glassmorphism: 'bg-white/10 backdrop-blur-xl border border-white/20 shadow-2xl',
 };
-const ALIGNS = { left: 'text-left' as const, center: 'text-center' as const, right: 'text-right' as const };
 const JUSTIFY = { left: 'justify-start', center: 'justify-center', right: 'justify-end' } as const;
-
-const getImageUrl = (path: string) => `/api/image?bucketPath=${encodeURIComponent(path)}`;
+const ALIGN = { left: 'text-left' as const, center: 'text-center' as const, right: 'text-right' as const };
 
 const Sequence: FC<SequenceProps> = ({ slice, context }) => {
-  const [isLightweight] = useState(
-    () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('mode') === 'lightweight',
-  );
-  const pinnedId = useId();
-  const mainColor = (context as { mainColor?: string })?.mainColor || '#FFFFFF';
+  const id = useId();
+  const mainColor = (context as { mainColor?: string })?.mainColor ?? '#FFFFFF';
+  const videoUrl = (slice.primary as Record<string, unknown>).video_url as string | undefined;
+  const reverse = (slice.primary as Record<string, unknown>).reverse as boolean | undefined;
+  const bgType = (slice.primary.background_type as string) ?? 'color';
+  const bgColor = (slice.primary.background_color as string) ?? '#000000';
+  const bgImage = slice.primary.background_image;
+  const showIndicator = slice.primary.show_scroll_indicator ?? true;
+
   const containerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
-  const imgRefs = useRef<HTMLDivElement[]>([]);
-  const txtRefs = useRef<HTMLDivElement[]>([]);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const textRefs = useRef<HTMLDivElement[]>([]);
   const indicatorShownRef = useRef(true);
-  const bucketPath = (slice.primary.s3_bucket_url as string) || '';
-  const showIndicator = slice.primary.show_scroll_indicator ?? true;
-  const bgType = (slice.primary.background_type as string) || 'color';
-  const bgColor = (slice.primary.background_color as string) || '#000000';
-  const bgImage = slice.primary.background_image;
 
-  const [images, setImages] = useState<ImageData[]>([]);
-  const [progress, setProgress] = useState(0);
   const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [indicatorVisible, setIndicatorVisible] = useState(true);
   const [locale] = useState<SimpleLocale>(() =>
     typeof window === 'undefined' ? 'en' : document.documentElement.lang.startsWith('es') ? 'es' : 'en',
   );
-  const [indicatorVisible, setIndicatorVisible] = useState(true);
-  const loadCount = useRef(0);
-  const loadTotal = useRef(0);
 
   const sections = useMemo<TextSection[]>(() => {
     const items = slice.primary.text_items;
@@ -120,171 +108,131 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     return items
       .map((item) => ({
         startPercentage: item.start_percentage ?? 0,
-        endPercentage: item.end_percentage ?? 100,
-        subtitle: item.subtitle || [],
-        title: item.title || [],
-        description: item.description || [],
-        horizontalPosition: (item.horizontal_position as 'left' | 'center' | 'right') || 'center',
-        yPosition: 50 - ((item.y_position || 0) / 2),
-        textColor: item.text_color || mainColor,
-        textSize: (item.text_size as 'small' | 'medium' | 'large') || 'medium',
-        backgroundType: (item.background_type as 'transparent' | 'color' | 'glassmorphism') || 'transparent',
-        backgroundColor: item.background_color || '#000000',
+        subtitle: item.subtitle ?? [],
+        title: item.title ?? [],
+        description: item.description ?? [],
+        horizontalPosition: (item.horizontal_position as 'left' | 'center' | 'right') ?? 'center',
+        yPosition: 50 - ((item.y_position ?? 0) / 2),
+        textColor: item.text_color ?? mainColor,
+        textSize: (item.text_size as 'small' | 'medium' | 'large') ?? 'medium',
+        backgroundType: (item.background_type as 'transparent' | 'color' | 'glassmorphism') ?? 'transparent',
+        backgroundColor: item.background_color ?? '#000000',
       }))
       .sort((a, b) => a.startPercentage - b.startPercentage);
   }, [slice.primary.text_items, mainColor]);
 
-  const totalFrames = images.length;
   const hasText = sections.length > 0;
+  const sectionVh = Math.max(
+    MIN_SECTION_VH,
+    Math.round(Math.max(2, sections.length + 1) * 100 * SCROLL_TRACK_SCALE),
+  );
   const ready = useHydrationReady(loaded);
 
-  const sectionVh = hasText ? Math.max(2, sections.length + 1) * 100 : 200;
-
+  // Video ready
   useEffect(() => {
-    if (!bucketPath) return;
-    fetch(`/api/images?bucketPath=${encodeURIComponent(bucketPath)}`)
-      .then((r) => r.json())
-      .then((d) => (d.success && d.data?.length ? setImages(d.data) : setError(d.message || 'Failed to fetch')))
-      .catch((e) => setError(e.message));
-  }, [bucketPath]);
-
-  useEffect(() => {
-    if (!images.length) return;
-    loadCount.current = 0;
-    loadTotal.current = isLightweight ? 1 : Math.min(images.length, 20);
-
-    const onLoad = () => {
-      loadCount.current++;
-      setProgress(Math.round((loadCount.current / loadTotal.current) * 100));
-      if (loadCount.current >= loadTotal.current) setLoaded(true);
-    };
-
-    images.slice(0, loadTotal.current).forEach((img) => {
-      const el = new window.Image();
-      el.onload = el.onerror = onLoad;
-      el.src = getImageUrl(img.bucketImagePath);
-    });
-  }, [images, isLightweight]);
-
-  useEffect(() => {
-    if (loaded) {
-      const lenis = (window as { lenis?: { start: () => void } }).lenis;
-      lenis?.start();
-      window.dispatchEvent(new CustomEvent('loader:complete'));
-      return;
-    }
-    const prevent = (e: Event) => {
-      e.preventDefault();
-      e.stopPropagation();
-    };
-    const preventKeys = (e: KeyboardEvent) => {
-      if (['ArrowUp', 'ArrowDown', 'Space', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) e.preventDefault();
-    };
-    window.addEventListener('wheel', prevent, { passive: false, capture: true });
-    window.addEventListener('touchmove', prevent, { passive: false, capture: true });
-    window.addEventListener('keydown', preventKeys, { capture: true });
+    const video = videoRef.current;
+    if (!video || !videoUrl) return;
+    const onReady = () => setLoaded(true);
+    video.addEventListener('loadeddata', onReady, { once: true });
+    video.addEventListener('canplaythrough', onReady, { once: true });
     return () => {
-      window.removeEventListener('wheel', prevent, { capture: true });
-      window.removeEventListener('touchmove', prevent, { capture: true });
-      window.removeEventListener('keydown', preventKeys, { capture: true });
+      video.removeEventListener('loadeddata', onReady);
+      video.removeEventListener('canplaythrough', onReady);
     };
-  }, [loaded]);
+  }, [videoUrl]);
 
-  const updateFrame = useCallback(
-    (f: number) => {
-      if (isLightweight || totalFrames <= 0) return;
-      const clamped = Math.round(Math.max(0, Math.min(totalFrames - 1, f)));
-      imgRefs.current.forEach((el, i) => el && gsap.set(el, { opacity: i === clamped ? 1 : 0 }));
-    },
-    [totalFrames, isLightweight],
-  );
+  // iOS touch unlock: Safari requires play/pause before currentTime seeking works
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+      video.play().catch(() => { });
+      video.pause();
+    }
+  }, []);
 
-  const emitPinnedProgress = useCallback(
-    (st: ScrollTrigger, progress01: number, isActive: boolean, sectionCount: number) => {
+  const emitProgress = useCallback(
+    (st: ScrollTrigger, progress01: number, active: boolean) => {
       if (typeof window === 'undefined') return;
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      const n = sections.length;
       window.dispatchEvent(
         new CustomEvent('pinnedscroll:progress', {
           detail: {
-            id: pinnedId,
-            currentIndex:
-              sectionCount > 0 ? sectionIndexFromScrollProgress(progress01, sectionCount) : 0,
-            totalItems: Math.max(1, sectionCount),
+            id,
+            currentIndex: n > 0 ? sectionAt(progress01, n) : 0,
+            totalItems: Math.max(1, n),
             sectionStart: maxScroll > 0 ? st.start / maxScroll : 0,
             sectionEnd: maxScroll > 0 ? st.end / maxScroll : 1,
-            isActive,
+            isActive: active,
           },
         }),
       );
     },
-    [pinnedId],
+    [id, sections.length],
   );
+
+  const emitLeave = useCallback(() => {
+    window.dispatchEvent(new CustomEvent('pinnedscroll:leave', { detail: { id } }));
+  }, [id]);
 
   useGSAP(
     () => {
-      if (!ready || !loaded || error || totalFrames <= 0) return;
+      if (!ready || !loaded) return;
       const container = containerRef.current;
       const inner = innerRef.current;
-      if (!container || !inner) return;
+      const video = videoRef.current;
+      if (!container || !inner || !video) return;
 
-      const n = sections.length;
-      const emit = (st: ScrollTrigger, p: number, active: boolean) =>
-        emitPinnedProgress(st, p, active, n);
+      const scrubVideo = (progress: number) => {
+        if (video.readyState >= 2 && isFinite(video.duration)) {
+          video.currentTime = video.duration * (reverse ? 1 - progress : progress);
+        }
+      };
 
-      imgRefs.current.forEach((el, i) => el && gsap.set(el, { opacity: i === 0 ? 1 : 0 }));
-
-      if (!hasText || n === 0) {
-        const stOnly = ScrollTrigger.create({
+      if (!hasText) {
+        const st = ScrollTrigger.create({
           trigger: container,
           start: 'top top',
           end: 'bottom bottom',
           pin: inner,
           pinSpacing: false,
           invalidateOnRefresh: true,
-          onEnter: (self) => emitPinnedProgress(self, self.progress, true, 0),
-          onEnterBack: (self) => emitPinnedProgress(self, self.progress, true, 0),
+          onEnter: (self) => emitProgress(self, self.progress, true),
+          onEnterBack: (self) => emitProgress(self, self.progress, true),
           onLeave: (self) => {
-            emitPinnedProgress(self, self.progress, false, 0);
-            window.dispatchEvent(new CustomEvent('pinnedscroll:leave', { detail: { id: pinnedId } }));
+            emitProgress(self, self.progress, false);
+            emitLeave();
           },
           onLeaveBack: (self) => {
-            emitPinnedProgress(self, self.progress, false, 0);
-            window.dispatchEvent(new CustomEvent('pinnedscroll:leave', { detail: { id: pinnedId } }));
+            emitProgress(self, self.progress, false);
+            emitLeave();
           },
           onUpdate: (self) => {
-            updateFrame(self.progress * Math.max(0, totalFrames - 1));
-            emitPinnedProgress(self, self.progress, self.isActive, 0);
+            scrubVideo(self.progress);
+            emitProgress(self, self.progress, self.isActive);
           },
         });
         ScrollTrigger.refresh();
-        return () => stOnly.kill();
+        return () => st.kill();
       }
 
-      const els = Array.from(inner.querySelectorAll<HTMLDivElement>('.text-section-item'));
-      txtRefs.current = els;
-      const layout = textBandLayout(n);
-      const firstFadeOutEnd = layout[0].fadeOutEnd;
+      const n = sections.length;
+      const els = Array.from(inner.querySelectorAll<HTMLDivElement>('.seq-text'));
+      textRefs.current = els;
+      const bands = computeBands(n);
+      const snapPoints = bands.map((b) => b.snap01);
+      const firstFadeOutEnd = bands[0].fadeOutStart + bands[0].fadeOutDur;
 
-      els.forEach((el, i) => {
-        gsap.set(el, {
-          autoAlpha: i === 0 ? 1 : 0,
-          y: i === 0 ? 0 : 32,
-          zIndex: 10 + i,
-        });
-      });
+      els.forEach((el, i) => gsap.set(el, { autoAlpha: i === 0 ? 1 : 0, y: i === 0 ? 0 : 32, zIndex: 10 + i }));
 
-      type LenisInstance = {
-        scrollTo: (
-          n: number,
-          o?: { duration?: number; easing?: (t: number) => number; onComplete?: (lenis: unknown) => void },
-        ) => void;
+      type Lenis = {
+        scrollTo: (n: number, o?: { duration?: number; easing?: (t: number) => number; onComplete?: () => void }) => void;
         on: (e: 'scroll', fn: () => void) => () => void;
       };
-      const lenis = (window as { lenis?: LenisInstance }).lenis;
-      const snapPoints = layout.map((l) => l.snap01);
-
-      let snapTimer: ReturnType<typeof setTimeout> | undefined;
-      let isSnapping = false;
+      const lenis = (window as { lenis?: Lenis }).lenis;
+      let snapTimer: ReturnType<typeof setTimeout>;
+      let snapping = false;
 
       const tl = gsap.timeline({
         scrollTrigger: {
@@ -293,23 +241,22 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
           end: 'bottom bottom',
           pin: inner,
           pinSpacing: false,
-          scrub: TEXT_SCRUB_SEC,
+          scrub: TEXT_SCRUB,
           invalidateOnRefresh: true,
-          onEnter: (self) => emit(self, self.progress, true),
-          onEnterBack: (self) => emit(self, self.progress, true),
+          onEnter: (self) => emitProgress(self, self.progress, true),
+          onEnterBack: (self) => emitProgress(self, self.progress, true),
           onLeave: (self) => {
-            emit(self, self.progress, false);
-            window.dispatchEvent(new CustomEvent('pinnedscroll:leave', { detail: { id: pinnedId } }));
+            emitProgress(self, self.progress, false);
+            emitLeave();
           },
           onLeaveBack: (self) => {
-            emit(self, self.progress, false);
-            window.dispatchEvent(new CustomEvent('pinnedscroll:leave', { detail: { id: pinnedId } }));
+            emitProgress(self, self.progress, false);
+            emitLeave();
           },
           onUpdate: (self) => {
-            updateFrame(self.progress * Math.max(0, totalFrames - 1));
-            emit(self, self.progress, self.isActive);
-            const pct = self.progress * 100;
-            const show = pct < firstFadeOutEnd + 0.5;
+            scrubVideo(self.progress);
+            emitProgress(self, self.progress, self.isActive);
+            const show = self.progress * 100 < firstFadeOutEnd + 0.5;
             if (show !== indicatorShownRef.current) {
               indicatorShownRef.current = show;
               setIndicatorVisible(show);
@@ -318,93 +265,64 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
         },
       });
 
-      layout.forEach((L, i) => {
-        const el = txtRefs.current[i];
+      bands.forEach((b, i) => {
+        const el = els[i];
         if (!el) return;
         if (i === 0) {
-          tl.to(
-            el,
-            { autoAlpha: 0, y: -36, duration: L.fadeOutDur, ease: 'power3.in' },
-            L.fadeOutStart,
-          );
+          tl.to(el, { autoAlpha: 0, y: -36, duration: b.fadeOutDur, ease: 'power3.in' }, b.fadeOutStart);
         } else {
           tl.set(el, { autoAlpha: 0, y: 32 }, 0);
           tl.fromTo(
             el,
             { autoAlpha: 0, y: 32 },
-            { autoAlpha: 1, y: 0, duration: L.fadeInDur, ease: 'power3.out' },
-            L.bandStart,
+            { autoAlpha: 1, y: 0, duration: b.fadeInDur, ease: 'power3.out' },
+            b.start,
           );
-          tl.to(
-            el,
-            { autoAlpha: 0, y: -36, duration: L.fadeOutDur, ease: 'power3.in' },
-            L.fadeOutStart,
-          );
+          tl.to(el, { autoAlpha: 0, y: -36, duration: b.fadeOutDur, ease: 'power3.in' }, b.fadeOutStart);
         }
       });
 
       tl.to({}, { duration: 0.001 }, 100);
 
       const trySnap = () => {
-        if (!lenis || isSnapping) return;
-        const st = tl.scrollTrigger ?? null;
+        if (!lenis || snapping) return;
+        const st = tl.scrollTrigger;
         if (!st?.isActive) return;
         const p = st.progress;
         if (p < 0.03 || p > 0.97) return;
-        const target = nearestSnap01(p, snapPoints);
+        const target = closestSnap(p, snapPoints);
         if (Math.abs(target - p) < SNAP_MIN_DELTA) return;
         const y = st.start + target * (st.end - st.start);
-        isSnapping = true;
+        snapping = true;
         lenis.scrollTo(y, {
-          duration: SNAP_SCROLL_DURATION,
+          duration: SNAP_DURATION,
           easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
           onComplete: () => {
-            isSnapping = false;
+            snapping = false;
           },
         });
       };
 
-      const onLenisScroll = () => {
-        if (isSnapping) return;
-        if (snapTimer) clearTimeout(snapTimer);
-        snapTimer = setTimeout(trySnap, SNAP_DEBOUNCE_MS);
-      };
-
-      const unsubLenis = lenis?.on('scroll', onLenisScroll);
+      const unsub = lenis?.on('scroll', () => {
+        if (snapping) return;
+        clearTimeout(snapTimer);
+        snapTimer = setTimeout(trySnap, SNAP_DEBOUNCE);
+      });
 
       ScrollTrigger.refresh();
 
       return () => {
-        if (snapTimer) clearTimeout(snapTimer);
-        unsubLenis?.();
+        clearTimeout(snapTimer);
+        unsub?.();
         tl.kill();
-        txtRefs.current = [];
+        textRefs.current = [];
       };
     },
     {
       scope: containerRef,
-      dependencies: [
-        ready,
-        loaded,
-        error,
-        totalFrames,
-        hasText,
-        sections,
-        updateFrame,
-        emitPinnedProgress,
-        pinnedId,
-        isLightweight,
-      ],
+      dependencies: [ready, loaded, hasText, sections, reverse, emitProgress, emitLeave],
     },
   );
-
-  const loading = !loaded && !error && !isLightweight;
-
-  const skipToLightweight = () => {
-    const url = new URL(window.location.href);
-    url.searchParams.set('mode', 'lightweight');
-    window.location.href = url.toString();
-  };
 
   return (
     <section
@@ -412,82 +330,48 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       data-slice-type={slice.slice_type}
       data-slice-variation={slice.variation}
       data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined}
-      data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url ?? undefined}
+      data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url}
       className="relative w-full"
       style={{ minHeight: `${sectionVh}vh`, backgroundColor: bgColor, isolation: 'isolate' }}
     >
-      <div ref={innerRef} className="w-full overflow-hidden z-0" style={{ backgroundColor: bgColor, height: '100dvh' }}>
+      <div ref={innerRef} className="w-full overflow-hidden" style={{ backgroundColor: bgColor, height: '100dvh' }}>
         {bgType === 'image' && bgImage && 'url' in bgImage && bgImage.url && (
-          <div className="absolute inset-0 w-full h-full z-0">
-            <Image src={bgImage.url} alt="" fill className="object-cover" priority quality={90} />
+          <div className="absolute inset-0 z-0">
+            <Image src={bgImage.url!} alt="" fill className="object-cover" priority />
           </div>
         )}
 
-        <div className="absolute inset-0 w-full h-full z-10">
-          {(isLightweight ? images.slice(0, 1) : images).map((img, i) => (
-            <div
-              key={img.id}
-              ref={(el) => {
-                if (el) imgRefs.current[i] = el;
-              }}
-              className="sequence-image absolute inset-0 w-full h-full opacity-0"
-            >
-              <Image
-                src={getImageUrl(img.bucketImagePath)}
-                alt={img.filename}
-                fill
-                className="object-cover"
-                priority={i === 0}
-                quality={90}
-                sizes="100vw"
-              />
-            </div>
-          ))}
-        </div>
+        {videoUrl && (
+          <video
+            ref={videoRef}
+            src={videoUrl}
+            className="absolute inset-0 w-full h-full object-cover z-10"
+            muted
+            playsInline
+            preload="auto"
+          />
+        )}
 
-        {error && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center z-50 p-8" style={{ backgroundColor: bgColor }}>
-            <h2 className="text-red-500 text-xl font-bold mb-4">Error Loading Sequence</h2>
-            <p className="text-white mb-4">{error}</p>
+        {!loaded && (
+          <div className="absolute inset-0 flex items-center justify-center z-50" style={{ backgroundColor: bgColor }}>
+            <div className="w-8 h-8 border-2 border-white/20 border-t-white rounded-full animate-spin" />
           </div>
         )}
 
-        {loading && (
-          <div className="fixed inset-0 flex flex-col items-center justify-center z-[100]" style={{ backgroundColor: bgColor }}>
-            <div className="w-48 sm:w-64 md:w-80">
-              <div className="h-1 w-full bg-white/20 rounded-full overflow-hidden">
-                <div className="h-full bg-white rounded-full transition-all duration-300 ease-out" style={{ width: `${progress}%` }} />
-              </div>
-              <p className="text-white/70 text-sm font-inter mt-4 text-center">
-                {progress < 100 ? `${progress}%` : 'Initializing...'}
-              </p>
-              <div className="mt-8 flex justify-center">
-                <button
-                  type="button"
-                  onClick={skipToLightweight}
-                  className="cursor-pointer text-white/50 hover:text-white/90 text-xs font-inter tracking-widest uppercase transition-colors duration-200 border border-white/20 hover:border-white/50 rounded-full px-5 py-2"
-                >
-                  Slow connection? - skip animation.
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {sections.length > 0 && (
-          <div className={`absolute inset-0 z-20 p-8 pointer-events-none ${!ready ? 'opacity-0 invisible' : ''}`}>
+        {hasText && (
+          <div className={`absolute inset-0 z-20 pointer-events-none ${!ready ? 'opacity-0 invisible' : ''}`}>
             {sections.map((s, i) => (
               <div
                 key={i}
-                className={`absolute inset-x-0 flex ${JUSTIFY[s.horizontalPosition]} pointer-events-none px-6 md:px-10 lg:px-16 overflow-hidden`}
+                className={`absolute inset-x-0 flex ${JUSTIFY[s.horizontalPosition]} px-6 md:px-10 lg:px-16`}
                 style={{ top: `${s.yPosition}%`, transform: 'translateY(-50%)' }}
               >
                 <div
-                  className={`text-section-item w-full px-8 py-6 rounded-2xl opacity-0 invisible ${POSITIONS[s.horizontalPosition]} ${BACKGROUNDS[s.backgroundType]}`}
-                  data-section-index={i}
+                  className={`seq-text w-full px-8 py-6 rounded-2xl opacity-0 invisible ${POS[s.horizontalPosition]} ${BG[s.backgroundType]}`}
                   style={{
-                    color: s.textColor || '#FFFFFF',
-                    backgroundColor: s.backgroundType === 'color' && s.backgroundColor ? `${s.backgroundColor}B3` : undefined,
+                    color: s.textColor,
+                    backgroundColor:
+                      s.backgroundType === 'color' && s.backgroundColor ? `${s.backgroundColor}B3` : undefined,
                     overflow: 'hidden',
                   }}
                 >
@@ -496,7 +380,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
                       field={s.subtitle}
                       config={{
                         textColor: s.textColor,
-                        textAlign: ALIGNS[s.horizontalPosition],
+                        textAlign: ALIGN[s.horizontalPosition],
                         animated: false,
                         headingFont: 'font-averia-serif-libre',
                         bodyFont: 'font-averia-serif-libre',
@@ -509,7 +393,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
                       field={s.title}
                       config={{
                         textColor: s.textColor,
-                        textAlign: ALIGNS[s.horizontalPosition],
+                        textAlign: ALIGN[s.horizontalPosition],
                         animated: false,
                         headingFont: 'font-bamba-bold',
                         bodyFont: 'font-bamba-bold',
@@ -522,7 +406,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
                       field={s.description}
                       config={{
                         textColor: s.textColor,
-                        textAlign: ALIGNS[s.horizontalPosition],
+                        textAlign: ALIGN[s.horizontalPosition],
                         animated: false,
                         headingFont: 'font-averia-serif-libre',
                         bodyFont: 'font-averia-serif-libre',
@@ -537,13 +421,27 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
           </div>
         )}
 
-        {showIndicator && loaded && !error && sections.length > 0 && indicatorVisible && (
+        {showIndicator && loaded && hasText && indicatorVisible && (
           <div className="absolute bottom-16 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
             <div className="flex flex-col items-center gap-2">
-              <Icon icon="material-symbols:swipe-up-rounded" className="text-white animate-bounce md:hidden" width="32" height="32" />
-              <Icon icon="guidance:down-arrow" className="text-white animate-bounce hidden md:block" width="32" height="32" />
-              <span className="text-white text-sm font-averia-serif-libre tracking-wide md:hidden">{getSequenceStrings(locale).swipe}</span>
-              <span className="text-white text-sm font-averia-serif-libre tracking-wide hidden md:block">{getSequenceStrings(locale).scroll}</span>
+              <Icon
+                icon="material-symbols:swipe-up-rounded"
+                className="text-white animate-bounce md:hidden"
+                width="32"
+                height="32"
+              />
+              <Icon
+                icon="guidance:down-arrow"
+                className="text-white animate-bounce hidden md:block"
+                width="32"
+                height="32"
+              />
+              <span className="text-white text-sm font-averia-serif-libre tracking-wide md:hidden">
+                {getSequenceStrings(locale).swipe}
+              </span>
+              <span className="text-white text-sm font-averia-serif-libre tracking-wide hidden md:block">
+                {getSequenceStrings(locale).scroll}
+              </span>
             </div>
           </div>
         )}
