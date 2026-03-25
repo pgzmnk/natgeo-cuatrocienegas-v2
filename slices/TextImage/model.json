@@ -1,0 +1,72 @@
+{
+  "id": "text_image",
+  "type": "SharedSlice",
+  "name": "TextImage",
+  "description": "50/50 text and image layout on desktop, full-bleed image with text overlay on mobile",
+  "variations": [
+    {
+      "id": "default",
+      "name": "Default",
+      "docURL": "...",
+      "version": "initial",
+      "description": "Text on left, image on right (desktop); full-bleed image with text overlay (mobile)",
+      "imageUrl": "",
+      "primary": {
+        "nav_title": {
+          "type": "Text",
+          "config": {
+            "label": "Nav Title",
+            "placeholder": "Section name for navigation"
+          }
+        },
+        "nav_icon": {
+          "type": "Image",
+          "config": {
+            "label": "Nav Icon",
+            "constraint": { "width": 48, "height": 48 },
+            "thumbnails": []
+          }
+        },
+        "section_id": {
+          "type": "Text",
+          "config": {
+            "label": "Section ID",
+            "placeholder": "e.g. chapter-1, intro, conclusion"
+          }
+        },
+        "description": {
+          "type": "StructuredText",
+          "config": {
+            "label": "Description",
+            "placeholder": "Add text content for the left column (desktop) or overlay (mobile)",
+            "allowTargetBlank": true,
+            "multi": "paragraph,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink",
+            "labels": [
+              "quote",
+              "highlight",
+              "switzer",
+              "inter",
+              "poppins",
+              "bamba",
+              "averia",
+              "boska"
+            ]
+          }
+        },
+        "image": {
+          "type": "Link",
+          "config": {
+            "label": "Image",
+            "placeholder": "Select an image file",
+            "select": "media",
+            "allowText": false,
+            "variants": [
+              "Image"
+            ]
+          }
+        }
+      },
+      "items": {}
+    }
+  ]
+}

@@ -16,4 +16,5 @@ export const components = {
     gallery_carousel: dynamic(() => import('./GalleryCarousel')),
     iframe: dynamic(() => import('./Iframe')),
     footer_map: dynamic(() => import('./FooterMap')),
+    text_image: dynamic(() => import('./TextImage')),
 };
