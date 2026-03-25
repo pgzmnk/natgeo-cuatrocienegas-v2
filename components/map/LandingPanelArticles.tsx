@@ -20,19 +20,162 @@ interface LandingPanelArticlesProps {
 const CARD_W = 'calc((100vw - 40px) / 3.5)';
 const CARD_GAP = 8;
 
-const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
+// Translations for section headers
+const content = {
+    en: { articlesLabel: 'Articles', galleryLabel: 'Gallery' },
+    es: { articlesLabel: 'Artículos', galleryLabel: 'Galería' },
+};
+
+interface CardProps {
+    article: ArticlePostDocument;
+    selectedArticleId: string | null;
+    onOpenArticle: (slug: string) => void;
+    aspectRatioPercentage: string;
+}
+
+const ArticleCard: React.FC<CardProps> = ({
+    article,
+    selectedArticleId,
+    onOpenArticle,
+    aspectRatioPercentage,
+}) => {
+    const title = asText(article.data.article_title) || article.data.name || article.uid || '';
+    const description = article.data.description || '';
+    const category = article.data.content_category || null;
+    const enabled = article.data.enabled ?? false;
+    const isSelected = selectedArticleId === article.uid;
+
+    const imgSrc = isFilled.image(article.data.article_main_image)
+        ? asImageSrc(article.data.article_main_image, { w: 720 })
+        : null;
+
+    return (
+        <button
+            key={article.id}
+            onClick={() => enabled && onOpenArticle(article.uid!)}
+            style={{
+                flex: `0 0 ${CARD_W}`,
+                width: CARD_W,
+                textAlign: 'left',
+                borderRadius: '12px',
+                border: isSelected
+                    ? '2px solid rgba(180,120,60,0.6)'
+                    : '1px solid rgba(0,0,0,0.1)',
+                background: '#fff',
+                cursor: enabled ? 'pointer' : 'default',
+                overflow: 'hidden',
+                transition: 'border-color 0.15s, box-shadow 0.15s',
+                boxShadow: isSelected
+                    ? '0 2px 12px rgba(180,120,60,0.18)'
+                    : '0 1px 4px rgba(0,0,0,0.06)',
+                opacity: enabled ? 1 : 0.4,
+                display: 'flex',
+                flexDirection: 'column',
+                padding: 0,
+            }}
+        >
+            {/* Image area — responsive aspect ratio */}
+            <div style={{
+                position: 'relative',
+                width: '100%',
+                height: 0,
+                paddingBottom: aspectRatioPercentage,
+                background: '#e0d8cc',
+                overflow: 'hidden',
+            }}>
+                {imgSrc && (
+                    <img
+                        src={imgSrc}
+                        alt={article.data.article_main_image?.alt || ''}
+                        style={{
+                            position: 'absolute',
+                            inset: 0,
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'cover',
+                        }}
+                    />
+                )}
+                {category && (
+                    <span style={{
+                        position: 'absolute',
+                        top: '7px',
+                        left: '7px',
+                        padding: '2px 7px',
+                        borderRadius: '4px',
+                        background: 'rgba(255,255,255,0.92)',
+                        fontFamily: 'var(--font-switzer, sans-serif)',
+                        fontSize: '9px',
+                        fontWeight: 600,
+                        letterSpacing: '0.05em',
+                        textTransform: 'uppercase',
+                        color: 'rgba(0,0,0,0.55)',
+                        lineHeight: '16px',
+                        backdropFilter: 'blur(4px)',
+                        WebkitBackdropFilter: 'blur(4px)',
+                    }}>
+                        {category}
+                    </span>
+                )}
+            </div>
+
+            {/* Text area — compact for small cards */}
+            <div style={{
+                padding: '6px 8px 8px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '3px',
+            }}>
+                <span style={{
+                    fontFamily: 'var(--font-switzer, sans-serif)',
+                    fontSize: '11px',
+                    fontWeight: 600,
+                    color: 'rgba(0,0,0,0.78)',
+                    lineHeight: 1.3,
+                    display: '-webkit-box',
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: 'vertical' as React.CSSProperties['WebkitBoxOrient'],
+                    overflow: 'hidden',
+                }}>
+                    {title}
+                </span>
+                {description && (
+                    <span style={{
+                        fontFamily: 'var(--font-averia-serif-libre, serif)',
+                        fontSize: '9px',
+                        lineHeight: 1.3,
+                        color: 'rgba(0,0,0,0.42)',
+                        display: '-webkit-box',
+                        WebkitLineClamp: 1,
+                        WebkitBoxOrient: 'vertical' as React.CSSProperties['WebkitBoxOrient'],
+                        overflow: 'hidden',
+                    }}>
+                        {description}
+                    </span>
+                )}
+            </div>
+        </button>
+    );
+};
+
+interface SectionProps {
+    title: string;
+    articles: ArticlePostDocument[];
+    selectedArticleId: string | null;
+    onOpenArticle: (slug: string) => void;
+    aspectRatioPercentage: string;
+}
+
+const ArticlesSection: React.FC<SectionProps> = ({
+    title,
     articles,
     selectedArticleId,
     onOpenArticle,
-    lang,
+    aspectRatioPercentage,
 }) => {
     const scrollRef = useRef<HTMLDivElement>(null);
-    const section = getLocalizedSection('articles', lang);
-    const storiesLabel = lang === 'es' ? 'Historias' : 'Stories';
 
     if (!articles.length) return null;
-
-    void section;
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -45,7 +188,7 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
                 color: 'rgba(0,0,0,0.4)',
                 paddingBottom: '2px',
             }}>
-                {storiesLabel}
+                {title}
             </div>
 
             <div
@@ -67,126 +210,61 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
                     }
                 }}
             >
-                {[...articles].reverse().map(article => {
-                    const title = asText(article.data.article_title) || article.data.name || article.uid || '';
-                    const description = article.data.description || '';
-                    const category = article.data.content_category || null;
-                    const enabled = article.data.enabled ?? false;
-                    const isSelected = selectedArticleId === article.uid;
-
-                    const imgSrc = isFilled.image(article.data.article_main_image)
-                        ? asImageSrc(article.data.article_main_image, { w: 720 })
-                        : null;
-
-                    return (
-                        <button
-                            key={article.id}
-                            onClick={() => enabled && onOpenArticle(article.uid!)}
-                            style={{
-                                flex: `0 0 ${CARD_W}`,
-                                width: CARD_W,
-                                textAlign: 'left',
-                                borderRadius: '12px',
-                                border: isSelected
-                                    ? '2px solid rgba(180,120,60,0.6)'
-                                    : '1px solid rgba(0,0,0,0.1)',
-                                background: '#fff',
-                                cursor: enabled ? 'pointer' : 'default',
-                                overflow: 'hidden',
-                                transition: 'border-color 0.15s, box-shadow 0.15s',
-                                boxShadow: isSelected
-                                    ? '0 2px 12px rgba(180,120,60,0.18)'
-                                    : '0 1px 4px rgba(0,0,0,0.06)',
-                                opacity: enabled ? 1 : 0.4,
-                                display: 'flex',
-                                flexDirection: 'column',
-                                padding: 0,
-                            }}
-                        >
-                            {/* Image area — squarish aspect ratio (4:3) */}
-                            <div style={{
-                                position: 'relative',
-                                width: '100%',
-                                height: 0,
-                                paddingBottom: '75%',
-                                background: '#e0d8cc',
-                                overflow: 'hidden',
-                            }}>
-                                {imgSrc && (
-                                    <img
-                                        src={imgSrc}
-                                        alt={article.data.article_main_image?.alt || ''}
-                                        style={{
-                                            position: 'absolute',
-                                            inset: 0,
-                                            width: '100%',
-                                            height: '100%',
-                                            objectFit: 'cover',
-                                        }}
-                                    />
-                                )}
-                                {category && (
-                                    <span style={{
-                                        position: 'absolute',
-                                        top: '7px',
-                                        left: '7px',
-                                        padding: '2px 7px',
-                                        borderRadius: '4px',
-                                        background: 'rgba(255,255,255,0.92)',
-                                        fontFamily: 'var(--font-switzer, sans-serif)',
-                                        fontSize: '9px',
-                                        fontWeight: 600,
-                                        letterSpacing: '0.05em',
-                                        textTransform: 'uppercase',
-                                        color: 'rgba(0,0,0,0.55)',
-                                        lineHeight: '16px',
-                                        backdropFilter: 'blur(4px)',
-                                        WebkitBackdropFilter: 'blur(4px)',
-                                    }}>
-                                        {category}
-                                    </span>
-                                )}
-                            </div>
-
-                            {/* Text area — compact for small cards */}
-                            <div style={{
-                                padding: '6px 8px 8px',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                gap: '3px',
-                            }}>
-                                <span style={{
-                                    fontFamily: 'var(--font-switzer, sans-serif)',
-                                    fontSize: '11px',
-                                    fontWeight: 600,
-                                    color: 'rgba(0,0,0,0.78)',
-                                    lineHeight: 1.3,
-                                    display: '-webkit-box',
-                                    WebkitLineClamp: 2,
-                                    WebkitBoxOrient: 'vertical' as React.CSSProperties['WebkitBoxOrient'],
-                                    overflow: 'hidden',
-                                }}>
-                                    {title}
-                                </span>
-                                {description && (
-                                    <span style={{
-                                        fontFamily: 'var(--font-averia-serif-libre, serif)',
-                                        fontSize: '9px',
-                                        lineHeight: 1.3,
-                                        color: 'rgba(0,0,0,0.42)',
-                                        display: '-webkit-box',
-                                        WebkitLineClamp: 1,
-                                        WebkitBoxOrient: 'vertical' as React.CSSProperties['WebkitBoxOrient'],
-                                        overflow: 'hidden',
-                                    }}>
-                                        {description}
-                                    </span>
-                                )}
-                            </div>
-                        </button>
-                    );
-                })}
+                {[...articles].reverse().map(article => (
+                    <ArticleCard
+                        key={article.id}
+                        article={article}
+                        selectedArticleId={selectedArticleId}
+                        onOpenArticle={onOpenArticle}
+                        aspectRatioPercentage={aspectRatioPercentage}
+                    />
+                ))}
             </div>
+        </div>
+    );
+};
+
+const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
+    articles,
+    selectedArticleId,
+    onOpenArticle,
+    lang,
+}) => {
+    const section = getLocalizedSection('articles', lang);
+    const t = content[lang] ?? content.en;
+
+    if (!articles.length) return null;
+
+    void section;
+
+    // Split articles by content_category
+    const articlesSection = articles.filter(
+        a => !a.data.content_category || a.data.content_category === 'article'
+    );
+    const gallerySection = articles.filter(
+        a => a.data.content_category === 'gallery'
+    );
+
+    // Desktop: 16:9 aspect ratio (56.25%), Mobile: 4:3 (75%)
+    // Using 66.67% (3:2) as a middle ground that's more compact than 4:3
+    const aspectRatioPercentage = '66.67%';
+
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <ArticlesSection
+                title={t.articlesLabel}
+                articles={articlesSection}
+                selectedArticleId={selectedArticleId}
+                onOpenArticle={onOpenArticle}
+                aspectRatioPercentage={aspectRatioPercentage}
+            />
+            <ArticlesSection
+                title={t.galleryLabel}
+                articles={gallerySection}
+                selectedArticleId={selectedArticleId}
+                onOpenArticle={onOpenArticle}
+                aspectRatioPercentage={aspectRatioPercentage}
+            />
         </div>
     );
 };
