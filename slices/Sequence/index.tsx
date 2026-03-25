@@ -35,17 +35,25 @@ const FADE_IN_FRAC = 0.12;
 const FADE_OUT_START_FRAC = 0.72;
 const FADE_OUT_FRAC = 0.2;
 const TEXT_SCRUB = 0.55;
+/** Lower = timeline follows scroll sooner; helps small touch swipes register on the pinned track. */
+const TEXT_SCRUB_COARSE = 0.22;
 const SNAP_DEBOUNCE = 90;
+const SNAP_DEBOUNCE_COARSE = 55;
 const SNAP_MIN_DELTA = 0.018;
 const SNAP_DURATION = 0.85;
 /** Scales default (n+1)×100vh track height. Lower = less scrolling to reach the end (ScrollTrigger `end`). */
 const SCROLL_TRACK_SCALE = 0.48;
+/** Shorter track on touch so each swipe advances timeline progress more (cross gaps between snap zones). */
+const SCROLL_TRACK_SCALE_COARSE = 0.30;
 const MIN_SECTION_VH = 152;
+/** Floor when `(pointer: coarse)` so short sequences can still use a tighter track than desktop min. */
+const MIN_SECTION_VH_COARSE = 118;
 
 function computeBands(n: number) {
   const W = 100 / n;
   return Array.from({ length: n }, (_, i) => {
     const start = i * W;
+    const fadeInEnd = start + W * FADE_IN_FRAC;
     const fadeOutStart = start + W * FADE_OUT_START_FRAC;
     const fadeOutEnd = Math.min(start + W * 0.98, fadeOutStart + W * FADE_OUT_FRAC);
     return {
@@ -54,12 +62,19 @@ function computeBands(n: number) {
       fadeOutStart,
       fadeOutDur: fadeOutEnd - fadeOutStart,
       snap01: (start + W * 0.42) / 100,
+      /** 0–1 timeline: only snap while text is in its readable “hold” (not fade in/out, not between captions). */
+      snapZoneStart01: fadeInEnd / 100,
+      snapZoneEnd01: fadeOutStart / 100,
     };
   });
 }
 
-function closestSnap(value: number, points: number[]) {
-  return points.reduce((best, p) => (Math.abs(p - value) < Math.abs(best - value) ? p : best));
+function snapZoneIndexForProgress(p: number, bands: { snapZoneStart01: number; snapZoneEnd01: number }[]): number | null {
+  for (let i = 0; i < bands.length; i++) {
+    const { snapZoneStart01: lo, snapZoneEnd01: hi } = bands[i];
+    if (p >= lo && p <= hi) return i;
+  }
+  return null;
 }
 
 function sectionAt(progress01: number, n: number) {
@@ -122,10 +137,23 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   }, [slice.primary.text_items, mainColor]);
 
   const hasText = sections.length > 0;
+
+  const [coarsePointer, setCoarsePointer] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(pointer: coarse)');
+    const sync = () => setCoarsePointer(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  const scrollTrackScale = coarsePointer ? SCROLL_TRACK_SCALE_COARSE : SCROLL_TRACK_SCALE;
   const sectionVh = Math.max(
-    MIN_SECTION_VH,
-    Math.round(Math.max(2, sections.length + 1) * 100 * SCROLL_TRACK_SCALE),
+    coarsePointer ? MIN_SECTION_VH_COARSE : MIN_SECTION_VH,
+    Math.round(Math.max(2, sections.length + 1) * 100 * scrollTrackScale),
   );
+  const textScrub = coarsePointer ? TEXT_SCRUB_COARSE : TEXT_SCRUB;
+  const snapDebounce = coarsePointer ? SNAP_DEBOUNCE_COARSE : SNAP_DEBOUNCE;
   const ready = useHydrationReady(loaded);
 
   // Video ready
@@ -221,7 +249,6 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       const els = Array.from(inner.querySelectorAll<HTMLDivElement>('.seq-text'));
       textRefs.current = els;
       const bands = computeBands(n);
-      const snapPoints = bands.map((b) => b.snap01);
       const firstFadeOutEnd = bands[0].fadeOutStart + bands[0].fadeOutDur;
 
       els.forEach((el, i) => gsap.set(el, { autoAlpha: i === 0 ? 1 : 0, y: i === 0 ? 0 : 32, zIndex: 10 + i }));
@@ -241,7 +268,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
           end: 'bottom bottom',
           pin: inner,
           pinSpacing: false,
-          scrub: TEXT_SCRUB,
+          scrub: textScrub,
           invalidateOnRefresh: true,
           onEnter: (self) => emitProgress(self, self.progress, true),
           onEnterBack: (self) => emitProgress(self, self.progress, true),
@@ -290,7 +317,9 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
         if (!st?.isActive) return;
         const p = st.progress;
         if (p < 0.03 || p > 0.97) return;
-        const target = closestSnap(p, snapPoints);
+        const zoneIdx = snapZoneIndexForProgress(p, bands);
+        if (zoneIdx === null) return;
+        const target = bands[zoneIdx].snap01;
         if (Math.abs(target - p) < SNAP_MIN_DELTA) return;
         const y = st.start + target * (st.end - st.start);
         snapping = true;
@@ -306,7 +335,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       const unsub = lenis?.on('scroll', () => {
         if (snapping) return;
         clearTimeout(snapTimer);
-        snapTimer = setTimeout(trySnap, SNAP_DEBOUNCE);
+        snapTimer = setTimeout(trySnap, snapDebounce);
       });
 
       ScrollTrigger.refresh();
@@ -320,7 +349,19 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
     },
     {
       scope: containerRef,
-      dependencies: [ready, loaded, hasText, sections, reverse, emitProgress, emitLeave],
+      dependencies: [
+        ready,
+        loaded,
+        hasText,
+        sections,
+        reverse,
+        emitProgress,
+        emitLeave,
+        coarsePointer,
+        sectionVh,
+        textScrub,
+        snapDebounce,
+      ],
     },
   );
 
