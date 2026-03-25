@@ -462,11 +462,11 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
       </div>
 
       {/* Text panel — pulls up over sticky map on mobile (transparent bg), right panel on desktop */}
-      <div className="-mt-[100svh] min-h-[200vh] relative z-10 w-full bg-transparent pt-[55vh] px-8 pb-16 flex flex-col justify-start md:mt-0 md:min-h-0 md:z-auto md:w-1/2 md:bg-black md:flex md:flex-col md:justify-center md:pt-0 md:px-20 md:pb-0 text-white">
+      <div className="-mt-[100svh] min-h-[200vh] relative z-10 w-full bg-transparent pt-[55vh] px-4 sm:px-6 md:px-8 lg:px-20 pb-16 md:pb-0 flex flex-col justify-start md:mt-0 md:min-h-0 md:z-auto md:w-1/2 md:bg-black md:flex md:flex-col md:justify-center md:pt-0 text-white">
         {isFilled.richText(slice.primary.heading) && (
           <h2
             ref={headingRef}
-            className="shadow-text font-bamba-bold text-4xl md:text-6xl mb-5 md:mb-8 leading-tight"
+            className="shadow-text font-bamba-bold text-2xl sm:text-3xl md:text-5xl lg:text-6xl mb-4 sm:mb-5 md:mb-8 leading-tight"
           >
             {textWithLineBreaks(asText(slice.primary.heading))}
           </h2>
@@ -475,7 +475,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
         {isFilled.richText(slice.primary.body) && (
           <p
             ref={bodyRef}
-            className="shadow-text font-averia text-lg md:text-2xl mb-8 md:mb-12 leading-relaxed"
+            className="shadow-text font-averia text-base sm:text-lg md:text-xl lg:text-2xl mb-6 sm:mb-8 md:mb-12 leading-relaxed"
             style={{ color: "var(--color-pink)" }}
           >
             {slice.primary.body.map((block, index) => {
@@ -492,36 +492,36 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
 
         {/* CTA button — static, always visible, NOT animated */}
         {slice.primary.cta_label && isFilled.link(slice.primary.cta_link) && (
-          <div className="mb-5 md:mb-8">
+          <div className="mb-4 sm:mb-5 md:mb-8">
             <a
               href={(slice.primary.cta_link as { url?: string }).url || "#"}
-              className="font-bamba-bold inline-block px-6 md:px-8 py-3 md:py-4 border border-white text-white hover:bg-white hover:text-black transition-colors duration-200"
+              className="font-bamba-bold inline-block px-5 sm:px-6 md:px-8 py-2.5 sm:py-3 md:py-4 border border-white text-white hover:bg-white hover:text-black transition-colors duration-200 text-sm sm:text-base md:text-base min-h-[44px] flex items-center"
             >
               {slice.primary.cta_label}
             </a>
           </div>
         )}
 
-        {/* Action buttons — stack vertically on narrow screens, wrap if needed */}
-        <div className="mt-2 flex flex-col sm:flex-row sm:flex-wrap gap-4 sm:gap-5 items-stretch sm:items-center">
+        {/* Action buttons — stack vertically on mobile, grid/flex wrap on tablet+, horizontal on desktop */}
+        <div className="mt-2 flex flex-col gap-3 sm:gap-4 md:gap-5 sm:flex-row sm:flex-wrap sm:items-center">
           <button
             onClick={handleExplore}
             aria-label={t.ariaExplore}
-            className="font-bamba-bold rounded-[18px] px-6 md:px-10 h-14 md:h-16 flex-1 sm:flex-none flex items-center justify-center gap-3 md:gap-4 cursor-pointer shadow-[0_14px_30px_rgba(0,0,0,0.45)] hover:shadow-[0_10px_22px_rgba(0,0,0,0.4)] hover:-translate-y-0.5 text-sm md:text-lg tracking-[0.18em] transition-all duration-300 text-center"
+            className="font-bamba-bold rounded-[18px] px-4 sm:px-6 md:px-10 h-12 sm:h-14 md:h-16 min-h-[44px] sm:flex-1 sm:min-w-max flex items-center justify-center gap-2 sm:gap-3 md:gap-4 cursor-pointer shadow-[0_14px_30px_rgba(0,0,0,0.45)] hover:shadow-[0_10px_22px_rgba(0,0,0,0.4)] hover:-translate-y-0.5 text-xs sm:text-sm md:text-lg tracking-[0.15em] sm:tracking-[0.18em] transition-all duration-300 text-center"
             style={{ backgroundColor: "#FACC15", color: "#000" }}
           >
-            <Icon icon="material-symbols:map" width={24} />
-            <span className="max-w-full break-words">{t.buttonExplore}</span>
+            <Icon icon="material-symbols:map" width="20" height="20" className="sm:w-6 sm:h-6 md:w-6 md:h-6 flex-shrink-0" />
+            <span className="truncate sm:whitespace-normal">{t.buttonExplore}</span>
           </button>
 
           <button
             onClick={handleHistory}
             aria-label={t.ariaHistory}
-            className="font-bamba-bold rounded-[18px] px-6 md:px-10 h-14 md:h-16 flex-1 sm:flex-none flex items-center justify-center gap-3 md:gap-4 border-2 cursor-pointer hover:-translate-y-0.5 text-sm md:text-lg tracking-[0.18em] transition-all duration-300 text-center"
+            className="font-bamba-bold rounded-[18px] px-4 sm:px-6 md:px-10 h-12 sm:h-14 md:h-16 min-h-[44px] sm:flex-1 sm:min-w-max flex items-center justify-center gap-2 sm:gap-3 md:gap-4 border-2 cursor-pointer hover:-translate-y-0.5 text-xs sm:text-sm md:text-lg tracking-[0.15em] sm:tracking-[0.18em] transition-all duration-300 text-center"
             style={{ backgroundColor: "#000", borderColor: "#FACC15", color: "#FACC15" }}
           >
-            <Icon icon="guidance:down-arrow" width={24} />
-            <span className="max-w-full break-words">{t.buttonHistory}</span>
+            <Icon icon="guidance:down-arrow" width="20" height="20" className="sm:w-6 sm:h-6 md:w-6 md:h-6 flex-shrink-0" />
+            <span className="truncate sm:whitespace-normal">{t.buttonHistory}</span>
           </button>
         </div>
       </div>
