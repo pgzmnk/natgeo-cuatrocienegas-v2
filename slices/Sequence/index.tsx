@@ -48,6 +48,26 @@ const SCROLL_TRACK_SCALE_COARSE = 0.30;
 const MIN_SECTION_VH = 152;
 /** Floor when `(pointer: coarse)` so short sequences can still use a tighter track than desktop min. */
 const MIN_SECTION_VH_COARSE = 118;
+/**
+ * Skip this many frames at the bad EOF tail. Forward: scrub [0, duration − skip]. Reversed: narrative
+ * starts at the file end (scroll progress 0); trim the same tail there — do not eat the file head
+ * (narrative end / scroll progress 1).
+ */
+const VIDEO_FRAME_SKIP = 5;
+/**
+ * `currentTime` is in seconds; browsers don’t expose per-file FPS. This is only used to turn
+ * {@link VIDEO_FRAME_SKIP} into a seek range — not a wall-clock heuristic.
+ */
+const VIDEO_FPS_FOR_FRAME_MATH = 30;
+
+function scrubVideoCurrentTime(video: HTMLVideoElement, progress: number, reverse: boolean) {
+  if (video.readyState < 2 || !isFinite(video.duration)) return;
+  const d = video.duration;
+  const skipSec = VIDEO_FRAME_SKIP / VIDEO_FPS_FOR_FRAME_MATH;
+  const skip = Math.min(skipSec, d * 0.45);
+  const span = Math.max(0, d - skip);
+  video.currentTime = reverse ? (1 - progress) * span : progress * span;
+}
 
 function computeBands(n: number) {
   const W = 100 / n;
@@ -213,9 +233,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       if (!container || !inner || !video) return;
 
       const scrubVideo = (progress: number) => {
-        if (video.readyState >= 2 && isFinite(video.duration)) {
-          video.currentTime = video.duration * (reverse ? 1 - progress : progress);
-        }
+        scrubVideoCurrentTime(video, progress, !!reverse);
       };
 
       if (!hasText) {
