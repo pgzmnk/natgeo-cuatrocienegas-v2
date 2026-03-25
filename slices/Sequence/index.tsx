@@ -36,17 +36,51 @@ interface TextSection {
 const FADE_IN_FRAC = 0.12; // fraction of each band width for fade-in; snap zone starts after fade-in ends
 const FADE_OUT_START_FRAC = 0.72; // where fade-out begins within each band (fraction of band width from start)
 const FADE_OUT_FRAC = 0.2; // fade-out duration as fraction of band width (capped before band end)
-/** ScrollTrigger scrub: timeline (captions + video) eases toward scroll; video uses `tl.totalProgress()` so it stays in sync. */
-const TIMELINE_SCRUB = 0.55;
-const TIMELINE_SCRUB_COARSE = 0.22; // touch: shorter scrub so small swipes still move the pinned timeline
-const SNAP_DEBOUNCE = 90; // ms after last scroll before snap runs (fine pointer)
-const SNAP_DEBOUNCE_COARSE = 55; // shorter debounce on touch so snap fires sooner after a swipe
-const SNAP_MIN_DELTA = 0.018; // if progress is within this of snap target, skip scrollTo (reduces jitter)
-const SNAP_DURATION = 0.85; // seconds for Lenis scrollTo when snapping to caption center
-const SCROLL_TRACK_SCALE = 0.48; // multiplies n×100vh track (n = text items); lower = less scroll to reach ScrollTrigger end
-const SCROLL_TRACK_SCALE_COARSE = 0.30; // shorter track on touch so each swipe advances timeline progress more (cross snap gaps)
-const MIN_SECTION_VH = 152; // minimum slice height (vh) so the scroll track is never too short for scrubbing
-const MIN_SECTION_VH_COARSE = 118; // lower floor on touch so short sequences can use a tighter track than desktop min
+/**
+ * Scroll / snap tuning: pick one profile. Higher `timelineScrub` = smoother eased timeline; higher
+ * `scrollTrackScale` / `minSectionVh` = longer physical scroll per timeline progress.
+ */
+export type SequenceScrollProfileName = 'smooth' | 'mid' | 'coarse';
+
+export const SEQUENCE_SCROLL_PROFILES: Record<
+  SequenceScrollProfileName,
+  {
+    timelineScrub: number;
+    snapDebounceMs: number;
+    scrollTrackScale: number;
+    minSectionVh: number;
+    snapMinDelta: number;
+    snapDurationSec: number;
+  }
+> = {
+  smooth: {
+    timelineScrub: 0.72,
+    snapDebounceMs: 105,
+    scrollTrackScale: 0.54,
+    minSectionVh: 168,
+    snapMinDelta: 0.02,
+    snapDurationSec: 0.9,
+  },
+  mid: {
+    timelineScrub: 0.48,
+    snapDebounceMs: 78,
+    scrollTrackScale: 0.42,
+    minSectionVh: 140,
+    snapMinDelta: 0.018,
+    snapDurationSec: 0.85,
+  },
+  coarse: {
+    timelineScrub: 0.22,
+    snapDebounceMs: 55,
+    scrollTrackScale: 0.3,
+    minSectionVh: 118,
+    snapMinDelta: 0.015,
+    snapDurationSec: 0.8,
+  },
+};
+
+/** Change to `'mid'` or `'coarse'` to compare feels. */
+const ACTIVE_SEQUENCE_SCROLL_PROFILE: SequenceScrollProfileName = 'smooth';
 /**
  * Optional EOF trim (frames at assumed FPS) to hide black tail on some files. `0` = full duration, no skipped content.
  */
@@ -172,22 +206,13 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
 
   const hasText = sections.length > 0;
 
-  const [coarsePointer, setCoarsePointer] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia('(pointer: coarse)');
-    const sync = () => setCoarsePointer(mq.matches);
-    sync();
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
-  }, []);
-
-  const scrollTrackScale = coarsePointer ? SCROLL_TRACK_SCALE_COARSE : SCROLL_TRACK_SCALE;
+  const scroll = SEQUENCE_SCROLL_PROFILES[ACTIVE_SEQUENCE_SCROLL_PROFILE];
   const sectionVh = Math.max(
-    coarsePointer ? MIN_SECTION_VH_COARSE : MIN_SECTION_VH,
-    Math.round(Math.max(2, sections.length) * 100 * scrollTrackScale),
+    scroll.minSectionVh,
+    Math.round(Math.max(2, sections.length) * 100 * scroll.scrollTrackScale),
   );
-  const timelineScrub = coarsePointer ? TIMELINE_SCRUB_COARSE : TIMELINE_SCRUB;
-  const snapDebounce = coarsePointer ? SNAP_DEBOUNCE_COARSE : SNAP_DEBOUNCE;
+  const timelineScrub = scroll.timelineScrub;
+  const snapDebounce = scroll.snapDebounceMs;
   const ready = useHydrationReady(loaded);
 
   const blockUntilVideo = !!videoUrl && !loaded;
@@ -367,16 +392,16 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
         const el = els[i];
         if (!el) return;
         if (i === 0) {
-          tl.to(el, { autoAlpha: 0, y: -36, duration: b.fadeOutDur, ease: 'power3.in' }, b.fadeOutStart);
+          tl.to(el, { autoAlpha: 0, y: -36, duration: b.fadeOutDur, ease: 'linear.in' }, b.fadeOutStart);
         } else {
           tl.set(el, { autoAlpha: 0, y: 32 }, 0);
           tl.fromTo(
             el,
             { autoAlpha: 0, y: 32 },
-            { autoAlpha: 1, y: 0, duration: b.fadeInDur, ease: 'power3.out' },
+            { autoAlpha: 1, y: 0, duration: b.fadeInDur, ease: 'linear.out' },
             b.start,
           );
-          tl.to(el, { autoAlpha: 0, y: -36, duration: b.fadeOutDur, ease: 'power3.in' }, b.fadeOutStart);
+          tl.to(el, { autoAlpha: 0, y: -36, duration: b.fadeOutDur, ease: 'linear.in' }, b.fadeOutStart);
         }
       });
 
@@ -437,11 +462,11 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
         const zoneIdx = snapZoneIndexForProgress(p, bands);
         if (zoneIdx === null) return;
         const target = bands[zoneIdx].snap01;
-        if (Math.abs(target - p) < SNAP_MIN_DELTA) return;
+        if (Math.abs(target - p) < scroll.snapMinDelta) return;
         const y = st.start + target * (st.end - st.start);
         snapping = true;
         lenis.scrollTo(y, {
-          duration: SNAP_DURATION,
+          duration: scroll.snapDurationSec,
           easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
           onComplete: () => {
             snapping = false;
@@ -482,10 +507,10 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
         reverse,
         emitProgress,
         emitLeave,
-        coarsePointer,
         sectionVh,
         timelineScrub,
         snapDebounce,
+        scroll,
       ],
     },
   );
