@@ -25,14 +25,30 @@ function useLocalTime(lang: SimpleLocale) {
 
 interface WeatherData {
     temperature: number;
+    humidity: number;
+    precipitation: number;
+    radiation: number;
     weatherCode: number;
+}
+
+function isDay(): boolean {
+    // Get current local time in America/Chihuahua timezone
+    const now = new Date();
+    const chihuahuaTime = new Date(now.toLocaleString('en-US', { timeZone: 'America/Chihuahua' }));
+    const hours = chihuahuaTime.getHours();
+    // Sunrise: 6:00 AM, Sunset: 7:00 PM (19:00)
+    return hours >= 6 && hours < 19;
 }
 
 function weatherDescription(code: number, lang: SimpleLocale): { label: string; emoji: string } {
     const en = (label: string, emoji: string) => ({ label, emoji });
     const es = (label: string, emoji: string) => ({ label, emoji });
+
+    // Get day/night emoji for clear sky conditions
+    const dayNightEmoji = isDay() ? '☀️' : '🌙';
+
     if (lang === 'es') {
-        if (code === 0) return es('Cielo despejado', '☀️');
+        if (code === 0) return es('Cielo despejado', dayNightEmoji);
         if (code <= 3) return es('Parcialmente nublado', '⛅');
         if (code <= 48) return es('Neblina', '🌫️');
         if (code <= 55) return es('Llovizna', '🌦️');
@@ -42,7 +58,7 @@ function weatherDescription(code: number, lang: SimpleLocale): { label: string; 
         if (code <= 95) return es('Tormenta eléctrica', '⛈️');
         return es('Tormentoso', '🌩️');
     }
-    if (code === 0) return en('Clear sky', '☀️');
+    if (code === 0) return en('Clear sky', dayNightEmoji);
     if (code <= 3) return en('Partly cloudy', '⛅');
     if (code <= 48) return en('Foggy', '🌫️');
     if (code <= 55) return en('Drizzle', '🌦️');
@@ -66,15 +82,16 @@ const LandingPanelWeather: React.FC<LandingPanelWeatherProps> = ({ lang }) => {
         let cancelled = false;
         (async () => {
             try {
-                const res = await fetch(
-                    'https://api.open-meteo.com/v1/forecast?latitude=26.9916&longitude=-102.0758&current=temperature_2m,weather_code'
-                );
+                const res = await fetch('/api/weather');
                 if (!res.ok) throw new Error('fetch failed');
                 const json = await res.json();
                 if (cancelled) return;
                 setWeather({
-                    temperature: Math.round(json.current.temperature_2m),
-                    weatherCode: json.current.weather_code,
+                    temperature: json.temperature,
+                    humidity: json.humidity,
+                    precipitation: json.precipitation,
+                    radiation: json.radiation,
+                    weatherCode: json.weatherCode,
                 });
             } catch {
                 if (!cancelled) setError(true);
@@ -100,18 +117,25 @@ const LandingPanelWeather: React.FC<LandingPanelWeatherProps> = ({ lang }) => {
 
     const { label, emoji } = weatherDescription(weather.weatherCode, lang);
 
+    const metricLabels = {
+        temperature: lang === 'es' ? 'Temperatura' : 'Temperature',
+        humidity: lang === 'es' ? 'Humedad' : 'Humidity',
+        precipitation: lang === 'es' ? 'Precipitación' : 'Precipitation',
+        radiation: lang === 'es' ? 'Radiación' : 'Radiation',
+    };
+
     return (
         <div style={{
             display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-            padding: '10px 14px',
+            alignItems: 'flex-start',
+            gap: '12px',
+            padding: '12px 14px',
             background: 'rgba(180,168,152,0.28)',
             borderRadius: '10px',
             border: '1px solid rgba(0,0,0,0.1)',
         }}>
-            <span style={{ fontSize: '22px', lineHeight: 1 }}>{emoji}</span>
-            <div>
+            <span style={{ fontSize: '28px', lineHeight: 1, marginTop: '4px', flexShrink: 0 }}>{emoji}</span>
+            <div style={{ flex: 1 }}>
                 <div style={{
                     fontFamily: 'var(--font-switzer, sans-serif)',
                     fontSize: '18px',
@@ -125,16 +149,77 @@ const LandingPanelWeather: React.FC<LandingPanelWeatherProps> = ({ lang }) => {
                     fontFamily: 'var(--font-switzer, sans-serif)',
                     fontSize: '11px',
                     color: 'rgba(0,0,0,0.45)',
-                    marginTop: '2px',
+                    marginTop: '4px',
                 }}>
                     {label} · Cuatro Ciénegas
                 </div>
+
+                {/* Compact metrics grid: 2x2 */}
+                <div style={{
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 1fr',
+                    gap: '8px',
+                    marginTop: '8px',
+                }}>
+                    {/* Temperature */}
+                    <div style={{
+                        fontSize: '10px',
+                        fontFamily: 'var(--font-switzer, sans-serif)',
+                    }}>
+                        <div style={{ color: 'rgba(0,0,0,0.45)', fontWeight: 500, marginBottom: '2px' }}>
+                            {metricLabels.temperature}
+                        </div>
+                        <div style={{ color: 'rgba(0,0,0,0.7)', fontWeight: 600 }}>
+                            {weather.temperature}°
+                        </div>
+                    </div>
+
+                    {/* Humidity */}
+                    <div style={{
+                        fontSize: '10px',
+                        fontFamily: 'var(--font-switzer, sans-serif)',
+                    }}>
+                        <div style={{ color: 'rgba(0,0,0,0.45)', fontWeight: 500, marginBottom: '2px' }}>
+                            {metricLabels.humidity}
+                        </div>
+                        <div style={{ color: 'rgba(0,0,0,0.7)', fontWeight: 600 }}>
+                            {weather.humidity}%
+                        </div>
+                    </div>
+
+                    {/* Precipitation */}
+                    <div style={{
+                        fontSize: '10px',
+                        fontFamily: 'var(--font-switzer, sans-serif)',
+                    }}>
+                        <div style={{ color: 'rgba(0,0,0,0.45)', fontWeight: 500, marginBottom: '2px' }}>
+                            {metricLabels.precipitation}
+                        </div>
+                        <div style={{ color: 'rgba(0,0,0,0.7)', fontWeight: 600 }}>
+                            {weather.precipitation} mm
+                        </div>
+                    </div>
+
+                    {/* Solar Radiation */}
+                    <div style={{
+                        fontSize: '10px',
+                        fontFamily: 'var(--font-switzer, sans-serif)',
+                    }}>
+                        <div style={{ color: 'rgba(0,0,0,0.45)', fontWeight: 500, marginBottom: '2px' }}>
+                            {metricLabels.radiation}
+                        </div>
+                        <div style={{ color: 'rgba(0,0,0,0.7)', fontWeight: 600 }}>
+                            {weather.radiation} W/m²
+                        </div>
+                    </div>
+                </div>
+
                 {localTime && (
                     <div style={{
                         fontFamily: 'var(--font-switzer, sans-serif)',
                         fontSize: '10px',
                         color: 'rgba(0,0,0,0.4)',
-                        marginTop: '2px',
+                        marginTop: '8px',
                         fontWeight: 400,
                         letterSpacing: '0.04em',
                     }}>
