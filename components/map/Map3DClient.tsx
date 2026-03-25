@@ -283,8 +283,8 @@ async function add3DTilesLayers(
         });
 
         const displayParams = {
-            errorTarget: 6,
-            maxDepth: 15,
+            errorTarget: 0,
+            maxDepth: 25,
             displayActiveTiles: false,
             autoDisableRendererCulling: true,
             optimizeRaycast: true,
