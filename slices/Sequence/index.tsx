@@ -61,6 +61,15 @@ const VIDEO_FRAME_SKIP = 5;
  * {@link VIDEO_FRAME_SKIP} into a seek range — not a wall-clock heuristic.
  */
 const VIDEO_FPS_FOR_FRAME_MATH = 30;
+/** Progress segments: scrubbed wave on the same timeline as captions (scroll-reversible). */
+const PROGRESS_SEG_CLASS = 'seq-progress-seg';
+/** Travel most of the viewport height (slightly under 100vh so motion reads clearly). */
+const PROGRESS_SEG_WAVE_Y = '-92vh';
+/** Timeline units for one segment’s vertical move (higher = slower, more scroll to complete it). */
+const WAVE_SEGMENT_DURATION = 1.55;
+/** Next segment starts after this fraction of the *previous* segment’s motion (1/10 = overlapping wave). */
+const WAVE_FOLLOW_OFFSET_FRAC = 0.1;
+
 function scrubVideoCurrentTime(video: HTMLVideoElement, progress: number, reverse: boolean) {
   if (video.readyState < 2 || !isFinite(video.duration)) return;
   const d = video.duration;
@@ -304,6 +313,9 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       const bands = computeBands(n);
       const firstFadeOutEnd = bands[0].fadeOutStart + bands[0].fadeOutDur;
 
+      const progressSegs = () =>
+        Array.from(inner.querySelectorAll<HTMLElement>(`.${PROGRESS_SEG_CLASS}`));
+
       els.forEach((el, i) => gsap.set(el, { autoAlpha: i === 0 ? 1 : 0, y: i === 0 ? 0 : 32, zIndex: 10 + i }));
 
       type Lenis = {
@@ -363,7 +375,31 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
         }
       });
 
-      tl.to({}, { duration: 0.001 }, 100);
+      const segsWave = progressSegs();
+      let timelineEnd = 100;
+      if (segsWave.length === n && n > 0) {
+        const waveStart = bands[n - 1].fadeOutStart + bands[n - 1].fadeOutDur;
+        const eachDur = WAVE_SEGMENT_DURATION;
+        const staggerEach = eachDur * WAVE_FOLLOW_OFFSET_FRAC;
+        const waveSpan = staggerEach * Math.max(0, n - 1) + eachDur;
+        const waveEnd = waveStart + waveSpan;
+        timelineEnd = Math.max(100, waveEnd + 0.05);
+        gsap.set(segsWave, { y: 0, opacity: 1 });
+        tl.fromTo(
+          segsWave,
+          { y: 0, opacity: 1 },
+          {
+            y: PROGRESS_SEG_WAVE_Y,
+            opacity: 0,
+            stagger: { each: staggerEach, from: 'start' },
+            duration: eachDur,
+            ease: 'none',
+          },
+          waveStart,
+        );
+      }
+
+      tl.to({}, { duration: 0.001 }, timelineEnd);
 
       const trySnap = () => {
         if (!lenis || snapping) return;
@@ -397,6 +433,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       return () => {
         clearTimeout(snapTimer);
         unsub?.();
+        gsap.killTweensOf(progressSegs());
         tl.kill();
         textRefs.current = [];
       };
@@ -514,13 +551,13 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
 
         {loaded && ready && hasText && sections.length > 0 && (
           <div
-            className="absolute bottom-0 left-0 right-0 z-[25] pointer-events-none flex h-3 gap-px"
+            className="absolute bottom-0 left-0 right-0 z-[25] pointer-events-none flex h-3 gap-2 md:gap-3"
             aria-hidden
           >
             {Array.from({ length: sections.length }, (_, i) => (
               <div
                 key={i}
-                className="min-w-0 flex-1"
+                className={`min-w-0 flex-1 ${PROGRESS_SEG_CLASS}`}
                 style={{
                   backgroundColor:
                     i < progressBarFilled
