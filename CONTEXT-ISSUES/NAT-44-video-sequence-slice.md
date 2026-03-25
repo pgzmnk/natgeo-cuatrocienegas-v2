@@ -1,159 +1,22 @@
-# CONTEXT-NAT-44 — VideoSequence slice (video scrub instead of image frames)
+# CONTEXT-NAT-44 — Sequence slice: clean rewrite (video scrub, no debug logging)
 
 > Read CONTEXT.md before this file.
-> This file scopes the work for Linear issue NAT-44 only. Do not touch anything outside this scope.
+> This file scopes the work for NAT-44 only. Do not touch anything outside this scope.
 
 ---
 
 ## Goal
 
-Create a new `VideoSequence` Prismic slice that scrubs an MP4 video with scroll — same pinned container, same GSAP text overlay system as `Sequence`, but the background is a single video file rather than a folder of JPEG frames fetched from S3.
+`slices/Sequence/index.tsx` works but has accumulated:
+- Multiple `#region agent log` / `#endregion` debug blocks that `fetch()` to `localhost:7884`
+- Module-level debug vars (`_dbgScrubLogAt`, `_dbgScrubEarlyN`)
+- A `dbgScrollTriggerUpdate` closure inside `useGSAP` that also logs to localhost
+- A `useEffect` that listens to `seeking` / `seeked` events purely for debug logging
+- 16 tuning constants spread across 5 concerns, several in coarse/fine pairs that overlap
 
-Primary video: `https://geoml-fused.s3.us-west-2.amazonaws.com/images/natgeo_media/A_Anim9CuatroCienegas.mp4`
+**The task: rewrite `slices/Sequence/index.tsx` from scratch**, stripping all debug code and consolidating the configuration while preserving every piece of real functionality described in this file.
 
----
-
-## Current state of files
-
-These files already exist and are correct — do not recreate them:
-
-| File | Status |
-|---|---|
-| `slices/VideoSequence/index.tsx` | ✅ Complete and working |
-| `slices/VideoSequence/model.json` | ✅ Complete |
-| `slices/index.ts` | ✅ `video_sequence` already registered |
-
-**Two things still need to be done:**
-
-1. **Remove a leftover debug `fetch` in `slices/Sequence/index.tsx`** (lines 170–189) — a previous agent injected a `fetch('http://127.0.0.1:7884/ingest/...')` call inside the scroll-lock `useEffect`. Delete the entire `// #region agent log` ... `// #endregion` block (lines 171–189). Do not touch anything else in that file.
-
-2. **Fix a pre-existing TypeScript error in `slices/Sequence/index.tsx`** — `bgImage.url` (in the background image render) is typed as `string | null | undefined` but `next/image`'s `src` prop requires `string`. Add a `!` non-null assertion: `src={bgImage.url!}`. The surrounding `bgImage.url &&` guard makes this safe.
-
----
-
-## Why a new slice, not a variation of `Sequence`
-
-- `Sequence` has a completely different data pipeline (S3 listing, image preloading, frame-swap loop) — merging video into it would create a branchy component
-- A standalone `VideoSequence` slice is isolated and simpler
-- Consistent with the repo convention: slices are intentionally isolated (`CONTEXT.md`)
-
----
-
-## Architecture decisions (lessons from implementation)
-
-### ❌ Wrong: GSAP timeline tween for video currentTime
-
-```js
-// DO NOT DO THIS
-tl.to(video, { currentTime: video.duration, ease: 'none' }, 0);
-```
-
-When combined with other tweens on the same timeline, this tween defaults to GSAP's 0.5-unit duration. Since the text overlay timeline spans 0–100 units, the video fully scrubs in the first 0.5% of scroll and then freezes. Looks like the video is stuck.
-
-### ✅ Correct: drive currentTime from `onUpdate` — same pattern as Sequence's `updateFrame`
-
-```js
-onUpdate: (self) => {
-  if (video.readyState >= 2 && isFinite(video.duration)) {
-    video.currentTime = reverse
-      ? video.duration * (1 - self.progress)
-      : video.duration * self.progress;
-  }
-  // ...rest of onUpdate
-}
-```
-
-`self.progress` (0–1) maps directly to the full video duration, across the entire scroll range. This mirrors exactly how `Sequence` calls `updateFrame(self.progress * totalFrames)`. The `scrub: TEXT_SCRUB_SEC` on the ScrollTrigger still smooths the text tween timeline playhead; `self.progress` in `onUpdate` reflects actual scroll position.
-
-### Reverse field
-
-When `reverse: true`, multiply by `(1 - self.progress)` instead of `self.progress`. No `fromTo` tween needed. The `reverse` field is a Boolean in `model.json` (default `false`).
-
-### TypeScript: SliceComponentProps requires `id: string`
-
-`SliceComponentProps<T>` (from `@prismicio/react`) requires `T` to satisfy `SliceLike`, which requires `id: string`. The local slice data interface must include `id: string`. Without it, the build fails with:
-
-```
-Property 'id' is missing in type '...' but required in type 'SliceLikeRestV2<string>'
-```
-
-### Loading state
-
-No progress bar. Use `canplaythrough` + `loadeddata` events (both for robustness — `loadeddata` fires earlier):
-
-```js
-video.addEventListener('canplaythrough', onReady, { once: true });
-video.addEventListener('loadeddata', onReady, { once: true });
-```
-
-Show a simple CSS spinner until `loaded = true`. No scroll blocking needed — the GSAP trigger simply isn't set up until `ready && loaded`.
-
-### iOS touch unlock
-
-Safari on iOS requires a user-gesture-adjacent `.play().pause()` before `currentTime` seeking works:
-
-```js
-useEffect(() => {
-  const video = videoRef.current;
-  if (!video) return;
-  const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-  if (isTouch) {
-    video.play().catch(() => {});
-    video.pause();
-  }
-}, []);
-```
-
-Run this in a `useEffect` with empty deps (fires once on mount, after the video element exists).
-
----
-
-## Prismic schema — `slices/VideoSequence/model.json`
-
-Slice id: `video_sequence`. Single variation `default`.
-
-**Primary fields (in order):**
-
-| Field | Type | Notes |
-|---|---|---|
-| `nav_title` | Text | Navigation label |
-| `nav_icon` | Image 48×48 | Navigation icon |
-| `video_url` | Text | Direct URL to the MP4 file |
-| `reverse` | Boolean (default false) | Play video backward with scroll |
-| `background_type` | Select `color\|image` default `color` | Background behind video |
-| `background_color` | Color | Used when `background_type = color` |
-| `background_image` | Image 1920×1080 | Used when `background_type = image` |
-| `show_scroll_indicator` | Boolean default true | Swipe/scroll indicator |
-| `text_items` | Group (repeat) | Text overlays, identical to Sequence |
-
-`text_items` group fields are **identical** to `slices/Sequence/model.json` — `start_percentage`, `end_percentage`, `subtitle`, `title`, `description`, `horizontal_position`, `y_position`, `text_color`, `text_size`, `background_type`, `background_color`.
-
----
-
-## What was reused from `Sequence`
-
-- `textBandLayout()`, `nearestSnap01()`, `sectionIndexFromScrollProgress()` — copied verbatim
-- `POSITIONS`, `BACKGROUNDS`, `ALIGNS`, `JUSTIFY` — copied verbatim
-- `emitPinnedProgress()` callback — copied verbatim
-- `pinnedscroll:progress` / `pinnedscroll:leave` custom events — drives nav indicator in `HorizontalScroll`
-- Text section GSAP timeline (the `layout.forEach` block)
-- Snap logic (Lenis `trySnap`)
-- Text sections JSX (`.text-section-item` divs)
-- Scroll indicator JSX
-- Background image/color rendering
-- `useHydrationReady` hook
-- `getSequenceStrings` localization utility
-- Band timing constants (`BAND_FADE_IN_FRAC`, etc.)
-- Container height formula: `Math.max(2, sections.length + 1) * 100`vh
-
-## What was NOT copied from `Sequence`
-
-- Image fetching pipeline (`/api/images`, `/api/image`, `ImageData`, `imgRefs`, `loadCount`, `loadTotal`, `updateFrame`)
-- Image preloading `useEffect` and progress bar
-- Scroll-blocking `useEffect` (wheel/touchmove/keydown prevention)
-- `isLightweight` mode and `skipToLightweight()`
-- `s3_bucket_url` and `end_fade_out` schema fields
-- The image frame render loop
+Do not touch `model.json`, `slices/index.ts`, or any file outside `slices/Sequence/index.tsx`.
 
 ---
 
@@ -161,46 +24,430 @@ Slice id: `video_sequence`. Single variation `default`.
 
 | File | Action |
 |---|---|
-| `slices/VideoSequence/index.tsx` | Already done ✅ |
-| `slices/VideoSequence/model.json` | Already done ✅ |
-| `slices/index.ts` | Already done ✅ |
-| `slices/Sequence/index.tsx` | Remove debug fetch block (lines 170–189) + fix `bgImage.url!` |
-| `app/api/images/`, `app/api/image/` | Do NOT touch |
+| `slices/Sequence/index.tsx` | Full rewrite — strip debug, simplify config |
+| Everything else | Do NOT touch |
 
 ---
 
-## PG action required
+## Current model.json fields (reference — do not change)
 
-After `model.json` is written, PG must open Slice Machine (`npm run slicemachine`), push the new slice, and redeploy before the slice appears in the Prismic editor.
+**Primary fields used by the component:**
+
+| Field | Type | Component uses it for |
+|---|---|---|
+| `nav_title` | Text | `data-nav-title` attribute on `<section>` |
+| `nav_icon` | Image | `data-nav-icon` attribute on `<section>` (url only) |
+| `video_url` | Text | `<video src>`, triggers load/scrub |
+| `reverse` | Boolean | When true: `currentTime = duration * (1 - progress)` |
+| `background_type` | Select `color\|image` | Chooses background layer |
+| `background_color` | Color | CSS `backgroundColor` on container + loading overlay |
+| `background_image` | Image | Rendered behind video when `background_type = image` |
+| `show_scroll_indicator` | Boolean | Shows/hides swipe/scroll arrow |
+| `text_items` (Group) | repeat | Text overlays, see below |
+
+**`text_items` group fields:**
+
+| Field | Component uses it for |
+|---|---|
+| `start_percentage` | Sort order only (items sorted ascending by this) |
+| `end_percentage` | **NOT USED** — band timing is computed from count, not these values |
+| `subtitle` / `title` / `description` | RichText rendering |
+| `horizontal_position` | `left \| center \| right` layout and text alignment |
+| `y_position` | `top: (50 - y_position/2)%` on the overlay wrapper |
+| `text_color` | Color for all text in the section |
+| `text_size` | **NOT USED** — field exists in schema but nothing reads it at render time |
+| `background_type` | `transparent \| color \| glassmorphism` backdrop class on overlay |
+| `background_color` | Overlay background when `background_type = color` (at 70% opacity: `${color}B3`) |
+
+> `end_percentage` and `text_size` are dead fields in the component — do not add logic for them.
+> `end_fade_out` (also in schema) is likewise dead — do not add logic for it.
 
 ---
 
-## Pre-existing issue in `slices/Sequence/index.tsx` to clean up
+## Architecture: the real parts that must work
 
-A previous debugging agent injected a telemetry `fetch` call into the scroll-lock `useEffect`. It looks like this (lines ~171–189):
+### 1. Video scrub
 
-```js
-// #region agent log
-fetch('http://127.0.0.1:7884/ingest/67d49453-...', {
-  method: 'POST',
-  ...
-}).catch(() => {});
-// #endregion
+Drive `video.currentTime` from `ScrollTrigger.onUpdate` — NOT from a GSAP tween on the video element.
+
+```ts
+// Correct scrub function
+function scrubVideo(video: HTMLVideoElement, progress: number, reverse: boolean) {
+  // readyState >= 1 (HAVE_METADATA) is enough — do NOT require >= 2.
+  // After assigning currentTime, readyState often drops back to 1 while seeking.
+  // Requiring >= 2 stalls scrub and causes long black regions on iOS.
+  if (!isFinite(video.duration) || video.duration <= 0 || video.readyState < 1) return;
+  // Trim a few frames off the EOF to avoid black frames at end of file.
+  const SKIP_SEC = 5 / 30; // 5 frames at 30fps ≈ 0.167s
+  const span = Math.max(0, video.duration - Math.min(SKIP_SEC, video.duration * 0.45));
+  video.currentTime = reverse ? (1 - progress) * span : progress * span;
+}
 ```
 
-**Delete the entire `#region agent log` block.** It fires on every scroll-lock effect evaluation and phones home to localhost. The surrounding `useEffect` logic (lenis start, wheel/touch blocking) is correct and must be preserved.
+Call this inside every `onUpdate` callback. Also call it in a double-`requestAnimationFrame` immediately after `ScrollTrigger.refresh()` to seed the first frame.
+
+### 2. Loading state and scroll lock
+
+```ts
+// Set loaded=true when video metadata arrives
+video.addEventListener('loadeddata', () => setLoaded(true), { once: true });
+video.addEventListener('canplaythrough', () => setLoaded(true), { once: true });
+
+// Block scroll while loading
+useScrollLock(!!videoUrl && !loaded);          // DOM: body overflow hidden
+useEffect(() => {                               // Lenis: stop/start
+  if (!videoUrl || loaded) return;
+  window.lenis?.stop();
+  return () => window.lenis?.start();
+}, [videoUrl, loaded]);
+```
+
+`useScrollLock` is at `@/hooks/useScrollLock`. It sets `document.body.style.overflow = 'hidden'`, `touchAction = 'none'`, and adds `wheel`/`touchmove` preventDefault listeners.
+
+If there is no `videoUrl`, call `setLoaded(true)` immediately on mount so the component doesn't wait forever.
+
+### 3. Post-load scroll alignment
+
+After the video loads, the page might have been scrolled during the loading overlay. Snap back to the slice top and refresh ScrollTrigger in a double-rAF so layout has settled:
+
+```ts
+useEffect(() => {
+  if (!loaded || !videoUrl) return;
+  const el = containerRef.current;
+  if (!el) return;
+  const y = el.offsetTop;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    window.lenis?.scrollTo(y, { immediate: true });
+    ScrollTrigger.refresh();
+  }));
+}, [loaded, videoUrl]);
+```
+
+### 4. iOS touch unlock
+
+Safari requires a `.play()/.pause()` before `currentTime` seeking works on touch devices:
+
+```ts
+useEffect(() => {
+  const video = videoRef.current;
+  if (!video) return;
+  if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+    video.play().catch(() => {});
+    video.pause();
+  }
+}, []);
+```
+
+### 5. GSAP timeline + text overlay bands
+
+The GSAP timeline spans 0–100 units. For `n` text sections, divide into `n` equal bands. Each band has a fade-in, a visible hold, and a fade-out:
+
+```ts
+const FADE_IN_FRAC = 0.12;        // fraction of band width for fade-in
+const FADE_OUT_START_FRAC = 0.72; // where fade-out starts within band
+const FADE_OUT_FRAC = 0.20;       // fade-out duration (capped at 0.98 of band)
+
+function computeBands(n: number) {
+  const W = 100 / n;
+  return Array.from({ length: n }, (_, i) => {
+    const start = i * W;
+    const fadeOutStart = start + W * FADE_OUT_START_FRAC;
+    const fadeOutEnd = Math.min(start + W * 0.98, fadeOutStart + W * FADE_OUT_FRAC);
+    return {
+      start,
+      fadeInDur: W * FADE_IN_FRAC,
+      fadeOutStart,
+      fadeOutDur: fadeOutEnd - fadeOutStart,
+      snap01: (start + W * 0.42) / 100,       // snap target (0–1)
+      snapZoneStart01: (start + W * FADE_IN_FRAC) / 100,  // only snap while text is visible
+      snapZoneEnd01: fadeOutStart / 100,
+    };
+  });
+}
+```
+
+Initial GSAP set: section 0 starts visible (`autoAlpha: 1, y: 0`), all others hidden (`autoAlpha: 0, y: 32`).
+
+Timeline tweens per band:
+- Band 0: only a fade-out (`tl.to(el, { autoAlpha: 0, y: -36, duration: fadeOutDur, ease: 'power3.in' }, fadeOutStart)`)
+- Band i>0: `tl.set(el, { autoAlpha: 0, y: 32 }, 0)` + `tl.fromTo(el, { autoAlpha: 0, y: 32 }, { autoAlpha: 1, y: 0, duration: fadeInDur, ease: 'power3.out' }, start)` + fade-out same as band 0
+
+End the timeline with `tl.to({}, { duration: 0.001 }, 100)` so GSAP knows the full length.
+
+### 6. Snap logic (zone-based)
+
+Only snap when the current progress falls inside a band's readable zone (after fade-in, before fade-out starts). This prevents snapping mid-transition:
+
+```ts
+function snapZoneIndex(p: number, bands: Band[]): number | null {
+  for (let i = 0; i < bands.length; i++) {
+    if (p >= bands[i].snapZoneStart01 && p <= bands[i].snapZoneEnd01) return i;
+  }
+  return null;
+}
+
+const trySnap = () => {
+  if (!lenis || snapping) return;
+  const st = tl.scrollTrigger;
+  if (!st?.isActive) return;
+  const p = st.progress;
+  if (p < 0.03 || p > 0.97) return;
+  const idx = snapZoneIndex(p, bands);
+  if (idx === null) return;                      // not in a readable zone — skip
+  const target = bands[idx].snap01;
+  if (Math.abs(target - p) < 0.018) return;     // already close enough
+  snapping = true;
+  lenis.scrollTo(st.start + target * (st.end - st.start), {
+    duration: 0.85,
+    easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+    onComplete: () => { snapping = false; },
+  });
+};
+```
+
+Debounce via Lenis `on('scroll', ...)`:
+- Fine pointer (mouse): 90 ms debounce, `scrub: 0.55` on the ScrollTrigger
+- Coarse pointer (touch): 55 ms debounce, `scrub: 0.22` on the ScrollTrigger
+
+Detect coarse pointer with `window.matchMedia('(pointer: coarse)')`.
+
+### 7. Container (scroll track) height
+
+The outer `<section>` height determines how much physical scroll maps to 0→1 progress:
+
+```ts
+// coarsePointer uses shorter track (less scroll needed per section on touch)
+const TRACK_SCALE      = 0.48; // fine pointer
+const TRACK_SCALE_COARSE = 0.30; // coarse pointer
+const MIN_VH           = 152; // fine pointer floor
+const MIN_VH_COARSE    = 118; // coarse pointer floor
+
+const sectionVh = Math.max(
+  coarsePointer ? MIN_VH_COARSE : MIN_VH,
+  Math.round(Math.max(2, sections.length) * 100 * (coarsePointer ? TRACK_SCALE_COARSE : TRACK_SCALE)),
+);
+```
+
+### 8. `useHydrationReady`
+
+Import from `@/hooks/useHydrationReady`. Pass `loaded` as the argument:
+
+```ts
+const ready = useHydrationReady(loaded);
+```
+
+This delays GSAP setup until: fonts loaded (or 1s timeout) → 3 rAFs → 50ms. The `useGSAP` guard is `if (!ready || !loaded) return`.
+
+### 9. `pinnedscroll:progress` and `pinnedscroll:leave` events
+
+These drive `ScrollProgressBar`. Fire them exactly as shown — the `detail` shape must match:
+
+```ts
+const emitProgress = (st: ScrollTrigger, progress01: number, active: boolean) => {
+  const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+  const n = sections.length;
+  window.dispatchEvent(new CustomEvent('pinnedscroll:progress', {
+    detail: {
+      id,                                               // useId()
+      currentIndex: n > 0 ? sectionAt(progress01, n) : 0,
+      totalItems: Math.max(1, n),
+      sectionStart: maxScroll > 0 ? st.start / maxScroll : 0,
+      sectionEnd:   maxScroll > 0 ? st.end   / maxScroll : 1,
+      isActive: active,
+    },
+  }));
+};
+const emitLeave = () =>
+  window.dispatchEvent(new CustomEvent('pinnedscroll:leave', { detail: { id } }));
+```
+
+`sectionAt` converts 0–1 progress to a section index:
+```ts
+function sectionAt(p: number, n: number) {
+  return Math.min(n - 1, Math.max(0, Math.floor((p * 100) / (100 / n))));
+}
+```
+
+Fire `emitProgress` on: `onEnter`, `onEnterBack`, `onLeave`, `onLeaveBack`, `onUpdate`.
+Fire `emitLeave` on: `onLeave`, `onLeaveBack`.
+
+### 10. Progress bar segments (bottom of viewport)
+
+A row of `n` thin segments at `bottom: 0`. They start at ~26% opacity pink and fill to full pink as sections are reached. At end of the GSAP timeline they animate upward as a staggered wave.
+
+```tsx
+// JSX (inside innerRef div)
+{loaded && ready && hasText && (
+  <div className="absolute bottom-0 left-0 right-0 z-[25] pointer-events-none flex h-3 gap-2 md:gap-3" aria-hidden>
+    {sections.map((_, i) => (
+      <div key={i} className={`min-w-0 flex-1 seq-progress-seg`}
+        style={{ backgroundColor: i < progressBarFilled
+          ? 'var(--color-pink)'
+          : 'color-mix(in srgb, var(--color-pink) 26%, transparent)' }} />
+    ))}
+  </div>
+)}
+```
+
+Drive `progressBarFilled` state from `onUpdate`:
+```ts
+setProgressBarFilled(Math.min(n, sectionAt(self.progress, n) + 1));
+```
+
+**Wave animation** — added to the same GSAP timeline after all text bands, starting after the last band's fade-out ends:
+
+```ts
+const segs = inner.querySelectorAll('.seq-progress-seg');
+if (segs.length === n && n > 0) {
+  const waveStart = bands[n-1].fadeOutStart + bands[n-1].fadeOutDur;
+  const eachDur = 1.55;
+  const staggerEach = eachDur * 0.1;
+  const waveEnd = waveStart + staggerEach * Math.max(0, n-1) + eachDur;
+  timelineEnd = Math.max(100, waveEnd + 0.05); // extend timeline if needed
+  gsap.set(segs, { y: 0, opacity: 1 });
+  tl.fromTo(segs,
+    { y: 0, opacity: 1 },
+    { y: '-92vh', opacity: 0, stagger: { each: staggerEach, from: 'start' }, duration: eachDur, ease: 'none' },
+    waveStart,
+  );
+}
+tl.to({}, { duration: 0.001 }, timelineEnd);
+```
+
+Cleanup: `gsap.killTweensOf(inner.querySelectorAll('.seq-progress-seg'))`.
+
+### 11. Loading overlay (portal)
+
+While video is loading, render a full-screen overlay over the entire page (portalled to `document.body`):
+
+```tsx
+{typeof document !== 'undefined' && videoUrl && !loaded &&
+  createPortal(
+    <div role="status" aria-busy="true" aria-live="polite"
+      className="fixed inset-0 z-[500]" style={{ backgroundColor: bgColor }}>
+      <span className="sr-only">{getSequenceStrings(locale).loading}</span>
+    </div>,
+    document.body,
+  )}
+```
+
+No spinner needed — the overlay is full-screen solid color. The `sr-only` text handles accessibility.
+
+### 12. Scroll indicator
+
+Show a bounce arrow (swipe on mobile, scroll on desktop) during the first text band, hide after:
+
+```tsx
+{showIndicator && loaded && hasText && indicatorVisible && (
+  <div className="absolute bottom-16 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+    ...Icon + label...
+  </div>
+)}
+```
+
+`indicatorVisible` starts `true`. Hide it when `onUpdate` progress passes the end of band 0's fade-out:
+```ts
+const show = self.progress * 100 < firstFadeOutEnd + 0.5;
+if (show !== indicatorShownRef.current) {
+  indicatorShownRef.current = show;
+  setIndicatorVisible(show);
+}
+```
+where `firstFadeOutEnd = bands[0].fadeOutStart + bands[0].fadeOutDur`.
+
+---
+
+## What to remove (debug code)
+
+Delete all of the following — none of it is functionality:
+
+1. `let _dbgScrubLogAt = 0;` and `let _dbgScrubEarlyN = 0;` module-level vars
+2. Every `// #region agent log` … `// #endregion` block (multiple: inside `scrubVideoCurrentTime`, inside the seek lifecycle effect, inside `dbgScrollTriggerUpdate`, inside the post-load alignment effect)
+3. The entire `dbgScrollTriggerUpdate` closure inside `useGSAP` and all calls to it (`dbgScrollTriggerUpdate(self)`)
+4. The `useEffect` that listens to `video.addEventListener('seeking', ...)` and `video.addEventListener('seeked', ...)` — this was only for debug logging
+
+---
+
+## Hooks and utilities the component uses
+
+### `useScrollLock(lock: boolean)` — `@/hooks/useScrollLock`
+When `lock = true`: sets `document.body.style.overflow = 'hidden'`, `touchAction = 'none'`, adds `wheel`/`touchmove` preventDefault listeners. Reversed on cleanup.
+
+### `useHydrationReady(enabled: boolean): boolean` — `@/hooks/useHydrationReady`
+Returns `false` until: `document.fonts.ready` (or 1s) → 3 rAFs → 50ms timeout. Resets on route change. Gates all GSAP setup.
+
+### `getSequenceStrings(locale: 'en' | 'es'): { swipe, scroll, loading }` — `@/utils/sequenceLocalization`
+Returns `{ swipe: 'Swipe', scroll: 'Scroll', loading: 'Loading' }` in English; Spanish equivalents for `'es'`.
+
+### `RichText` — `@/components/RichText`
+Key config fields used here:
+```ts
+{
+  textColor: string,
+  textAlign: 'left' | 'center' | 'right',
+  animated: false,          // always false in this slice
+  headingFont: 'font-bamba-bold' | 'font-averia-serif-libre',
+  bodyFont: 'font-bamba-bold' | 'font-averia-serif-libre',
+  sizeMode: 'display',      // always display in this slice
+  maxWidth?: string,        // optional
+}
+```
+
+### Lenis global (`window.lenis`)
+Type cast pattern used throughout:
+```ts
+type Lenis = {
+  stop: () => void;
+  start: () => void;
+  scrollTo: (y: number, opts?: { immediate?: boolean; duration?: number; easing?: (t: number) => number; onComplete?: () => void }) => void;
+  on: (event: 'scroll', fn: () => void) => () => void;
+};
+const lenis = (window as { lenis?: Lenis }).lenis;
+```
+
+---
+
+## JSX structure
+
+```
+<section ref={containerRef} data-slice-type data-slice-variation data-nav-title data-nav-icon
+  style={{ minHeight: `${sectionVh}vh`, backgroundColor: bgColor, isolation: 'isolate' }}>
+
+  <div ref={innerRef} style={{ height: '100dvh', backgroundColor: bgColor }}>
+    {/* Background image (z-0) */}
+    {/* Video element (z-10) */}
+    {/* Text overlays (z-20) */}
+    {/* Progress segments (z-25, bottom-0) */}
+    {/* Scroll indicator (z-30, bottom-16) */}
+  </div>
+
+  {/* Loading overlay portal (fixed, z-[500]) */}
+</section>
+```
+
+Text overlay items use class `seq-text` (used by GSAP querySelector).
+Progress segments use class `seq-progress-seg` (used by GSAP querySelector + cleanup).
+Inner div does NOT need `overflow-hidden` — video is absolutely positioned within it.
+
+---
+
+## TypeScript notes
+
+- `Content.SequenceSlice` from `@prismicio/client` is the correct type for the slice.
+- `video_url` and `reverse` are not in the generated type yet (schema not yet pushed to Prismic). Cast them: `(slice.primary as Record<string, unknown>).video_url as string | undefined`
+- `bgImage.url` from Prismic is typed `string | null | undefined` but is guarded by `bgImage.url &&`, so use `src={bgImage.url!}` for next/image.
 
 ---
 
 ## Verification checklist
 
-- [ ] Video scrubs smoothly with scroll on desktop Chrome, Safari, Firefox
-- [ ] Video scrubs on iOS Safari (touch unlock is in place)
+- [ ] All `#region agent log` / `#endregion` blocks removed (grep for `7884` — must return zero results)
+- [ ] Video scrubs smoothly on desktop Chrome, Safari, Firefox
+- [ ] Video scrubs on iOS Safari (`play().catch(); pause()` touch unlock present)
 - [ ] `reverse: true` plays video backward as scroll advances
-- [ ] Text sections fade in/out at correct scroll positions
-- [ ] Snap logic snaps to text section midpoints after scroll stops
-- [ ] `pinnedscroll:progress` events fire correctly (drives nav indicator in HorizontalScroll)
-- [ ] Scroll indicator shows on first section, hides after
-- [ ] Background color renders behind video
-- [ ] `npm run build` passes with no TypeScript errors
-- [ ] Debug fetch removed from `slices/Sequence/index.tsx`
+- [ ] Text sections fade in/hold/fade out at correct positions
+- [ ] Snap fires only when within a band's readable zone (not between captions)
+- [ ] `pinnedscroll:progress` fires on every scroll frame while active (check ScrollProgressBar fills)
+- [ ] Progress bar segments fill with scroll, wave-animate at the end
+- [ ] Loading overlay covers page until video `loadeddata`/`canplaythrough` fires
+- [ ] `npm run build` passes with zero TypeScript errors
