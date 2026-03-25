@@ -212,6 +212,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   const [indicatorVisible, setIndicatorVisible] = useState(true);
   const [progressBarFilled, setProgressBarFilled] = useState(0);
   const [activeTextIndex, setActiveTextIndex] = useState(0);
+  const [sliceActive, setSliceActive] = useState(false);
   const navigateToTextItemRef = useRef<((index: number) => void) | null>(null);
   const [locale] = useState<SimpleLocale>(() =>
     typeof window === 'undefined' ? 'en' : document.documentElement.lang.startsWith('es') ? 'es' : 'en',
@@ -349,13 +350,15 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
           pin: inner,
           pinSpacing: false,
           invalidateOnRefresh: true,
-          onEnter: (self) => emitProgress(self, self.progress, true),
-          onEnterBack: (self) => emitProgress(self, self.progress, true),
+          onEnter: (self) => { setSliceActive(true); emitProgress(self, self.progress, true); },
+          onEnterBack: (self) => { setSliceActive(true); emitProgress(self, self.progress, true); },
           onLeave: (self) => {
+            setSliceActive(false);
             emitProgress(self, self.progress, false);
             emitLeave();
           },
           onLeaveBack: (self) => {
+            setSliceActive(false);
             emitProgress(self, self.progress, false);
             emitLeave();
           },
@@ -410,16 +413,20 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
           scrub: timelineScrub,
           invalidateOnRefresh: true,
           onEnter: (self) => {
+            setSliceActive(true);
             emitProgress(self, tl.totalProgress(), true);
           },
           onEnterBack: (self) => {
+            setSliceActive(true);
             emitProgress(self, tl.totalProgress(), true);
           },
           onLeave: (self) => {
+            setSliceActive(false);
             emitProgress(self, tl.totalProgress(), false);
             emitLeave();
           },
           onLeaveBack: (self) => {
+            setSliceActive(false);
             emitProgress(self, tl.totalProgress(), false);
             emitLeave();
           },
@@ -540,6 +547,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
 
       return () => {
         navigateToTextItemRef.current = null;
+        setSliceActive(false);
         if (flushRaf) cancelAnimationFrame(flushRaf);
         tl.eventCallback('onUpdate', null);
         clearTimeout(snapTimer);
@@ -711,6 +719,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
         sections.length > 1 &&
         loaded &&
         ready &&
+        sliceActive &&
         createPortal(
           <div
             className="fixed bottom-6 right-6 z-[60] flex items-center gap-1 rounded-full border border-white/25 bg-black/35 p-1 shadow-lg backdrop-blur-md md:bottom-8 md:right-8"
