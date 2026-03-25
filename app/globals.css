@@ -224,6 +224,33 @@ body {
   text-align: center;
   padding: 6rem 2rem;
 }
+
+/* Full-width article layout */
+.webflow-richtext--fullwidth {
+  max-width: none;
+  padding-left: clamp(1rem, 4vw, 3rem);
+  padding-right: clamp(1rem, 4vw, 3rem);
+}
+
+/* Full-width YouTube video embeds */
+.webflow-richtext--fullwidth .w-richtext-figure-type-video {
+  width: 100%;
+}
+
+.webflow-richtext--fullwidth .w-richtext-figure-type-video > div {
+  position: relative;
+  width: 100%;
+  padding-bottom: 56.25%; /* 16:9 */
+  height: 0;
+}
+
+.webflow-richtext--fullwidth .w-richtext-figure-type-video iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
 /* ─────────────────────────────────────────────────────────────────── */
 
 @keyframes fadeInUp {

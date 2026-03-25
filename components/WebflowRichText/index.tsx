@@ -26,6 +26,8 @@ export default async function WebflowRichText({
     ? (article?.fieldData.es ?? article?.fieldData.richtext)
     : article?.fieldData.richtext;
 
+  const fullwidth = article?.fieldData?.fullwidth ?? false;
+
   if (!html) {
     return (
       <div
@@ -39,7 +41,7 @@ export default async function WebflowRichText({
 
   return (
     <div
-      className="webflow-richtext"
+      className={`webflow-richtext${fullwidth ? ' webflow-richtext--fullwidth' : ''}`}
       style={{ color: textColor, backgroundColor }}
       dangerouslySetInnerHTML={{ __html: html }}
     />

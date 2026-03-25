@@ -9,6 +9,7 @@ interface WebflowArticle {
     slug: string;
     richtext?: string;
     es?: string;
+    fullwidth?: boolean;
   };
 }
 
