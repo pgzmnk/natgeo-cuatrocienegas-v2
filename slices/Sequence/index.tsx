@@ -1,6 +1,7 @@
 'use client';
 
 import { FC, useRef, useState, useMemo, useEffect, useCallback, useId } from 'react';
+import { createPortal } from 'react-dom';
 import { Content, RichTextField, isFilled } from '@prismicio/client';
 import { SliceComponentProps } from '@prismicio/react';
 import { gsap } from 'gsap';
@@ -12,6 +13,7 @@ import { SimpleLocale } from '@/i18n';
 import RichText from '@/components/RichText';
 import Image from 'next/image';
 import useHydrationReady from '@/hooks/useHydrationReady';
+import { useScrollLock } from '@/hooks/useScrollLock';
 
 if (typeof window !== 'undefined') gsap.registerPlugin(ScrollTrigger);
 
@@ -176,6 +178,23 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   const snapDebounce = coarsePointer ? SNAP_DEBOUNCE_COARSE : SNAP_DEBOUNCE;
   const ready = useHydrationReady(loaded);
 
+  const blockUntilVideo = !!videoUrl && !loaded;
+  useScrollLock(blockUntilVideo);
+
+  useEffect(() => {
+    if (!videoUrl) {
+      setLoaded(true);
+      return;
+    }
+    if (!loaded) {
+      const lenis = (window as { lenis?: { stop: () => void; start: () => void } }).lenis;
+      lenis?.stop();
+      return () => {
+        lenis?.start();
+      };
+    }
+  }, [videoUrl, loaded]);
+
   // Video ready
   useEffect(() => {
     const video = videoRef.current;
@@ -188,6 +207,22 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
       video.removeEventListener('canplaythrough', onReady);
     };
   }, [videoUrl]);
+
+  // Align to the start of this slice and refresh ScrollTrigger so the first slide matches scroll.
+  useEffect(() => {
+    if (!loaded || !videoUrl) return;
+    const el = containerRef.current;
+    if (!el) return;
+    const y = el.offsetTop;
+    const lenis = (window as { lenis?: { scrollTo: (t: number, opts?: { immediate?: boolean }) => void } }).lenis;
+    const run = () => {
+      lenis?.scrollTo(y, { immediate: true });
+      ScrollTrigger.refresh();
+    };
+    requestAnimationFrame(() => {
+      requestAnimationFrame(run);
+    });
+  }, [loaded, videoUrl]);
 
   // iOS touch unlock: Safari requires play/pause before currentTime seeking works
   useEffect(() => {
@@ -412,12 +447,6 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
           />
         )}
 
-        {!loaded && (
-          <div className="absolute inset-0 flex items-center justify-center z-50" style={{ backgroundColor: bgColor }}>
-            <div className="w-8 h-8 border-2 border-white/20 border-t-white rounded-full animate-spin" />
-          </div>
-        )}
-
         {hasText && (
           <div className={`absolute inset-0 z-20 pointer-events-none ${!ready ? 'opacity-0 invisible' : ''}`}>
             {sections.map((s, i) => (
@@ -528,6 +557,22 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
           </div>
         )}
       </div>
+
+      {typeof document !== 'undefined' &&
+        videoUrl &&
+        !loaded &&
+        createPortal(
+          <div
+            role="status"
+            aria-busy="true"
+            aria-live="polite"
+            className="fixed inset-0 z-[500]"
+            style={{ backgroundColor: bgColor }}
+          >
+            <span className="sr-only">{getSequenceStrings(locale).loading}</span>
+          </div>,
+          document.body,
+        )}
     </section>
   );
 };
