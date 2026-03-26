@@ -17,7 +17,7 @@ interface LandingPanelArticlesProps {
 // On mobile the panel is full-width. Target: 3.5 cards visible at once.
 // LandingPanel has 20px padding on each side → 40px total horizontal padding.
 // calc((100vw - 40px) / 3.5) ≈ 100px on a 390px iPhone.
-const CARD_W = 'calc((100vw - 40px) / 3.5)';
+const CARD_W = 'clamp(90px, calc((100vw - 40px) / 3.5), 160px)';
 const CARD_GAP = 8;
 
 // Translations for section headers
@@ -128,7 +128,7 @@ const ArticleCard: React.FC<CardProps> = ({
             }}>
                 <span style={{
                     fontFamily: 'var(--font-switzer, sans-serif)',
-                    fontSize: '11px',
+                    fontSize: 'clamp(11px, 1.4vw, 15px)',
                     fontWeight: 600,
                     color: 'rgba(0,0,0,0.78)',
                     lineHeight: 1.3,
@@ -142,7 +142,7 @@ const ArticleCard: React.FC<CardProps> = ({
                 {description && (
                     <span style={{
                         fontFamily: 'var(--font-averia-serif-libre, serif)',
-                        fontSize: '9px',
+                        fontSize: 'clamp(9px, 1.1vw, 13px)',
                         lineHeight: 1.3,
                         color: 'rgba(0,0,0,0.42)',
                         display: '-webkit-box',
@@ -247,7 +247,7 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
 
     // Desktop: 16:9 aspect ratio (56.25%), Mobile: 4:3 (75%)
     // Using 66.67% (3:2) as a middle ground that's more compact than 4:3
-    const aspectRatioPercentage = '66.67%';
+    const aspectRatioPercentage = '56.25%';
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
