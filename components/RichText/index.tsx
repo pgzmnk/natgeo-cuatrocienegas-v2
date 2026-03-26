@@ -362,9 +362,9 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
     heading6: createHeading('h6', 'h6'),
 
     paragraph: ({ children }) => {
-      // Check if children is empty (blank paragraph from Prismic) and render <br> instead
-      const isEmpty = children == null || (Array.isArray(children) && children.every(c => c == null));
-      if (isEmpty) {
+      // Blank paragraphs from Prismic ({ type: "paragraph", text: "", spans: [] }) arrive
+      // as a React Fragment wrapping an empty string. Detect by extracting text content.
+      if (!extractTextFromChildren(children)) {
         return <br />;
       }
 
