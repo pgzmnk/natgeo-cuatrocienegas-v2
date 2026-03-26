@@ -363,7 +363,7 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
 
     paragraph: ({ children }) => {
       // Check if children is empty (blank paragraph from Prismic) and render <br> instead
-      const isEmpty = !children || (Array.isArray(children) && children.every(c => !c));
+      const isEmpty = children == null || (Array.isArray(children) && children.every(c => c == null));
       if (isEmpty) {
         return <br />;
       }
