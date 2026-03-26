@@ -17,12 +17,22 @@ export default function Viewer3D({ url }: Props) {
         let disposed = false;
 
         (async () => {
-            const [THREE, { OrbitControls }, { TilesRenderer }, { GLTFExtensionsPlugin }, { DRACOLoader }] = await Promise.all([
+            const [
+                THREE,
+                { OrbitControls },
+                { ViewHelper },
+                { TilesRenderer },
+                { GLTFExtensionsPlugin },
+                { DRACOLoader },
+                { ReorientationPlugin },
+            ] = await Promise.all([
                 import("three"),
                 import("three/examples/jsm/controls/OrbitControls.js"),
+                import("three/examples/jsm/helpers/ViewHelper.js"),
                 import("3d-tiles-renderer"),
                 import("3d-tiles-renderer/src/three/plugins/GLTFExtensionsPlugin.js"),
                 import("three/examples/jsm/loaders/DRACOLoader.js"),
+                import("3d-tiles-renderer/src/three/plugins/ReorientationPlugin.js"),
             ]);
 
             if (disposed) return;
@@ -31,59 +41,75 @@ export default function Viewer3D({ url }: Props) {
             const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
             renderer.setPixelRatio(window.devicePixelRatio);
             renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.autoClear = false;
 
             // --- Scene ---
             const scene = new THREE.Scene();
-            scene.background = new THREE.Color(0xffffff);
+
+            // Dark futuristic background gradient
+            const bgCanvas = document.createElement("canvas");
+            bgCanvas.width = 2;
+            bgCanvas.height = 512;
+            const bgCtx = bgCanvas.getContext("2d")!;
+            const bgGrad = bgCtx.createLinearGradient(0, 0, 0, 512);
+            bgGrad.addColorStop(0.0, "#060d1a");
+            bgGrad.addColorStop(0.6, "#030810");
+            bgGrad.addColorStop(1.0, "#020508");
+            bgCtx.fillStyle = bgGrad;
+            bgCtx.fillRect(0, 0, 2, 512);
+            const bgTex = new THREE.CanvasTexture(bgCanvas);
+            scene.background = bgTex;
 
             // --- Camera ---
             const camera = new THREE.PerspectiveCamera(
                 45,
                 window.innerWidth / window.innerHeight,
-                1,
+                0.1,
                 100_000
             );
             camera.position.set(0, 200, 500);
-            camera.lookAt(0, 0, 0);
 
             // --- Lights ---
-            scene.add(new THREE.AmbientLight(0xffffff, 1.2));
-            const dir = new THREE.DirectionalLight(0xffffff, 1.8);
-            dir.position.set(-200, 400, 300);
-            scene.add(dir);
+            scene.add(new THREE.AmbientLight(0x8ab0d0, 0.7));
+            const keyLight = new THREE.DirectionalLight(0xc0d8f0, 2.0);
+            keyLight.position.set(-200, 400, 300);
+            scene.add(keyLight);
+            const rimLight = new THREE.DirectionalLight(0x2040a0, 0.5);
+            rimLight.position.set(200, -100, -300);
+            scene.add(rimLight);
 
-            // --- Ground plane (white with radial fade) ---
-            const texCanvas = document.createElement("canvas");
-            texCanvas.width = 256;
-            texCanvas.height = 256;
-            const ctx = texCanvas.getContext("2d")!;
-            const grad = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
-            grad.addColorStop(0.0, "rgba(255,255,255,1)");
-            grad.addColorStop(0.55, "rgba(255,255,255,0.85)");
-            grad.addColorStop(1.0, "rgba(255,255,255,0)");
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, 0, 256, 256);
-
-            const groundTex = new THREE.CanvasTexture(texCanvas);
-            const ground = new THREE.Mesh(
-                new THREE.CircleGeometry(1, 64),
-                new THREE.MeshBasicMaterial({
-                    map: groundTex,
-                    transparent: true,
-                    depthWrite: false,
-                    side: THREE.DoubleSide,
-                })
+            // --- Ground: dark base + dense square GridHelper ---
+            const basePlane = new THREE.Mesh(
+                new THREE.PlaneGeometry(1, 1),
+                new THREE.MeshBasicMaterial({ color: 0x04090f, depthWrite: false })
             );
-            ground.rotation.x = -Math.PI / 2;
-            ground.renderOrder = -1;
-            scene.add(ground);
+            basePlane.rotation.x = -Math.PI / 2;
+            basePlane.renderOrder = -2;
+            scene.add(basePlane);
+
+            // GridHelper produces strict square lines (no diagonals unlike WireframeGeometry)
+            // Recreated after tileset load when we know radius; placeholder for now
+            let gridHelper: InstanceType<typeof THREE.GridHelper> | null = null;
 
             // --- OrbitControls ---
             const controls = new OrbitControls(camera, renderer.domElement);
             controls.enableDamping = true;
-            controls.dampingFactor = 0.06;
+            controls.dampingFactor = 0.08;
             controls.autoRotate = true;
             controls.autoRotateSpeed = 0.4;
+            controls.minDistance = 0.1;
+
+            // Stop auto-rotation permanently on first user drag
+            controls.addEventListener("start", () => {
+                controls.autoRotate = false;
+            });
+
+            // --- ViewHelper (axes gizmo, bottom-left) ---
+            const viewHelper = new ViewHelper(camera, renderer.domElement);
+            viewHelper.center = controls.target;
+
+            const onPointerUp = (e: PointerEvent) => viewHelper.handleClick(e);
+            renderer.domElement.addEventListener("pointerup", onPointerUp);
 
             // --- 3D Tiles ---
             const dracoLoader = new DRACOLoader();
@@ -91,29 +117,32 @@ export default function Viewer3D({ url }: Props) {
 
             const tiles = new TilesRenderer(url);
             tiles.registerPlugin(new GLTFExtensionsPlugin({ dracoLoader }));
+            tiles.registerPlugin(new ReorientationPlugin({ recenter: true }));
             tiles.setCamera(camera);
             tiles.setResolutionFromRenderer(camera, renderer);
             scene.add(tiles.group);
 
-            // Centre model at scene origin once root tileset is loaded
             tiles.addEventListener("load-tile-set", () => {
                 const sphere = new THREE.Sphere();
                 if (!tiles.getBoundingSphere(sphere)) return;
 
-                const { center, radius } = sphere;
+                const r = sphere.radius;
 
-                // Shift the group so the bounding-sphere centre lands at origin
-                tiles.group.position.set(-center.x, -center.y, -center.z);
+                // Scale base plane
+                basePlane.scale.setScalar(r * 8);
+                basePlane.position.y = -r * 0.02;
 
-                // Scale ground to comfortably underlay the model
-                const groundRadius = radius * 3;
-                ground.scale.setScalar(groundRadius);
-                ground.position.set(0, -radius * 0.05, 0);
+                // Dense square grid — GridHelper gives clean orthogonal lines
+                if (gridHelper) scene.remove(gridHelper);
+                const gridSize = r * 8;
+                const divisions = 120;
+                gridHelper = new THREE.GridHelper(gridSize, divisions, 0x1a3050, 0x0e1e30);
+                gridHelper.position.y = -r * 0.015;
+                scene.add(gridHelper);
 
-                // Reposition camera for a nice aerial angle
-                camera.near = radius / 200;
-                camera.far = radius * 100;
-                camera.position.set(0, radius * 0.8, radius * 1.8);
+                // Camera: zoomed in close but offset sideways so rotating is natural
+                camera.far = r * 200;
+                camera.position.set(r * 0.25, r * 0.12, r * 0.22);
                 camera.updateProjectionMatrix();
 
                 controls.target.set(0, 0, 0);
@@ -129,31 +158,40 @@ export default function Viewer3D({ url }: Props) {
             };
             window.addEventListener("resize", onResize);
 
-            // --- Loop ---
+            // --- Animation loop ---
             const animate = () => {
                 animId = requestAnimationFrame(animate);
                 controls.update();
                 tiles.update();
+
+                // Dynamically adjust near plane — prevents clipping when zoomed in close
+                const dist = camera.position.distanceTo(controls.target);
+                const newNear = Math.max(0.01, dist * 0.005);
+                if (Math.abs(camera.near - newNear) / newNear > 0.05) {
+                    camera.near = newNear;
+                    camera.updateProjectionMatrix();
+                }
+
+                renderer.clear();
                 renderer.render(scene, camera);
+                viewHelper.render(renderer);
             };
             animate();
 
-            // Cleanup registration
             const cleanup = () => {
                 cancelAnimationFrame(animId);
                 window.removeEventListener("resize", onResize);
+                renderer.domElement.removeEventListener("pointerup", onPointerUp);
                 controls.dispose();
                 tiles.dispose();
                 dracoLoader.dispose();
+                bgTex.dispose();
                 renderer.dispose();
-                groundTex.dispose();
             };
 
-            // If disposed flag was set while we were awaiting, clean up immediately
             if (disposed) {
                 cleanup();
             } else {
-                // Store cleanup for the effect return
                 (canvas as HTMLCanvasElement & { __cleanup?: () => void }).__cleanup = cleanup;
             }
         })();
