@@ -96,7 +96,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (pathname.startsWith('/slice-simulator')) {
+  if (pathname.startsWith('/slice-simulator') || pathname.startsWith('/3d')) {
     return NextResponse.next();
   }
 
