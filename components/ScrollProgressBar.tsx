@@ -87,7 +87,7 @@ const ScrollProgressBar: FC<{
 
   return (
     <div
-      className="fixed z-[100] pointer-events-none transition-opacity duration-300 left-4 md:left-[50px]"
+      className="fixed z-[var(--z-overlay)] pointer-events-none transition-opacity duration-300 left-4 md:left-[50px]"
       style={{ top: "50%", transform: "translateY(-50%)", width, height, backgroundColor, borderRadius: width, opacity: ready ? 1 : 0 }}
     >
       <div ref={barRef} className="absolute inset-0 origin-top" style={{ backgroundColor: color, borderRadius: width }} />

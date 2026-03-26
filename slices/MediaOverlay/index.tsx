@@ -73,7 +73,7 @@ const MediaOverlay: FC<MediaOverlayProps> = ({ slice, index }) => {
 
       {hasContent && (
         <div
-          className={`absolute inset-0 w-full h-full flex ${positionClasses} z-20 px-4 sm:px-6 md:px-8 lg:px-12`}
+          className={`absolute inset-0 w-full h-full flex ${positionClasses} z-20 section-cinematic-content`}
         >
           <div className="max-w-4xl w-full">
             <RichText

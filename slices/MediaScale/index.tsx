@@ -84,7 +84,7 @@ const MediaScale: FC<MediaScaleProps> = ({ slice }) => {
   return (
     <section ref={containerRef} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined} data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url ?? undefined} className="h-fit flex flex-col items-center justify-center overflow-hidden">
       {(hasTitle || hasSubtitle) && (
-        <div className="w-full py-12 px-4 sm:px-6 md:px-8 lg:px-12">
+        <div className="w-full py-12 section-cinematic-content">
           <div className="max-w-5xl mx-auto">
             {hasTitle && (
               <MemoizedAnimatedSubs
@@ -119,7 +119,7 @@ const MediaScale: FC<MediaScaleProps> = ({ slice }) => {
 
         {centerPhrase && isFilled.richText(centerPhrase) && (
           <div className="absolute inset-0 w-full h-full flex items-center justify-center z-20 pointer-events-none">
-            <div className="max-w-4xl mx-auto px-4 sm:px-6 md:px-8 lg:px-12">
+            <div className="max-w-4xl mx-auto section-cinematic-content">
               <RichText field={centerPhrase} config={{ textColor: '#ffffff', textAlign: 'text-center', animated: false, maxWidth: '100%' }} />
             </div>
           </div>

@@ -25,9 +25,9 @@ const ArticleHeaderBlock: FC<ArticleHeaderBlockProps> = ({ slice, index, context
       data-slice-variation={slice.variation}
       data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined}
       data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url ?? undefined}
-      className="w-full py-8 sm:py-12 md:py-16 px-5 sm:px-8 md:px-12 lg:px-16"
+      className="w-full section-article"
     >
-      <div className="mx-auto max-w-[720px]">
+      <div className="mx-auto article-narrow">
         <RichText
           field={slice.primary.content}
           config={{

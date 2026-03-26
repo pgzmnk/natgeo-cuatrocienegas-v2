@@ -17,9 +17,9 @@ const Iframe: FC<IframeProps> = ({ slice, index }) => {
       data-slice-variation={slice.variation}
       data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined}
       data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url ?? undefined}
-      className="w-full py-8 sm:py-12 md:py-16 px-5 sm:px-8 md:px-12 lg:px-16"
+      className="w-full section-article"
     >
-      <div className="max-w-[1100px] mx-auto">
+      <div className="article-wide mx-auto">
         <div className="relative w-full" style={{ height: "80vh" }}>
           <iframe
             src={iframeUrl}

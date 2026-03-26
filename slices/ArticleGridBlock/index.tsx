@@ -213,8 +213,8 @@ const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, index, context }) 
     // Special layout for YouTube in text
     if (hasYouTubeInText) {
       return (
-        <section id={sectionId} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined} data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url ?? undefined} className="w-full py-8 sm:py-12 md:py-16 px-5 sm:px-8 md:px-12 lg:px-16">
-          <div className="max-w-[1100px] mx-auto">
+        <section id={sectionId} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined} data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url ?? undefined} className="w-full section-article">
+          <div className="article-wide mx-auto">
             {contentSegments.map((segment, segmentIndex) => {
               if (segment.type === 'text') {
                 return (
@@ -280,8 +280,8 @@ const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, index, context }) 
     // Special layout for image with text wrapping (reusing YouTube video logic)
     if (hasImage && hasContent) {
       return (
-        <section id={sectionId} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined} data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url ?? undefined} className="w-full py-8 sm:py-12 md:py-16 px-5 sm:px-8 md:px-12 lg:px-16">
-          <div className="max-w-[1100px] mx-auto">
+        <section id={sectionId} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined} data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url ?? undefined} className="w-full section-article">
+          <div className="article-wide mx-auto">
             <div className="relative w-full">
               {imageOnRight ? (
                 <>
@@ -311,8 +311,8 @@ const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, index, context }) 
     }
 
     return (
-      <section id={sectionId} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined} data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url ?? undefined} className="w-full py-8 sm:py-12 md:py-16 px-5 sm:px-8 md:px-12 lg:px-16">
-        <div className={`mx-auto ${hasMedia ? 'max-w-[1100px]' : 'max-w-[720px]'}`}>
+      <section id={sectionId} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined} data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url ?? undefined} className="w-full section-article">
+        <div className={`mx-auto ${hasMedia ? 'article-wide' : 'article-narrow'}`}>
           {hasMedia ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 lg:gap-12 items-start">
               {imageOnRight ? (
@@ -353,8 +353,8 @@ const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, index, context }) 
   const rightAlignment = (slice.primary.right_column_text_alignment || 'left') as TextAlignment;
 
   return (
-    <section id={sectionId} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined} data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url ?? undefined} className="w-full py-8 sm:py-12 md:py-16 px-5 sm:px-8 md:px-12 lg:px-16">
-      <div className="max-w-[1100px] mx-auto">
+    <section id={sectionId} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined} data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url ?? undefined} className="w-full section-article">
+      <div className="article-wide mx-auto">
         <div className={hasBothColumns ? "grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 lg:gap-12" : "w-full"}>
           {hasLeftContent && (
             <div className="w-full">
