@@ -19,13 +19,34 @@
   --font-body: var(--font-averia-serif-libre), "Averia Serif Libre", serif;
   --font-inter: var(--font-inter), "Inter", sans-serif;
   --font-poppins: var(--font-poppins), "Poppins", sans-serif;
+
+  /* Layout widths */
+  --width-article-narrow: 45rem;    /* 720px */
+  --width-article-wide: 68.75rem;   /* 1100px */
+
+  /* Z-index layers */
+  --z-slice-bg: 0;
+  --z-slice-media: 10;
+  --z-slice-content: 20;
+  --z-slice-progress: 25;
+  --z-slice-chrome: 30;
+  --z-overlay: 60;
+  --z-loading: 500;
+  --z-nav: 9999;
+  --z-nav-banner: 10000;
+  --z-modal: 9999;
+  --z-modal-sidebar: 10002;
+  --z-modal-chrome: 10003;
 }
 
 @import "tailwindcss";
 
 /* Minimal custom utilities */
 @utility text-display {
-  @apply font-bamba-bold text-[6rem] font-bold leading-tight;
+  font-family: var(--font-bamba-bold);
+  font-size: clamp(3rem, 8vw + 1rem, 7rem);
+  font-weight: 700;
+  line-height: 1.1;
 }
 
 @utility text-heading {
@@ -54,6 +75,22 @@
 
 @utility tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+@utility section-article {
+  @apply py-8 sm:py-12 md:py-16 px-5 sm:px-8 md:px-12 lg:px-16;
+}
+
+@utility section-cinematic-content {
+  @apply px-6 sm:px-8 md:px-12 lg:px-16;
+}
+
+@utility article-narrow {
+  max-width: var(--width-article-narrow);
+}
+
+@utility article-wide {
+  max-width: var(--width-article-wide);
 }
 
 ::-webkit-scrollbar {

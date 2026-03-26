@@ -608,7 +608,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
             {sections.map((s, i) => (
               <div
                 key={i}
-                className={`absolute inset-x-0 flex ${JUSTIFY[s.horizontalPosition]} px-6 md:px-10 lg:px-16`}
+                className={`absolute inset-x-0 flex ${JUSTIFY[s.horizontalPosition]} section-cinematic-content`}
                 style={{ top: `${s.yPosition}%`, transform: 'translateY(-50%)' }}
               >
                 <div
@@ -670,7 +670,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
 
         {loaded && ready && hasText && sections.length > 0 && (
           <div
-            className="absolute bottom-0 left-0 right-0 z-[25] pointer-events-none flex h-3 gap-2 md:gap-3"
+            className="absolute bottom-0 left-0 right-0 z-[var(--z-slice-progress)] pointer-events-none flex h-3 gap-2 md:gap-3"
             aria-hidden
           >
             {Array.from({ length: sections.length }, (_, i) => (
@@ -722,7 +722,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
         sliceActive &&
         createPortal(
           <div
-            className="fixed bottom-6 right-6 z-[60] flex items-center gap-1 rounded-full border border-white/25 bg-black/35 p-1 shadow-lg backdrop-blur-md md:bottom-8 md:right-8"
+            className="fixed bottom-6 right-6 z-[var(--z-overlay)] flex items-center gap-1 rounded-full border border-white/25 bg-black/35 p-1 shadow-lg backdrop-blur-md md:bottom-8 md:right-8"
             role="toolbar"
             aria-label="Caption navigation"
           >
@@ -756,7 +756,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
             role="status"
             aria-busy="true"
             aria-live="polite"
-            className="fixed inset-0 z-[500]"
+            className="fixed inset-0 z-[var(--z-loading)]"
             style={{ backgroundColor: bgColor }}
           >
             <span className="sr-only">{getSequenceStrings(locale).loading}</span>

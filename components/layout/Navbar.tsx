@@ -68,7 +68,7 @@ const Navbar: React.FC<NavbarProps> = ({ settings }) => {
             {/* Yellow banner - only on home page */}
             {isHomePage && (
                 <motion.div 
-                    className="fixed top-0 left-0 w-full bg-[#FFCC00] text-black text-center py-2.5 md:py-3 px-4 z-[10000] border-b border-black/20"
+                    className="fixed top-0 left-0 w-full bg-[#FFCC00] text-black text-center py-2.5 md:py-3 px-4 z-[var(--z-nav-banner)] border-b border-black/20"
                     initial={{ y: -50, opacity: 0 }}
                     animate={{ y: 0, opacity: 1 }}
                     transition={{ duration: 0.6, ease: "easeOut" }}
@@ -87,7 +87,7 @@ const Navbar: React.FC<NavbarProps> = ({ settings }) => {
                 </motion.div>
             )}
             
-            <motion.header className={`fixed left-4 w-full py-3 md:py-6 pl-3 lg:pl-6 pr-6 lg:pr-12 z-[9999] ${isHomePage ? 'top-8 md:top-10' : 'top-2 md:top-4'}`} style={isHomePage || isMapPage ? undefined : { mixBlendMode: 'difference' }} initial={{ y: -100, opacity: 0 }} animate={{ y: 0, opacity: isVisible ? 1 : 0 }} transition={{ duration: 0.6, ease: "easeOut" }}>
+            <motion.header className={`fixed left-4 w-full py-3 md:py-6 pl-3 lg:pl-6 pr-6 lg:pr-12 z-[var(--z-nav)] ${isHomePage ? 'top-8 md:top-10' : 'top-2 md:top-4'}`} style={isHomePage || isMapPage ? undefined : { mixBlendMode: 'difference' }} initial={{ y: -100, opacity: 0 }} animate={{ y: 0, opacity: isVisible ? 1 : 0 }} transition={{ duration: 0.6, ease: "easeOut" }}>
                 <nav className="flex items-center justify-between w-full gap-4">
                 <TransitionLink href={`/${locale}`} className={`flex items-center focus:outline-none ${isMapPage ? 'pointer-events-none select-none opacity-0' : ''} ${settings.data.site_logo?.url ? 'pointer-events-none opacity-0' : ''}`} aria-label={`${settings.data.site_title} - Home`} aria-hidden={settings.data.site_logo?.url ? true : undefined} tabIndex={settings.data.site_logo?.url ? -1 : undefined}>
                     {settings.data.site_logo?.url ? (

@@ -65,7 +65,7 @@ const TwoColumns: FC<TwoColumnsProps> = ({ slice, index, context }) => {
       <MemoizedAnimatedSubs
         phrase={extractTextFromChildren(children)}
         as="p"
-        className="font-poppins text-[20px] tracking-wide mt-4 mb-1"
+        className="font-poppins text-xl tracking-wide mt-4 mb-1"
         style={{ color: textColor }}
         direction="left"
         once={true}
@@ -75,7 +75,7 @@ const TwoColumns: FC<TwoColumnsProps> = ({ slice, index, context }) => {
       <MemoizedAnimatedSubs
         phrase={extractTextFromChildren(children)}
         as="p"
-        className="font-poppins text-[16px] tracking-wide mt-4 mb-1"
+        className="font-poppins text-base tracking-wide mt-4 mb-1"
         style={{ color: textColor }}
         direction="left"
         once={true}
@@ -85,7 +85,7 @@ const TwoColumns: FC<TwoColumnsProps> = ({ slice, index, context }) => {
       <MemoizedAnimatedSubs
         phrase={extractTextFromChildren(children)}
         as="p"
-        className="font-poppins text-[14px] tracking-wide mt-4 mb-1"
+        className="font-poppins text-sm tracking-wide mt-4 mb-1"
         style={{ color: textColor }}
         direction="left"
         once={true}
@@ -95,7 +95,7 @@ const TwoColumns: FC<TwoColumnsProps> = ({ slice, index, context }) => {
       <MemoizedAnimatedSubs
         phrase={extractTextFromChildren(children)}
         as="p"
-        className="font-poppins text-[12px] tracking-wide"
+        className="font-poppins text-xs tracking-wide"
         style={{ color: textColor }}
         direction="left"
         once={true}
@@ -124,9 +124,9 @@ const TwoColumns: FC<TwoColumnsProps> = ({ slice, index, context }) => {
         data-slice-variation={slice.variation}
         data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined}
         data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url ?? undefined}
-        className="w-full py-8 sm:py-12 md:py-16 px-5 sm:px-8 md:px-12 lg:px-16"
+        className="w-full section-article"
       >
-        <div className="max-w-[1100px] mx-auto">
+        <div className="article-wide mx-auto">
           {hasContent && (
             <div className="w-full">
               <RichText
@@ -159,9 +159,9 @@ const TwoColumns: FC<TwoColumnsProps> = ({ slice, index, context }) => {
       id={sectionId}
       data-slice-type={slice.slice_type}
       data-slice-variation={slice.variation}
-      className="w-full py-8 sm:py-12 md:py-16 px-5 sm:px-8 md:px-12 lg:px-16"
+      className="w-full section-article"
     >
-      <div className="max-w-[1100px] mx-auto">
+      <div className="article-wide mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
           {hasLeftContent && (
             <div className={`flex flex-col ${leftOffset}`}>

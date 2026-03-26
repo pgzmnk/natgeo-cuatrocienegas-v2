@@ -64,7 +64,7 @@ const MetaField: FC<{ fieldKey: string; value: string; className?: string; anima
 
   return (
     <div ref={ref} className={`${className} ${animate ? 'opacity-0' : ''}`}>
-      <p className="text-[10px] text-white/40 uppercase tracking-widest mb-1">{toTitleCase(fieldKey)}</p>
+      <p className="text-[0.625rem] text-white/40 uppercase tracking-widest mb-1">{toTitleCase(fieldKey)}</p>
       <p className="text-sm font-light">{value}</p>
     </div>
   );
@@ -292,7 +292,7 @@ const GalleryCarousel: FC<GalleryCarouselProps> = ({ slice }) => {
       </section>
 
       {isOpen && current && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[9999]">
+        <div className="fixed inset-0 z-[var(--z-modal)]">
           <div ref={bgRef} onClick={close} className="absolute inset-0 bg-black/95" />
           <div ref={imgRef} className="overflow-hidden">
             <PrismicNextImage field={current.image} className="w-full h-full object-cover" loading="eager" fallbackAlt="" />
@@ -300,7 +300,7 @@ const GalleryCarousel: FC<GalleryCarouselProps> = ({ slice }) => {
 
           {/* Close button */}
           {showUI && (
-            <div className={`fixed top-6 z-[10003] ${isMobile ? 'right-6' : 'right-[344px]'}`}>
+            <div className={`fixed top-6 z-[var(--z-modal-chrome)] ${isMobile ? 'right-6' : 'right-[344px]'}`}>
               <button onClick={close} aria-label="Close" className="p-2 text-white/60 hover:text-white cursor-pointer">
                 <svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
               </button>
@@ -309,7 +309,7 @@ const GalleryCarousel: FC<GalleryCarouselProps> = ({ slice }) => {
 
           {/* Desktop sidebar */}
           {!isMobile && (
-            <div className="fixed top-0 right-0 w-80 h-dvh z-[10002] flex items-center bg-black/60 backdrop-blur-lg border-l border-white/10">
+            <div className="fixed top-0 right-0 w-80 h-dvh z-[var(--z-modal-sidebar)] flex items-center bg-black/60 backdrop-blur-lg border-l border-white/10">
               <div className="px-8 w-full text-white">
                 {showUI && (
                   <>
@@ -321,7 +321,7 @@ const GalleryCarousel: FC<GalleryCarouselProps> = ({ slice }) => {
                       <MetaField fieldKey="image" value={counter} animate delay={0} />
                     )}
                     <div className="pt-6 border-t border-white/10">
-                      <AnimatedElement delay={metaEntries.length * 0.1 + 0.1} className="text-[11px] text-white/30">{counter}</AnimatedElement>
+                      <AnimatedElement delay={metaEntries.length * 0.1 + 0.1} className="text-[0.6875rem] text-white/30">{counter}</AnimatedElement>
                     </div>
                   </>
                 )}
@@ -331,7 +331,7 @@ const GalleryCarousel: FC<GalleryCarouselProps> = ({ slice }) => {
 
           {/* Mobile meta panel */}
           {isMobile && showUI && (
-            <div className="fixed bottom-0 left-0 right-0 z-[10002] bg-black/95 backdrop-blur-xl border-t border-white/10 overflow-y-auto" style={{ maxHeight: isShort && !expanded ? 56 : '45vh' }}>
+            <div className="fixed bottom-0 left-0 right-0 z-[var(--z-modal-sidebar)] bg-black/95 backdrop-blur-xl border-t border-white/10 overflow-y-auto" style={{ maxHeight: isShort && !expanded ? 56 : '45vh' }}>
               {isShort && !expanded ? (
                 <div className="flex items-center justify-between px-4 py-3 text-white h-14">
                   <div className="flex items-center gap-3">
@@ -363,7 +363,7 @@ const GalleryCarousel: FC<GalleryCarouselProps> = ({ slice }) => {
                     <MetaField fieldKey="image" value={counter} className="mb-3" animate delay={0} />
                   )}
                   <div className="flex items-center justify-between pt-3 border-t border-white/10">
-                    <AnimatedElement delay={metaEntries.length * 0.1 + 0.05} className="text-[11px] text-white/30">{counter}</AnimatedElement>
+                    <AnimatedElement delay={metaEntries.length * 0.1 + 0.05} className="text-[0.6875rem] text-white/30">{counter}</AnimatedElement>
                     <div className="flex items-center gap-1">
                       <button onClick={() => nav(-1)} aria-label="Previous" className="p-2 text-white/60 hover:text-white"><Chevron dir="l" size={22} /></button>
                       <button onClick={() => nav(1)} aria-label="Next" className="p-2 text-white/60 hover:text-white"><Chevron dir="r" size={22} /></button>
@@ -376,7 +376,7 @@ const GalleryCarousel: FC<GalleryCarouselProps> = ({ slice }) => {
 
           {/* Desktop navigation */}
           {!isMobile && showUI && (
-            <div className="fixed bottom-0 left-0 right-80 flex justify-center items-center gap-8 p-6 z-[10002]">
+            <div className="fixed bottom-0 left-0 right-80 flex justify-center items-center gap-8 p-6 z-[var(--z-modal-sidebar)]">
               <button onClick={() => nav(-1)} aria-label="Previous" className="flex items-center gap-2 p-2 text-white/60 hover:text-white">
                 <AnimatedElement delay={0.1}><Chevron dir="l" /></AnimatedElement>
                 <AnimatedElement delay={0.15} className="text-xs">Previous</AnimatedElement>
