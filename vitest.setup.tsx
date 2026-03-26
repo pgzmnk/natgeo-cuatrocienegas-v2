@@ -32,7 +32,7 @@ vi.mock('@/animations/TransitionLink', () => ({
 // Mock AnimatedSubs
 vi.mock('@/animations/AnimatedSubs', () => ({
   default: ({ phrase, as: Tag = 'span', ...props }: { phrase: string; as?: string; [key: string]: unknown }) => {
-    const Component = Tag as keyof JSX.IntrinsicElements;
+    const Component = Tag as React.ElementType;
     return <Component {...props}>{phrase}</Component>;
   },
   __esModule: true,
