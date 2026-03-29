@@ -22,6 +22,8 @@ interface AnimatedSubsProps<T extends ElementType = 'p'> {
     readonly delay?: number;
     readonly color?: string;
     readonly direction?: 'left' | 'right' | 'center';
+    /** Omit SplitText line masks (overflow: clip) — use in tight drawers to avoid clipped ascenders */
+    readonly disableLineMask?: boolean;
     readonly fontSizes?: {
         desktop?: number;
         tablet?: number;
@@ -51,6 +53,7 @@ const AnimatedSubs = <T extends ElementType = 'p'>({
     delay = 0,
     color = "text-foreground/80",
     direction = 'center',
+    disableLineMask = false,
     fontSizes,
     ...rest
 }: ComponentProps<T>) => {
@@ -108,7 +111,9 @@ const AnimatedSubs = <T extends ElementType = 'p'>({
         // Check if className already contains a font family class
         const hasFontClass = className && (className.includes('font-bamba-bold') || className.includes('font-averia-serif-libre') || className.includes('font-'));
         const defaultFont = hasFontClass ? '' : 'font-body';
-        return `${fontSizeClasses} ${textAlignmentClasses} ${defaultFont} leading-tight ${className}`.trim();
+        const hasLeading = className && /\bleading-[^\s]+/.test(className);
+        const leadingDefault = hasLeading ? '' : 'leading-tight';
+        return `${fontSizeClasses} ${textAlignmentClasses} ${defaultFont} ${leadingDefault} ${className}`.trim();
     }, [fontSizeClasses, textAlignmentClasses, className]);
 
     const animationProps = useMemo(() => ({
@@ -136,7 +141,7 @@ const AnimatedSubs = <T extends ElementType = 'p'>({
         try {
             const splitInstance = SplitText.create(textElement, {
                 type: "lines",
-                mask: "lines",
+                ...(disableLineMask ? {} : { mask: "lines" as const }),
                 linesClass: ANIMATION_CONFIG.LINES_CLASS,
                 lineThreshold: ANIMATION_CONFIG.LINE_THRESHOLD,
             }) as unknown as SplitTextInstance;
@@ -154,7 +159,7 @@ const AnimatedSubs = <T extends ElementType = 'p'>({
             console.error('SplitText initialization failed:', error);
             return null;
         }
-    }, [phrase]);
+    }, [phrase, disableLineMask]);
 
     const cleanup = useCallback(() => {
         if (splitInstanceRef.current) {
@@ -219,7 +224,7 @@ const AnimatedSubs = <T extends ElementType = 'p'>({
             }
         };
         return cleanupRef.current;
-    }, { scope: containerRef, dependencies: [phrase, delay, once], revertOnUpdate: true });
+    }, { scope: containerRef, dependencies: [phrase, delay, once, disableLineMask], revertOnUpdate: true });
 
     useEffect(() => {
         hasAnimatedRef.current = false;
@@ -258,7 +263,7 @@ const AnimatedSubs = <T extends ElementType = 'p'>({
 };
 
 const MemoizedAnimatedSubs = memo(AnimatedSubs, (prevProps, nextProps) => {
-    const keysToCompare: (keyof AnimatedSubsProps)[] = ['phrase', 'once', 'as', 'className', 'delay', 'color', 'direction', 'fontSizes'];
+    const keysToCompare: (keyof AnimatedSubsProps)[] = ['phrase', 'once', 'as', 'className', 'delay', 'color', 'direction', 'disableLineMask', 'fontSizes'];
     return keysToCompare.every(key => {
         if (key === 'fontSizes') {
             return JSON.stringify(prevProps[key]) === JSON.stringify(nextProps[key]);
