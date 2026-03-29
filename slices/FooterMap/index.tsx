@@ -4,7 +4,7 @@ import { FC, useRef, useEffect, useState } from "react";
 import { SliceComponentProps } from "@prismicio/react";
 import { Content } from "@prismicio/client";
 import { useRouter } from "next/navigation";
-import TransitionLink from "@/animations/TransitionLink";
+import ExploreMapButton from "@/components/map/ExploreMapButton";
 import { useLocale } from "@/utils/clientLocaleUtils";
 import { getFullLocale, getSimpleLocale } from "@/i18n";
 import { createClient } from "@/prismicio";
@@ -50,7 +50,8 @@ const FOOTER_MAP_ZOOM = 12;
 const footerContent = {
   en: {
     visitMapHintLines: ["Dive into", "each site's", "story"] as const,
-    ctaButton: "CONTINUE EXPLORING",
+    unfurlMap: "Unfurl Map",
+    unfurlMapAria: "Unfurl map — open the full map",
     privacyTitle: "PRIVACY POLICY & LEGAL",
     termsOfUse: "Terms of Use",
     privacyPolicy: "Privacy Policy",
@@ -69,7 +70,8 @@ const footerContent = {
       "historia de cada",
       "sitio",
     ] as const,
-    ctaButton: "CONTINUAR EXPLORANDO",
+    unfurlMap: "Desplegar mapa",
+    unfurlMapAria: "Desplegar el mapa — abrir el mapa completo",
     privacyTitle: "POLÍTICA DE PRIVACIDAD Y LEGAL",
     termsOfUse: "Términos de Uso",
     privacyPolicy: "Política de Privacidad",
@@ -289,64 +291,16 @@ const FooterMap: FC<FooterMapProps> = ({ slice }) => {
         }}
       >
         <div style={{ maxWidth: "800px", margin: "0 auto", textAlign: "center" }}>
-          {/* CTA Button */}
-          <TransitionLink
-            href={`/${locale}/${mapLocale}`}
-            style={{ display: "inline-block", marginBottom: "2rem" }}
-          >
-            <button
-              style={{
-                backgroundColor: "#FACC15",
-                color: "#000",
-                fontFamily: "var(--font-bamba-bold, system-ui, sans-serif)",
-                fontWeight: 700,
-                padding: "1rem 2.75rem",
-                borderRadius: "18px",
-                border: "none",
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: "0.75rem",
-                fontSize: "1rem",
-                letterSpacing: "0.18em",
-                boxShadow: "0 14px 30px rgba(0,0,0,0.45)",
-                transform: "translateY(0)",
-                transition: "background-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease",
-              }}
-              onMouseEnter={(e) =>
-                Object.assign(e.currentTarget.style, {
-                  backgroundColor: "#FBBF24",
-                  boxShadow: "0 10px 22px rgba(0,0,0,0.4)",
-                  transform: "translateY(-2px)",
-                })
-              }
-              onMouseLeave={(e) =>
-                Object.assign(e.currentTarget.style, {
-                  backgroundColor: "#FACC15",
-                  boxShadow: "0 14px 30px rgba(0,0,0,0.45)",
-                  transform: "translateY(0)",
-                })
-              }
-            >
-              <span>{content.ctaButton}</span>
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  fill="none"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeMiterlimit="10"
-                  strokeWidth="1.5"
-                  d="m14 16l4-4m0 0l-4-4m4 4H6"
-                />
-              </svg>
-            </button>
-          </TransitionLink>
+          {/* Same placement as original footer CTA: centered under the scrim */}
+          <div style={{ marginBottom: "2rem", textAlign: "center" }}>
+            <ExploreMapButton
+              variant="link"
+              href={`/${locale}/${mapLocale}`}
+              label={content.unfurlMap}
+              ariaLabel={content.unfurlMapAria}
+              className="inline-flex w-auto max-w-full mx-auto justify-center sm:justify-center"
+            />
+          </div>
 
           {/* Privacy & Legal */}
           <div style={{ marginBottom: "1.5rem" }}>

@@ -9,8 +9,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import { useRouter } from "next/navigation";
 import useHydrationReady from "@/hooks/useHydrationReady";
-import { Icon } from "@iconify/react";
 import { useLocale } from "@/utils/clientLocaleUtils";
+import ExploreMapButton from "@/components/map/ExploreMapButton";
 import { getFullLocale, getSimpleLocale } from "@/i18n";
 import { createClient } from "@/prismicio";
 import { articlesToLocations } from "@/utils/articleToLocation";
@@ -86,17 +86,18 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
   const [markersVisible, setMarkersVisible] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState<LocationData | null>(null);
 
-  const { locale } = useLocale();
+  const { locale, isSpanish } = useLocale();
   const router = useRouter();
+  const mapPathSegment = isSpanish ? "mapa" : "map";
 
   const mapContent = {
     en: {
-      buttonExplore: 'Explore map',
-      ariaExplore: 'Explore the map',
+      unfurlMap: "Unfurl Map",
+      unfurlMapAria: "Unfurl map — open the full map",
     },
     es: {
-      buttonExplore: 'Explorar mapa',
-      ariaExplore: 'Explorar el mapa',
+      unfurlMap: "Desplegar mapa",
+      unfurlMapAria: "Desplegar el mapa — abrir el mapa completo",
     },
   };
   const t = mapContent[locale as keyof typeof mapContent] ?? mapContent.en;
@@ -398,7 +399,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
   );
 
   const handleExplore = () => {
-    router.push(`/${locale}/map`);
+    router.push(`/${locale}/${mapPathSegment}`);
   };
 
   void selectedLocation;
@@ -446,37 +447,13 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
           </p>
         )}
 
-        {/* CTA button — static, always visible, NOT animated */}
-        {slice.primary.cta_label && isFilled.link(slice.primary.cta_link) && (
-          <div className="mb-5 md:mb-8">
-            <a
-              href={(slice.primary.cta_link as { url?: string }).url || "#"}
-              className="font-bamba-bold inline-block px-6 md:px-8 py-3 md:py-4 border border-white text-white hover:bg-white hover:text-black transition-colors duration-200"
-            >
-              {slice.primary.cta_label}
-            </a>
-          </div>
-        )}
-
-        <button
+        <ExploreMapButton
+          variant="button"
           onClick={handleExplore}
-          aria-label={t.ariaExplore}
-          className="mt-2 bg-[#facc15] hover:bg-[#fbbf24] text-black font-switzer font-semibold px-10 py-4 rounded-2xl shadow-lg shadow-[rgba(0,0,0,0.25)] hover:shadow-[rgba(0,0,0,0.35)] hover:-translate-y-0.5 transition-all duration-300 flex items-center justify-center sm:justify-start gap-3 cursor-pointer text-center w-full sm:w-fit min-h-[56px]"
-        >
-          <Icon icon="material-symbols:map" width={24} />
-          <span className="text-lg md:text-xl tracking-[0.18em] uppercase">{t.buttonExplore}</span>
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" className="shrink-0">
-            <path
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeMiterlimit="10"
-              strokeWidth="1.5"
-              d="m14 16l4-4m0 0l-4-4m4 4H6"
-            />
-          </svg>
-        </button>
+          label={t.unfurlMap}
+          ariaLabel={t.unfurlMapAria}
+          className="mt-2 w-full sm:w-fit justify-center sm:justify-start"
+        />
       </div>
     </section>
   );
