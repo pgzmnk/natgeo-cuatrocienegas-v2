@@ -6,6 +6,7 @@ import { createClient } from '@/prismicio';
 import { getDocumentLocales } from '@/utils/getLocales';
 import { getDocumentType } from '@/utils/documentType';
 import { getFullLocale, SimpleLocale } from '@/i18n';
+import { PressableButton } from '@/components/PressableButton';
 
 interface LanguageSwitchProps {
     currentLocale: string;
@@ -124,13 +125,16 @@ export default function LanguageSwitch({ currentLocale }: LanguageSwitchProps) {
 
     return (
         <div className="relative" ref={dropdownRef}>
-            <div className="rounded-xl border border-white">
-                <button
-                    className="font-poppins flex items-center justify-center gap-1.5 px-3 h-12 text-white rounded-xl font-bold text-sm tracking-wide disabled:opacity-50 disabled:cursor-not-allowed"
+            <div className="rounded-xl">
+                <PressableButton
+                    className="font-poppins flex items-center justify-center gap-1.5 px-3 h-12 rounded-xl font-bold text-sm tracking-wide border border-[var(--color-pink)] bg-black text-[var(--color-pink)] shadow-[0_8px_24px_rgba(0,0,0,0.28)] hover:bg-[#121212] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-pink)]/90 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
                     aria-label="Select language"
-                    type="button"
-                    onClick={() => !isLoading && setIsOpen(!isOpen)}
+                    title="Select language"
                     disabled={isLoading}
+                    onPress={() => {
+                        if (isLoading) return;
+                        setIsOpen(!isOpen);
+                    }}
                 >
                     {isLoading ? (
                         <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
@@ -150,7 +154,7 @@ export default function LanguageSwitch({ currentLocale }: LanguageSwitchProps) {
                             </svg>
                         </>
                     )}
-                </button>
+                </PressableButton>
             </div>
 
             {/* Dropdown Menu */}
