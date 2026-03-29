@@ -143,7 +143,7 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
 
         const allLines: HTMLElement[] = [];
         el.querySelectorAll('h1, h2, h3, h4, h5, h6, p').forEach(txt => {
-          const split = new SplitText(txt, { type: 'lines', mask: 'lines', linesClass: `line-${instanceId.replace(/:/g, '')}-++` }) as unknown as SplitInstance;
+          const split = new SplitText(txt, { type: 'lines', mask: 'lines', linesClass: `line-${instanceId.replace(/:/g, '')}-++`, preserveWhitespace: true }) as unknown as SplitInstance;
           splits.current.push(split);
           allLines.push(...split.lines);
         });
