@@ -38,10 +38,6 @@ const textWithLineBreaks = (text: string, keyPrefix?: string) =>
 
 export type MapOverviewProps = SliceComponentProps<Content.MapOverviewSlice>;
 
-interface WindowWithLenis extends Window {
-  lenis?: { scrollTo: (target: number | string, options?: Record<string, unknown>) => void };
-}
-
 // Matches the marker style used in components/map/MapMarkers.tsx so all article pins
 // look the same whether the user is on the home page or the full /map route.
 const createArticleMarkerEl = (loc: LocationData): HTMLDivElement => {
@@ -95,16 +91,12 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
 
   const mapContent = {
     en: {
-      buttonExplore: 'Navigate the landscape',
-      buttonHistory: 'How did we get here?',
+      buttonExplore: 'Explore map',
       ariaExplore: 'Explore the map',
-      ariaHistory: 'Continue scrolling',
     },
     es: {
-      buttonExplore: 'Navega el paisaje',
-      buttonHistory: '¿Cómo llegamos aquí?',
+      buttonExplore: 'Explorar mapa',
       ariaExplore: 'Explorar el mapa',
-      ariaHistory: 'Continuar desplazándose',
     },
   };
   const t = mapContent[locale as keyof typeof mapContent] ?? mapContent.en;
@@ -192,7 +184,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
             const startRotation = () => {
               const rotate = () => {
                 // Slow the rotation slightly so the cinematic orbit feels calmer
-                map.setBearing((map.getBearing() + 0.015) % 360);
+                map.setBearing((map.getBearing() + 0.0075) % 360);
                 rotationFrameRef.current = requestAnimationFrame(rotate);
               };
               rotationFrameRef.current = requestAnimationFrame(rotate);
@@ -409,43 +401,6 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
     router.push(`/${locale}/map`);
   };
 
-  const handleHistory = () => {
-    if (typeof window === "undefined") return;
-    const win = window as unknown as WindowWithLenis;
-    const currentSlice = containerRef.current;
-    const nextSlice = currentSlice?.nextElementSibling as HTMLElement | null;
-
-    // First, gently scroll to (or keep) the bottom of the current slice,
-    // then after a short pause, continue into the next slice.
-    const scrollTo = (target: number | string) => {
-      if (win.lenis) {
-        win.lenis.scrollTo(target, { duration: 1 });
-      } else {
-        const top = typeof target === "number" ? target : document.body.scrollHeight;
-        window.scrollTo({ top, behavior: "smooth" });
-      }
-    };
-
-    if (currentSlice) {
-      const sliceRect = currentSlice.getBoundingClientRect();
-      const bottomTarget = sliceRect.top + window.scrollY + sliceRect.height - window.innerHeight;
-      scrollTo(bottomTarget);
-
-      if (nextSlice) {
-        const nextTarget = nextSlice.getBoundingClientRect().top + window.scrollY;
-        // Pause briefly at the bottom of the current slice before continuing.
-        window.setTimeout(() => {
-          scrollTo(nextTarget);
-        }, 900);
-      }
-    } else if (nextSlice) {
-      const nextTarget = nextSlice.getBoundingClientRect().top + window.scrollY;
-      scrollTo(nextTarget);
-    } else {
-      scrollTo("bottom");
-    }
-  };
-
   void selectedLocation;
 
   return (
@@ -458,12 +413,12 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
       className="relative md:flex md:flex-row"
     >
       {/* Map panel — sticky on mobile (map locks in place while text scrolls over), sticky left on desktop */}
-      <div className="sticky top-0 h-[100svh] w-full pointer-events-none md:pointer-events-auto md:w-1/2 md:h-screen md:shrink-0">
+      <div className="sticky top-0 h-[100svh] w-full pointer-events-none md:pointer-events-auto md:static md:w-1/2 md:h-auto md:min-h-full md:shrink-0">
         <div ref={mapContainerRef} className="w-full h-full" />
       </div>
 
       {/* Text panel — pulls up over sticky map on mobile (transparent bg), right panel on desktop */}
-      <div className="-mt-[100svh] min-h-[200vh] relative z-10 w-full bg-transparent pt-[55vh] px-8 pb-16 flex flex-col justify-start md:mt-0 md:min-h-0 md:z-auto md:w-1/2 md:bg-black md:flex md:flex-col md:justify-center md:pt-0 md:px-20 md:pb-0 text-white">
+      <div className="-mt-[100svh] relative z-10 w-full bg-gradient-to-b from-transparent via-gray-900/80 to-black pt-[25vh] px-8 pb-16 flex flex-col justify-start md:mt-0 md:z-auto md:w-1/2 md:bg-black md:flex md:flex-col md:justify-center md:pt-16 md:px-20 md:pb-16 text-white">
         {isFilled.richText(slice.primary.heading) && (
           <h2
             ref={headingRef}
@@ -503,28 +458,25 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
           </div>
         )}
 
-        {/* Action buttons — stack vertically on narrow screens, wrap if needed */}
-        <div className="mt-2 flex flex-col sm:flex-row sm:flex-wrap gap-4 sm:gap-5 items-stretch sm:items-center">
-          <button
-            onClick={handleExplore}
-            aria-label={t.ariaExplore}
-            className="font-bamba-bold rounded-[18px] px-6 md:px-10 h-14 md:h-16 flex-1 sm:flex-none flex items-center justify-center gap-3 md:gap-4 cursor-pointer shadow-[0_14px_30px_rgba(0,0,0,0.45)] hover:shadow-[0_10px_22px_rgba(0,0,0,0.4)] hover:-translate-y-0.5 text-sm md:text-lg tracking-[0.18em] transition-all duration-300 text-center"
-            style={{ backgroundColor: "#FACC15", color: "#000" }}
-          >
-            <Icon icon="material-symbols:map" width={24} />
-            <span className="max-w-full break-words">{t.buttonExplore}</span>
-          </button>
-
-          <button
-            onClick={handleHistory}
-            aria-label={t.ariaHistory}
-            className="font-bamba-bold rounded-[18px] px-6 md:px-10 h-14 md:h-16 flex-1 sm:flex-none flex items-center justify-center gap-3 md:gap-4 border-2 cursor-pointer hover:-translate-y-0.5 text-sm md:text-lg tracking-[0.18em] transition-all duration-300 text-center"
-            style={{ backgroundColor: "#000", borderColor: "#FACC15", color: "#FACC15" }}
-          >
-            <Icon icon="guidance:down-arrow" width={24} />
-            <span className="max-w-full break-words">{t.buttonHistory}</span>
-          </button>
-        </div>
+        <button
+          onClick={handleExplore}
+          aria-label={t.ariaExplore}
+          className="mt-2 bg-[#facc15] hover:bg-[#fbbf24] text-black font-switzer font-semibold px-10 py-4 rounded-2xl shadow-lg shadow-[rgba(0,0,0,0.25)] hover:shadow-[rgba(0,0,0,0.35)] hover:-translate-y-0.5 transition-all duration-300 flex items-center justify-center sm:justify-start gap-3 cursor-pointer text-center w-full sm:w-fit min-h-[56px]"
+        >
+          <Icon icon="material-symbols:map" width={24} />
+          <span className="text-lg md:text-xl tracking-[0.18em] uppercase">{t.buttonExplore}</span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" className="shrink-0">
+            <path
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeMiterlimit="10"
+              strokeWidth="1.5"
+              d="m14 16l4-4m0 0l-4-4m4 4H6"
+            />
+          </svg>
+        </button>
       </div>
     </section>
   );
