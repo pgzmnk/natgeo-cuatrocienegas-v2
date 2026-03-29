@@ -52,7 +52,7 @@ const CARD_ASPECT_RATIO = 9 / 16;
   <div className="p-4 flex-shrink-0">
     {/* Year subtitle */}
     <div className={`${subFont} ${subWeight} line-clamp-1 text-sm text-left text-white mb-1`}>
-      <RichText field={item.year_subtitle} config={{ textColor: '#ffffff', animated: false, maxWidth: '100%' }} />
+      <RichText field={item.subtitle} config={{ textColor: '#ffffff', animated: false, maxWidth: '100%' }} />
     </div>
 
     {/* Description */}
@@ -77,8 +77,8 @@ const FONTS = { switzer: 'font-switzer', bamba: 'font-bamba-bold', averia: 'font
 const WEIGHTS = { normal: 'font-normal', bold: 'font-bold', light: 'font-light', medium: 'font-medium' };
 
 // Computed from Prismic fields (with defaults):
-const subFont = FONTS[item.year_subtitle_font_family] ?? 'font-switzer';   // default: switzer
-const subWeight = WEIGHTS[item.year_subtitle_font_weight] ?? 'font-medium'; // default: medium
+const subFont = FONTS[item.subtitle_font_family] ?? 'font-bamba-bold';   // default: bamba
+const subWeight = WEIGHTS[item.subtitle_font_weight] ?? 'font-medium'; // default: medium
 const descFont = FONTS[item.description_font_family] ?? 'font-inter';       // default: inter
 const descWeight = WEIGHTS[item.description_font_weight] ?? 'font-normal';  // default: normal
 ```
@@ -173,7 +173,7 @@ className="text-sm font-medium text-[var(--color-pink)] font-poppins"
 
 ### 5. Prismic defaults (optional, no schema change needed)
 
-The Prismic `model.json` has `year_subtitle_font_family` defaulting to `"switzer"`. The changes above update the hardcoded fallback in code (`?? 'font-switzer'`) but do NOT change the Prismic schema. If an agent wants to update the Prismic field defaults to `bamba`/`averia`, that requires `npm run slicemachine` — coordinate with PG.
+The Prismic `model.json` has `subtitle_font_family` defaulting to `"bamba"`. Push schema changes with Slice Machine when coordinating with PG.
 
 For now, the fallback defaults in code are sufficient and no schema changes are needed.
 

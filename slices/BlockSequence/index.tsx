@@ -33,8 +33,9 @@ interface LegacyPhraseTypography {
 
 export type BlockSequenceProps = SliceComponentProps<Content.BlockSequenceSlice>;
 
-const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
-  const mainColor = (context as { mainColor?: string })?.mainColor || '#ffffff';
+const DEFAULT_TEXT_COLOR = '#FFE8E8';
+
+const BlockSequence: React.FC<BlockSequenceProps> = ({ slice }) => {
   const instanceId = useId();
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -55,7 +56,10 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
   const align = (primary.text_alignment as string) || legacyFirst?.text_alignment || 'center';
   const font = (primary.font_family as string) || legacyFirst?.font_family || 'switzer';
   const weight = (primary.font_weight as string) || legacyFirst?.font_weight || 'normal';
-  const color = (primary.text_color as string) || legacyFirst?.text_color || mainColor;
+  const color =
+    (isFilled.color(primary.text_color) ? primary.text_color : undefined)
+    || legacyFirst?.text_color
+    || DEFAULT_TEXT_COLOR;
 
   const isColor = slice.variation === 'default';
   const isMedia = slice.variation === 'mediaBackground';

@@ -1818,14 +1818,14 @@ export interface HorizontalScrollSliceDefaultPrimaryTimelineItem {
   year: prismic.KeyTextField;
 
   /**
-   * Year Subtitle field in *HorizontalScroll → Default → Primary → Timeline*
+   * Subtitle field in *HorizontalScroll → Default → Primary → Timeline*
    *
    * - **Field Type**: Rich Text
    * - **Placeholder**: e.g. A year of discovery
-   * - **API ID Path**: horizontal_scroll.default.primary.timeline[].year_subtitle
+   * - **API ID Path**: horizontal_scroll.default.primary.timeline[].subtitle
    * - **Documentation**: https://prismic.io/docs/fields/rich-text
    */
-  year_subtitle: prismic.RichTextField;
+  subtitle: prismic.RichTextField;
 
   /**
    * Description field in *HorizontalScroll → Default → Primary → Timeline*
@@ -1884,43 +1884,43 @@ export interface HorizontalScrollSliceDefaultPrimary {
   nav_icon: prismic.ImageField<never>;
 
   /**
-   * Year Subtitle Alignment field in *HorizontalScroll → Default → Primary*
+   * Subtitle Alignment field in *HorizontalScroll → Default → Primary*
    *
    * - **Field Type**: Select
    * - **Placeholder**: Select alignment
    * - **Default Value**: center
-   * - **API ID Path**: horizontal_scroll.default.primary.year_subtitle_alignment
+   * - **API ID Path**: horizontal_scroll.default.primary.subtitle_alignment
    * - **Documentation**: https://prismic.io/docs/fields/select
    */
-  year_subtitle_alignment: prismic.SelectField<
+  subtitle_alignment: prismic.SelectField<
     "left" | "center" | "right",
     "filled"
   >;
 
   /**
-   * Year Subtitle Font Family field in *HorizontalScroll → Default → Primary*
+   * Subtitle Font Family field in *HorizontalScroll → Default → Primary*
    *
    * - **Field Type**: Select
    * - **Placeholder**: Select font
-   * - **Default Value**: switzer
-   * - **API ID Path**: horizontal_scroll.default.primary.year_subtitle_font_family
+   * - **Default Value**: bamba
+   * - **API ID Path**: horizontal_scroll.default.primary.subtitle_font_family
    * - **Documentation**: https://prismic.io/docs/fields/select
    */
-  year_subtitle_font_family: prismic.SelectField<
+  subtitle_font_family: prismic.SelectField<
     "switzer" | "bamba" | "averia" | "inter",
     "filled"
   >;
 
   /**
-   * Year Subtitle Font Weight field in *HorizontalScroll → Default → Primary*
+   * Subtitle Font Weight field in *HorizontalScroll → Default → Primary*
    *
    * - **Field Type**: Select
    * - **Placeholder**: Select weight
    * - **Default Value**: medium
-   * - **API ID Path**: horizontal_scroll.default.primary.year_subtitle_font_weight
+   * - **API ID Path**: horizontal_scroll.default.primary.subtitle_font_weight
    * - **Documentation**: https://prismic.io/docs/fields/select
    */
-  year_subtitle_font_weight: prismic.SelectField<
+  subtitle_font_weight: prismic.SelectField<
     "normal" | "bold" | "light" | "medium",
     "filled"
   >;

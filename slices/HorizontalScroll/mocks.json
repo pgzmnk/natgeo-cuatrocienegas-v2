@@ -18,7 +18,7 @@
 								}
 							],
 							[
-								"year_subtitle",
+								"subtitle",
 								{
 									"__TYPE__": "FieldContent",
 									"value": "hot",
