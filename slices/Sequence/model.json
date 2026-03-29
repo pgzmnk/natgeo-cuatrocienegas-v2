@@ -12,83 +12,12 @@
       "description": "Default",
       "imageUrl": "",
       "primary": {
-        "nav_title": {
-          "type": "Text",
+        "lottie_file": {
+          "type": "Link",
           "config": {
-            "label": "Nav Title",
-            "placeholder": "Section name for navigation"
-          }
-        },
-        "nav_icon": {
-          "type": "Image",
-          "config": {
-            "label": "Nav Icon",
-            "constraint": { "width": 48, "height": 48 },
-            "thumbnails": []
-          }
-        },
-        "video_url": {
-          "type": "Text",
-          "config": {
-            "label": "Video URL",
-            "placeholder": "https://..."
-          }
-        },
-        "reverse": {
-          "type": "Boolean",
-          "config": {
-            "label": "Reverse Video",
-            "placeholder_false": "Forward",
-            "placeholder_true": "Reverse",
-            "default_value": false
-          }
-        },
-        "end_fade_out": {
-          "type": "Boolean",
-          "config": {
-            "label": "End Fade Out",
-            "placeholder_false": "Disabled",
-            "placeholder_true": "Enabled",
-            "default_value": false
-          }
-        },
-        "background_type": {
-          "type": "Select",
-          "config": {
-            "label": "Background Type",
-            "placeholder": "Select background type",
-            "options": [
-              "color",
-              "image"
-            ],
-            "default_value": "color"
-          }
-        },
-        "background_color": {
-          "type": "Color",
-          "config": {
-            "label": "Background Color",
-            "placeholder": "Select background color"
-          }
-        },
-        "background_image": {
-          "type": "Image",
-          "config": {
-            "label": "Background Image",
-            "constraint": {
-              "width": 1920,
-              "height": 1080
-            },
-            "thumbnails": []
-          }
-        },
-        "show_scroll_indicator": {
-          "type": "Boolean",
-          "config": {
-            "label": "Show Scroll Indicator",
-            "placeholder_false": "Hidden",
-            "placeholder_true": "Visible",
-            "default_value": true
+            "label": "Lottie File",
+            "placeholder": "Upload Lottie JSON file",
+            "select": "media"
           }
         },
         "text_items": {

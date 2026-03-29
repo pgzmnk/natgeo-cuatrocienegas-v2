@@ -20,6 +20,7 @@
     "gsap": "^3.13.0",
     "keen-slider": "^6.8.6",
     "lenis": "^1.3.15",
+    "lottie-web": "^5.13.0",
     "mapbox-3d-tiles": "github:yangjs6/mapbox-3d-tiles",
     "mapbox-gl": "^3.16.0",
     "motion": "^12.23.24",
