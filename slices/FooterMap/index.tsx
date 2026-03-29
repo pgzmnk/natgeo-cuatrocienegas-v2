@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useRef, useEffect, useState } from "react";
+import { FC, Fragment, useRef, useEffect, useState } from "react";
 import { SliceComponentProps } from "@prismicio/react";
 import { Content } from "@prismicio/client";
 import { useRouter } from "next/navigation";
@@ -256,23 +256,22 @@ const FooterMap: FC<FooterMapProps> = ({ slice }) => {
         <p
           style={{
             margin: 0,
-            display: "flex",
-            flexDirection: "column",
-            gap: "clamp(0.85rem, 2.8vw, 1.65rem)",
             fontFamily: "var(--font-bamba-bold, system-ui, sans-serif)",
             fontWeight: 700,
-            fontSize: "clamp(3rem, 9.5vw, 6.25rem)",
-            lineHeight: 1,
+            fontSize: "clamp(2rem, 5.5vw + 0.5rem, 4rem)",
+            lineHeight: 1.1,
             letterSpacing: "0.02em",
-            color: "rgba(255, 255, 255, 0.96)",
+            color: "var(--color-pink)",
+            overflowWrap: "break-word",
             textShadow:
               "0 2px 28px rgba(0,0,0,0.88), 0 1px 6px rgba(0,0,0,0.92), 0 0 2px rgba(0,0,0,1)",
           }}
         >
           {content.visitMapHintLines.map((line, i) => (
-            <span key={i} style={{ display: "block", lineHeight: 1 }}>
+            <Fragment key={i}>
+              {i > 0 ? <br /> : null}
               {line}
-            </span>
+            </Fragment>
           ))}
         </p>
       </div>
