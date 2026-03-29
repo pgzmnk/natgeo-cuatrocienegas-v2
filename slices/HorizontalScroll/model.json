@@ -27,6 +27,88 @@
             "thumbnails": []
           }
         },
+        "year_subtitle_alignment": {
+          "type": "Select",
+          "config": {
+            "label": "Year Subtitle Alignment",
+            "placeholder": "Select alignment",
+            "options": [
+              "left",
+              "center",
+              "right"
+            ],
+            "default_value": "center"
+          }
+        },
+        "year_subtitle_font_family": {
+          "type": "Select",
+          "config": {
+            "label": "Year Subtitle Font Family",
+            "placeholder": "Select font",
+            "options": [
+              "switzer",
+              "bamba",
+              "averia",
+              "inter"
+            ],
+            "default_value": "switzer"
+          }
+        },
+        "year_subtitle_font_weight": {
+          "type": "Select",
+          "config": {
+            "label": "Year Subtitle Font Weight",
+            "placeholder": "Select weight",
+            "options": [
+              "normal",
+              "bold",
+              "light",
+              "medium"
+            ],
+            "default_value": "medium"
+          }
+        },
+        "description_alignment": {
+          "type": "Select",
+          "config": {
+            "label": "Description Alignment",
+            "placeholder": "Select alignment",
+            "options": [
+              "left",
+              "center",
+              "right"
+            ],
+            "default_value": "center"
+          }
+        },
+        "description_font_family": {
+          "type": "Select",
+          "config": {
+            "label": "Description Font Family",
+            "placeholder": "Select font",
+            "options": [
+              "switzer",
+              "bamba",
+              "averia",
+              "inter"
+            ],
+            "default_value": "inter"
+          }
+        },
+        "description_font_weight": {
+          "type": "Select",
+          "config": {
+            "label": "Description Font Weight",
+            "placeholder": "Select weight",
+            "options": [
+              "normal",
+              "bold",
+              "light",
+              "medium"
+            ],
+            "default_value": "normal"
+          }
+        },
         "timeline": {
           "type": "Group",
           "config": {
@@ -71,47 +153,6 @@
                   ]
                 }
               },
-              "year_subtitle_alignment": {
-                "type": "Select",
-                "config": {
-                  "label": "Year Subtitle Alignment",
-                  "placeholder": "Select alignment",
-                  "options": [
-                    "left",
-                    "center",
-                    "right"
-                  ],
-                  "default_value": "center"
-                }
-              },
-              "year_subtitle_font_family": {
-                "type": "Select",
-                "config": {
-                  "label": "Year Subtitle Font Family",
-                  "placeholder": "Select font",
-                  "options": [
-                    "switzer",
-                    "bamba",
-                    "averia",
-                    "inter"
-                  ],
-                  "default_value": "switzer"
-                }
-              },
-              "year_subtitle_font_weight": {
-                "type": "Select",
-                "config": {
-                  "label": "Year Subtitle Font Weight",
-                  "placeholder": "Select weight",
-                  "options": [
-                    "normal",
-                    "bold",
-                    "light",
-                    "medium"
-                  ],
-                  "default_value": "medium"
-                }
-              },
               "description": {
                 "type": "StructuredText",
                 "config": {
@@ -123,47 +164,6 @@
                     "quote",
                     "highlight"
                   ]
-                }
-              },
-              "description_alignment": {
-                "type": "Select",
-                "config": {
-                  "label": "Description Alignment",
-                  "placeholder": "Select alignment",
-                  "options": [
-                    "left",
-                    "center",
-                    "right"
-                  ],
-                  "default_value": "center"
-                }
-              },
-              "description_font_family": {
-                "type": "Select",
-                "config": {
-                  "label": "Description Font Family",
-                  "placeholder": "Select font",
-                  "options": [
-                    "switzer",
-                    "bamba",
-                    "averia",
-                    "inter"
-                  ],
-                  "default_value": "inter"
-                }
-              },
-              "description_font_weight": {
-                "type": "Select",
-                "config": {
-                  "label": "Description Font Weight",
-                  "placeholder": "Select weight",
-                  "options": [
-                    "normal",
-                    "bold",
-                    "light",
-                    "medium"
-                  ],
-                  "default_value": "normal"
                 }
               },
               "image": {

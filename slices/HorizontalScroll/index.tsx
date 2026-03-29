@@ -1,7 +1,7 @@
 'use client';
 
-import { FC, useRef, useCallback, useState, useEffect, ReactNode } from 'react';
-import { Content, ImageField, RichTextField, LinkField, isFilled } from '@prismicio/client';
+import { FC, useRef, useCallback, useState, useEffect } from 'react';
+import { Content, isFilled } from '@prismicio/client';
 import { SliceComponentProps } from '@prismicio/react';
 import { PrismicNextImage } from '@prismicio/next';
 import { gsap } from 'gsap';
@@ -15,24 +15,13 @@ import { useSearchParams } from 'next/navigation';
 import usePinnedScroll from '@/hooks/usePinnedScroll';
 import useHydrationReady from '@/hooks/useHydrationReady';
 import SharePopup from '@/components/SharePopup';
+import type { TextAlignment } from '@/config/typography';
 
 if (typeof window !== 'undefined') gsap.registerPlugin(ScrollTrigger);
 
 export type HorizontalScrollProps = SliceComponentProps<Content.HorizontalScrollSlice>;
 
-interface TimelineItem {
-  article?: LinkField;
-  section_id?: string;
-  year: string;
-  year_subtitle: RichTextField;
-  year_subtitle_font_family?: string;
-  year_subtitle_font_weight?: string;
-  description: RichTextField;
-  description_font_family?: string;
-  description_font_weight?: string;
-  image: ImageField;
-  image_fit?: 'cover' | 'contain';
-}
+type TimelineItem = Content.HorizontalScrollSliceDefaultPrimaryTimelineItem;
 
 const FONTS: Record<string, string> = {
   switzer: 'font-switzer',
@@ -86,8 +75,16 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
   const searchParams = useSearchParams();
 
-  const timeline = slice.primary.timeline as TimelineItem[] | undefined;
+  const timeline = slice.primary.timeline;
   const count = timeline?.length ?? 0;
+
+  const p = slice.primary;
+  const subFont = FONTS[p.year_subtitle_font_family ?? 'switzer'] ?? 'font-switzer';
+  const subWeight = WEIGHTS[p.year_subtitle_font_weight ?? 'medium'] ?? 'font-medium';
+  const descFont = FONTS[p.description_font_family ?? 'inter'] ?? 'font-inter';
+  const descWeight = WEIGHTS[p.description_font_weight ?? 'normal'] ?? 'font-normal';
+  const yearSubtitleTextAlign = (p.year_subtitle_alignment ?? 'center') as TextAlignment;
+  const descriptionTextAlign = (p.description_alignment ?? 'center') as TextAlignment;
   const ready = useHydrationReady(count > 0);
   const cardWidth = isMobile ? CARD_WIDTH_MOBILE : CARD_WIDTH_DESKTOP;
 
@@ -246,8 +243,6 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
             {timeline.map((item, i) => {
               const href = getArticleHref(item);
               const isActive = i === activeIdx;
-              const descFont = FONTS[item.description_font_family ?? ''] ?? 'font-inter';
-              const descWeight = WEIGHTS[item.description_font_weight ?? ''] ?? 'font-normal';
               const imageFit = item.image_fit === 'contain' ? 'object-contain' : 'object-cover';
 
               return (
@@ -267,8 +262,8 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
                     </div>
                     <div className="p-4 flex-shrink-0">
                       <div className="flex items-start justify-between gap-3 mb-2">
-                        <div className="min-w-0 flex-1 font-bamba-bold text-xs sm:text-sm font-medium line-clamp-2">
-                          <RichText field={item.year_subtitle} config={{ textColor: '#ffffff', textAlign: 'text-left', animated: false, maxWidth: '100%' }} />
+                        <div className={`min-w-0 flex-1 ${subFont} ${subWeight} text-xs sm:text-sm line-clamp-2`}>
+                          <RichText field={item.year_subtitle} config={{ textColor: '#ffffff', textAlign: yearSubtitleTextAlign, animated: false, maxWidth: '100%' }} />
                         </div>
                         <button
                           onClick={e => {
@@ -286,7 +281,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
                         </button>
                       </div>
                       <div className={`${descFont} ${descWeight} text-xs sm:text-sm leading-relaxed mb-3`}>
-                        <RichText field={item.description} config={{ textColor: 'rgba(255,255,255,0.7)', textAlign: 'text-left', animated: false, maxWidth: '100%' }} />
+                        <RichText field={item.description} config={{ textColor: 'rgba(255,255,255,0.7)', textAlign: descriptionTextAlign, animated: false, maxWidth: '100%' }} />
                       </div>
                       {href ? (
                         <div className="pt-3 border-t border-white/10">

@@ -21,6 +21,10 @@ const ALIGNS: Record<string, 'text-left' | 'text-center' | 'text-right'> = { lef
 interface SplitInstance { lines: HTMLElement[]; revert: () => void; }
 interface PhraseItem {
   phrase: Content.BlockSequenceSliceDefaultPrimaryPhraseItem['phrase'];
+}
+
+/** Old API nested these on each phrase row; used as fallback until documents are re-saved. */
+interface LegacyPhraseTypography {
   text_alignment?: string;
   font_family?: string;
   font_weight?: string;
@@ -45,6 +49,13 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
   const phrases = useMemo(() => (slice.primary.phrase as PhraseItem[] | undefined) || [], [slice.primary.phrase]);
   const count = phrases.length;
   const ready = useHydrationReady(count > 0);
+
+  const primary = slice.primary;
+  const legacyFirst = phrases[0] as PhraseItem & LegacyPhraseTypography;
+  const align = (primary.text_alignment as string) || legacyFirst?.text_alignment || 'center';
+  const font = (primary.font_family as string) || legacyFirst?.font_family || 'switzer';
+  const weight = (primary.font_weight as string) || legacyFirst?.font_weight || 'normal';
+  const color = (primary.text_color as string) || legacyFirst?.text_color || mainColor;
 
   const isColor = slice.variation === 'default';
   const isMedia = slice.variation === 'mediaBackground';
@@ -189,11 +200,6 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice, context }) => {
         )}
         <div className="relative w-full h-full z-10">
           {phrases.map((item, i) => {
-            const align = (item.text_alignment as string) || 'center';
-            const font = (item.font_family as string) || 'switzer';
-            const weight = (item.font_weight as string) || 'normal';
-            const color = (item.text_color as string) || mainColor;
-
             return (
               <div key={i} ref={el => { phraseRefs.current[i] = el; }} className="absolute inset-0 w-full h-full flex items-center justify-center pointer-events-none opacity-0 invisible" data-phrase-index={i}>
                 <div className={`max-w-6xl mx-auto section-cinematic-content ${WEIGHTS[weight] || 'font-normal'}`}>

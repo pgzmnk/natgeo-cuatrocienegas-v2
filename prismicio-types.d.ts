@@ -1274,55 +1274,6 @@ export interface BlockSequenceSliceDefaultPrimaryPhraseItem {
    * - **Documentation**: https://prismic.io/docs/fields/rich-text
    */
   phrase: prismic.RichTextField;
-
-  /**
-   * Text Alignment field in *Block Sequence → Color Background → Primary → Phrases*
-   *
-   * - **Field Type**: Select
-   * - **Placeholder**: Select alignment
-   * - **Default Value**: center
-   * - **API ID Path**: block_sequence.default.primary.phrase[].text_alignment
-   * - **Documentation**: https://prismic.io/docs/fields/select
-   */
-  text_alignment: prismic.SelectField<"left" | "center" | "right", "filled">;
-
-  /**
-   * Font Family field in *Block Sequence → Color Background → Primary → Phrases*
-   *
-   * - **Field Type**: Select
-   * - **Placeholder**: Select font
-   * - **Default Value**: switzer
-   * - **API ID Path**: block_sequence.default.primary.phrase[].font_family
-   * - **Documentation**: https://prismic.io/docs/fields/select
-   */
-  font_family: prismic.SelectField<
-    "switzer" | "bamba" | "averia" | "inter",
-    "filled"
-  >;
-
-  /**
-   * Font Weight field in *Block Sequence → Color Background → Primary → Phrases*
-   *
-   * - **Field Type**: Select
-   * - **Placeholder**: Select weight
-   * - **Default Value**: normal
-   * - **API ID Path**: block_sequence.default.primary.phrase[].font_weight
-   * - **Documentation**: https://prismic.io/docs/fields/select
-   */
-  font_weight: prismic.SelectField<
-    "normal" | "bold" | "light" | "medium",
-    "filled"
-  >;
-
-  /**
-   * Text Color field in *Block Sequence → Color Background → Primary → Phrases*
-   *
-   * - **Field Type**: Color
-   * - **Placeholder**: Select text color
-   * - **API ID Path**: block_sequence.default.primary.phrase[].text_color
-   * - **Documentation**: https://prismic.io/docs/fields/color
-   */
-  text_color: prismic.ColorField;
 }
 
 /**
@@ -1338,55 +1289,6 @@ export interface BlockSequenceSliceMediaBackgroundPrimaryPhraseItem {
    * - **Documentation**: https://prismic.io/docs/fields/rich-text
    */
   phrase: prismic.RichTextField;
-
-  /**
-   * Text Alignment field in *Block Sequence → Media Background (Image/Video) → Primary → Phrases*
-   *
-   * - **Field Type**: Select
-   * - **Placeholder**: Select alignment
-   * - **Default Value**: center
-   * - **API ID Path**: block_sequence.mediaBackground.primary.phrase[].text_alignment
-   * - **Documentation**: https://prismic.io/docs/fields/select
-   */
-  text_alignment: prismic.SelectField<"left" | "center" | "right", "filled">;
-
-  /**
-   * Font Family field in *Block Sequence → Media Background (Image/Video) → Primary → Phrases*
-   *
-   * - **Field Type**: Select
-   * - **Placeholder**: Select font
-   * - **Default Value**: switzer
-   * - **API ID Path**: block_sequence.mediaBackground.primary.phrase[].font_family
-   * - **Documentation**: https://prismic.io/docs/fields/select
-   */
-  font_family: prismic.SelectField<
-    "switzer" | "bamba" | "averia" | "inter",
-    "filled"
-  >;
-
-  /**
-   * Font Weight field in *Block Sequence → Media Background (Image/Video) → Primary → Phrases*
-   *
-   * - **Field Type**: Select
-   * - **Placeholder**: Select weight
-   * - **Default Value**: normal
-   * - **API ID Path**: block_sequence.mediaBackground.primary.phrase[].font_weight
-   * - **Documentation**: https://prismic.io/docs/fields/select
-   */
-  font_weight: prismic.SelectField<
-    "normal" | "bold" | "light" | "medium",
-    "filled"
-  >;
-
-  /**
-   * Text Color field in *Block Sequence → Media Background (Image/Video) → Primary → Phrases*
-   *
-   * - **Field Type**: Color
-   * - **Placeholder**: Select text color
-   * - **API ID Path**: block_sequence.mediaBackground.primary.phrase[].text_color
-   * - **Documentation**: https://prismic.io/docs/fields/color
-   */
-  text_color: prismic.ColorField;
 }
 
 /**
@@ -1402,55 +1304,6 @@ export interface BlockSequenceSliceEmbedBackgroundPrimaryPhraseItem {
    * - **Documentation**: https://prismic.io/docs/fields/rich-text
    */
   phrase: prismic.RichTextField;
-
-  /**
-   * Text Alignment field in *Block Sequence → Embed Background (YouTube/Vimeo) → Primary → Phrases*
-   *
-   * - **Field Type**: Select
-   * - **Placeholder**: Select alignment
-   * - **Default Value**: center
-   * - **API ID Path**: block_sequence.embedBackground.primary.phrase[].text_alignment
-   * - **Documentation**: https://prismic.io/docs/fields/select
-   */
-  text_alignment: prismic.SelectField<"left" | "center" | "right", "filled">;
-
-  /**
-   * Font Family field in *Block Sequence → Embed Background (YouTube/Vimeo) → Primary → Phrases*
-   *
-   * - **Field Type**: Select
-   * - **Placeholder**: Select font
-   * - **Default Value**: switzer
-   * - **API ID Path**: block_sequence.embedBackground.primary.phrase[].font_family
-   * - **Documentation**: https://prismic.io/docs/fields/select
-   */
-  font_family: prismic.SelectField<
-    "switzer" | "bamba" | "averia" | "inter",
-    "filled"
-  >;
-
-  /**
-   * Font Weight field in *Block Sequence → Embed Background (YouTube/Vimeo) → Primary → Phrases*
-   *
-   * - **Field Type**: Select
-   * - **Placeholder**: Select weight
-   * - **Default Value**: normal
-   * - **API ID Path**: block_sequence.embedBackground.primary.phrase[].font_weight
-   * - **Documentation**: https://prismic.io/docs/fields/select
-   */
-  font_weight: prismic.SelectField<
-    "normal" | "bold" | "light" | "medium",
-    "filled"
-  >;
-
-  /**
-   * Text Color field in *Block Sequence → Embed Background (YouTube/Vimeo) → Primary → Phrases*
-   *
-   * - **Field Type**: Color
-   * - **Placeholder**: Select text color
-   * - **API ID Path**: block_sequence.embedBackground.primary.phrase[].text_color
-   * - **Documentation**: https://prismic.io/docs/fields/color
-   */
-  text_color: prismic.ColorField;
 }
 
 /**
@@ -1476,6 +1329,55 @@ export interface BlockSequenceSliceDefaultPrimary {
    * - **Documentation**: https://prismic.io/docs/fields/image
    */
   nav_icon: prismic.ImageField<never>;
+
+  /**
+   * Text Alignment field in *Block Sequence → Color Background → Primary*
+   *
+   * - **Field Type**: Select
+   * - **Placeholder**: Select alignment
+   * - **Default Value**: center
+   * - **API ID Path**: block_sequence.default.primary.text_alignment
+   * - **Documentation**: https://prismic.io/docs/fields/select
+   */
+  text_alignment: prismic.SelectField<"left" | "center" | "right", "filled">;
+
+  /**
+   * Font Family field in *Block Sequence → Color Background → Primary*
+   *
+   * - **Field Type**: Select
+   * - **Placeholder**: Select font
+   * - **Default Value**: switzer
+   * - **API ID Path**: block_sequence.default.primary.font_family
+   * - **Documentation**: https://prismic.io/docs/fields/select
+   */
+  font_family: prismic.SelectField<
+    "switzer" | "bamba" | "averia" | "inter",
+    "filled"
+  >;
+
+  /**
+   * Font Weight field in *Block Sequence → Color Background → Primary*
+   *
+   * - **Field Type**: Select
+   * - **Placeholder**: Select weight
+   * - **Default Value**: normal
+   * - **API ID Path**: block_sequence.default.primary.font_weight
+   * - **Documentation**: https://prismic.io/docs/fields/select
+   */
+  font_weight: prismic.SelectField<
+    "normal" | "bold" | "light" | "medium",
+    "filled"
+  >;
+
+  /**
+   * Text Color field in *Block Sequence → Color Background → Primary*
+   *
+   * - **Field Type**: Color
+   * - **Placeholder**: Select text color
+   * - **API ID Path**: block_sequence.default.primary.text_color
+   * - **Documentation**: https://prismic.io/docs/fields/color
+   */
+  text_color: prismic.ColorField;
 
   /**
    * Phrases field in *Block Sequence → Color Background → Primary*
@@ -1536,6 +1438,55 @@ export interface BlockSequenceSliceMediaBackgroundPrimary {
    * - **Documentation**: https://prismic.io/docs/fields/image
    */
   nav_icon: prismic.ImageField<never>;
+
+  /**
+   * Text Alignment field in *Block Sequence → Media Background (Image/Video) → Primary*
+   *
+   * - **Field Type**: Select
+   * - **Placeholder**: Select alignment
+   * - **Default Value**: center
+   * - **API ID Path**: block_sequence.mediaBackground.primary.text_alignment
+   * - **Documentation**: https://prismic.io/docs/fields/select
+   */
+  text_alignment: prismic.SelectField<"left" | "center" | "right", "filled">;
+
+  /**
+   * Font Family field in *Block Sequence → Media Background (Image/Video) → Primary*
+   *
+   * - **Field Type**: Select
+   * - **Placeholder**: Select font
+   * - **Default Value**: switzer
+   * - **API ID Path**: block_sequence.mediaBackground.primary.font_family
+   * - **Documentation**: https://prismic.io/docs/fields/select
+   */
+  font_family: prismic.SelectField<
+    "switzer" | "bamba" | "averia" | "inter",
+    "filled"
+  >;
+
+  /**
+   * Font Weight field in *Block Sequence → Media Background (Image/Video) → Primary*
+   *
+   * - **Field Type**: Select
+   * - **Placeholder**: Select weight
+   * - **Default Value**: normal
+   * - **API ID Path**: block_sequence.mediaBackground.primary.font_weight
+   * - **Documentation**: https://prismic.io/docs/fields/select
+   */
+  font_weight: prismic.SelectField<
+    "normal" | "bold" | "light" | "medium",
+    "filled"
+  >;
+
+  /**
+   * Text Color field in *Block Sequence → Media Background (Image/Video) → Primary*
+   *
+   * - **Field Type**: Color
+   * - **Placeholder**: Select text color
+   * - **API ID Path**: block_sequence.mediaBackground.primary.text_color
+   * - **Documentation**: https://prismic.io/docs/fields/color
+   */
+  text_color: prismic.ColorField;
 
   /**
    * Phrases field in *Block Sequence → Media Background (Image/Video) → Primary*
@@ -1599,6 +1550,55 @@ export interface BlockSequenceSliceEmbedBackgroundPrimary {
    * - **Documentation**: https://prismic.io/docs/fields/image
    */
   nav_icon: prismic.ImageField<never>;
+
+  /**
+   * Text Alignment field in *Block Sequence → Embed Background (YouTube/Vimeo) → Primary*
+   *
+   * - **Field Type**: Select
+   * - **Placeholder**: Select alignment
+   * - **Default Value**: center
+   * - **API ID Path**: block_sequence.embedBackground.primary.text_alignment
+   * - **Documentation**: https://prismic.io/docs/fields/select
+   */
+  text_alignment: prismic.SelectField<"left" | "center" | "right", "filled">;
+
+  /**
+   * Font Family field in *Block Sequence → Embed Background (YouTube/Vimeo) → Primary*
+   *
+   * - **Field Type**: Select
+   * - **Placeholder**: Select font
+   * - **Default Value**: switzer
+   * - **API ID Path**: block_sequence.embedBackground.primary.font_family
+   * - **Documentation**: https://prismic.io/docs/fields/select
+   */
+  font_family: prismic.SelectField<
+    "switzer" | "bamba" | "averia" | "inter",
+    "filled"
+  >;
+
+  /**
+   * Font Weight field in *Block Sequence → Embed Background (YouTube/Vimeo) → Primary*
+   *
+   * - **Field Type**: Select
+   * - **Placeholder**: Select weight
+   * - **Default Value**: normal
+   * - **API ID Path**: block_sequence.embedBackground.primary.font_weight
+   * - **Documentation**: https://prismic.io/docs/fields/select
+   */
+  font_weight: prismic.SelectField<
+    "normal" | "bold" | "light" | "medium",
+    "filled"
+  >;
+
+  /**
+   * Text Color field in *Block Sequence → Embed Background (YouTube/Vimeo) → Primary*
+   *
+   * - **Field Type**: Color
+   * - **Placeholder**: Select text color
+   * - **API ID Path**: block_sequence.embedBackground.primary.text_color
+   * - **Documentation**: https://prismic.io/docs/fields/color
+   */
+  text_color: prismic.ColorField;
 
   /**
    * Phrases field in *Block Sequence → Embed Background (YouTube/Vimeo) → Primary*
@@ -1828,48 +1828,6 @@ export interface HorizontalScrollSliceDefaultPrimaryTimelineItem {
   year_subtitle: prismic.RichTextField;
 
   /**
-   * Year Subtitle Alignment field in *HorizontalScroll → Default → Primary → Timeline*
-   *
-   * - **Field Type**: Select
-   * - **Placeholder**: Select alignment
-   * - **Default Value**: center
-   * - **API ID Path**: horizontal_scroll.default.primary.timeline[].year_subtitle_alignment
-   * - **Documentation**: https://prismic.io/docs/fields/select
-   */
-  year_subtitle_alignment: prismic.SelectField<
-    "left" | "center" | "right",
-    "filled"
-  >;
-
-  /**
-   * Year Subtitle Font Family field in *HorizontalScroll → Default → Primary → Timeline*
-   *
-   * - **Field Type**: Select
-   * - **Placeholder**: Select font
-   * - **Default Value**: switzer
-   * - **API ID Path**: horizontal_scroll.default.primary.timeline[].year_subtitle_font_family
-   * - **Documentation**: https://prismic.io/docs/fields/select
-   */
-  year_subtitle_font_family: prismic.SelectField<
-    "switzer" | "bamba" | "averia" | "inter",
-    "filled"
-  >;
-
-  /**
-   * Year Subtitle Font Weight field in *HorizontalScroll → Default → Primary → Timeline*
-   *
-   * - **Field Type**: Select
-   * - **Placeholder**: Select weight
-   * - **Default Value**: medium
-   * - **API ID Path**: horizontal_scroll.default.primary.timeline[].year_subtitle_font_weight
-   * - **Documentation**: https://prismic.io/docs/fields/select
-   */
-  year_subtitle_font_weight: prismic.SelectField<
-    "normal" | "bold" | "light" | "medium",
-    "filled"
-  >;
-
-  /**
    * Description field in *HorizontalScroll → Default → Primary → Timeline*
    *
    * - **Field Type**: Rich Text
@@ -1878,48 +1836,6 @@ export interface HorizontalScrollSliceDefaultPrimaryTimelineItem {
    * - **Documentation**: https://prismic.io/docs/fields/rich-text
    */
   description: prismic.RichTextField;
-
-  /**
-   * Description Alignment field in *HorizontalScroll → Default → Primary → Timeline*
-   *
-   * - **Field Type**: Select
-   * - **Placeholder**: Select alignment
-   * - **Default Value**: center
-   * - **API ID Path**: horizontal_scroll.default.primary.timeline[].description_alignment
-   * - **Documentation**: https://prismic.io/docs/fields/select
-   */
-  description_alignment: prismic.SelectField<
-    "left" | "center" | "right",
-    "filled"
-  >;
-
-  /**
-   * Description Font Family field in *HorizontalScroll → Default → Primary → Timeline*
-   *
-   * - **Field Type**: Select
-   * - **Placeholder**: Select font
-   * - **Default Value**: inter
-   * - **API ID Path**: horizontal_scroll.default.primary.timeline[].description_font_family
-   * - **Documentation**: https://prismic.io/docs/fields/select
-   */
-  description_font_family: prismic.SelectField<
-    "switzer" | "bamba" | "averia" | "inter",
-    "filled"
-  >;
-
-  /**
-   * Description Font Weight field in *HorizontalScroll → Default → Primary → Timeline*
-   *
-   * - **Field Type**: Select
-   * - **Placeholder**: Select weight
-   * - **Default Value**: normal
-   * - **API ID Path**: horizontal_scroll.default.primary.timeline[].description_font_weight
-   * - **Documentation**: https://prismic.io/docs/fields/select
-   */
-  description_font_weight: prismic.SelectField<
-    "normal" | "bold" | "light" | "medium",
-    "filled"
-  >;
 
   /**
    * Image field in *HorizontalScroll → Default → Primary → Timeline*
@@ -1966,6 +1882,90 @@ export interface HorizontalScrollSliceDefaultPrimary {
    * - **Documentation**: https://prismic.io/docs/fields/image
    */
   nav_icon: prismic.ImageField<never>;
+
+  /**
+   * Year Subtitle Alignment field in *HorizontalScroll → Default → Primary*
+   *
+   * - **Field Type**: Select
+   * - **Placeholder**: Select alignment
+   * - **Default Value**: center
+   * - **API ID Path**: horizontal_scroll.default.primary.year_subtitle_alignment
+   * - **Documentation**: https://prismic.io/docs/fields/select
+   */
+  year_subtitle_alignment: prismic.SelectField<
+    "left" | "center" | "right",
+    "filled"
+  >;
+
+  /**
+   * Year Subtitle Font Family field in *HorizontalScroll → Default → Primary*
+   *
+   * - **Field Type**: Select
+   * - **Placeholder**: Select font
+   * - **Default Value**: switzer
+   * - **API ID Path**: horizontal_scroll.default.primary.year_subtitle_font_family
+   * - **Documentation**: https://prismic.io/docs/fields/select
+   */
+  year_subtitle_font_family: prismic.SelectField<
+    "switzer" | "bamba" | "averia" | "inter",
+    "filled"
+  >;
+
+  /**
+   * Year Subtitle Font Weight field in *HorizontalScroll → Default → Primary*
+   *
+   * - **Field Type**: Select
+   * - **Placeholder**: Select weight
+   * - **Default Value**: medium
+   * - **API ID Path**: horizontal_scroll.default.primary.year_subtitle_font_weight
+   * - **Documentation**: https://prismic.io/docs/fields/select
+   */
+  year_subtitle_font_weight: prismic.SelectField<
+    "normal" | "bold" | "light" | "medium",
+    "filled"
+  >;
+
+  /**
+   * Description Alignment field in *HorizontalScroll → Default → Primary*
+   *
+   * - **Field Type**: Select
+   * - **Placeholder**: Select alignment
+   * - **Default Value**: center
+   * - **API ID Path**: horizontal_scroll.default.primary.description_alignment
+   * - **Documentation**: https://prismic.io/docs/fields/select
+   */
+  description_alignment: prismic.SelectField<
+    "left" | "center" | "right",
+    "filled"
+  >;
+
+  /**
+   * Description Font Family field in *HorizontalScroll → Default → Primary*
+   *
+   * - **Field Type**: Select
+   * - **Placeholder**: Select font
+   * - **Default Value**: inter
+   * - **API ID Path**: horizontal_scroll.default.primary.description_font_family
+   * - **Documentation**: https://prismic.io/docs/fields/select
+   */
+  description_font_family: prismic.SelectField<
+    "switzer" | "bamba" | "averia" | "inter",
+    "filled"
+  >;
+
+  /**
+   * Description Font Weight field in *HorizontalScroll → Default → Primary*
+   *
+   * - **Field Type**: Select
+   * - **Placeholder**: Select weight
+   * - **Default Value**: normal
+   * - **API ID Path**: horizontal_scroll.default.primary.description_font_weight
+   * - **Documentation**: https://prismic.io/docs/fields/select
+   */
+  description_font_weight: prismic.SelectField<
+    "normal" | "bold" | "light" | "medium",
+    "filled"
+  >;
 
   /**
    * Timeline field in *HorizontalScroll → Default → Primary*
