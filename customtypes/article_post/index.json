@@ -71,10 +71,7 @@
           "label": "Content Category",
           "placeholder": "",
           "default_value": "article",
-          "options": [
-            "article",
-            "gallery"
-          ]
+          "options": ["article", "gallery"]
         }
       },
       "name": {
