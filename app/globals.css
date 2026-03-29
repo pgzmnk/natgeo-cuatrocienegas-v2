@@ -37,6 +37,7 @@
   --z-modal: 9999;
   --z-modal-sidebar: 10002;
   --z-modal-chrome: 10003;
+  --z-map-home: 10004;
 }
 
 @import "tailwindcss";
