@@ -28,7 +28,7 @@ const createArticleMarkerEl = (loc: LocationData): HTMLDivElement => {
   const label = document.createElement("div");
   label.textContent = loc.title || loc.name;
   label.style.cssText =
-    "margin-left:6px;padding:6px 10px;background:rgba(0,0,0,0.82);color:#FFE8E8;border-radius:4px;font-size:24px;font-weight:600;line-height:1.1;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.22);transition:all 0.2s;font-family:system-ui,-apple-system,sans-serif;";
+    "margin-left:6px;padding:6px 10px;background:rgba(0,0,0,0.82);color:#FFE8E8;border-radius:4px;font-size:24px;font-weight:600;line-height:1.1;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.22);transition:all 0.2s;font-family:var(--font-averia-serif-libre,serif);";
 
   el.addEventListener("mouseenter", () => {
     dot.style.transform = "scale(1.2)";
@@ -253,27 +253,38 @@ const FooterMap: FC<FooterMapProps> = ({ slice }) => {
           textAlign: "left",
         }}
       >
-        <p
+        <div
           style={{
-            margin: 0,
-            fontFamily: "var(--font-bamba-bold, system-ui, sans-serif)",
-            fontWeight: 700,
-            fontSize: "clamp(2rem, 5.5vw + 0.5rem, 4rem)",
-            lineHeight: 1.1,
-            letterSpacing: "0.02em",
-            color: "var(--color-pink)",
-            overflowWrap: "break-word",
-            textShadow:
-              "0 2px 28px rgba(0,0,0,0.88), 0 1px 6px rgba(0,0,0,0.92), 0 0 2px rgba(0,0,0,1)",
+            display: "inline-block",
+            maxWidth: "100%",
+            padding: "clamp(0.6rem, 1.8vw, 1rem) clamp(0.85rem, 2.5vw, 1.35rem)",
+            borderRadius: "14px",
+            background: "rgba(0,0,0,0.1)",
+            boxDecorationBreak: "clone",
+            WebkitBoxDecorationBreak: "clone",
           }}
         >
-          {content.visitMapHintLines.map((line, i) => (
-            <Fragment key={i}>
-              {i > 0 ? <br /> : null}
-              {line}
-            </Fragment>
-          ))}
-        </p>
+          <p
+            style={{
+              margin: 0,
+              fontFamily: "var(--font-bamba-bold, system-ui, sans-serif)",
+              fontWeight: 700,
+              fontSize: "clamp(2rem, 5.5vw + 0.5rem, 4rem)",
+              lineHeight: 1.1,
+              letterSpacing: "0.02em",
+              color: "var(--color-pink)",
+              overflowWrap: "break-word",
+              textShadow: "0 1px 3px rgba(0,0,0,0.35)",
+            }}
+          >
+            {content.visitMapHintLines.map((line, i) => (
+              <Fragment key={i}>
+                {i > 0 ? <br /> : null}
+                {line}
+              </Fragment>
+            ))}
+          </p>
+        </div>
       </div>
 
       {/* Footer content overlaid at the bottom with a gradient scrim */}

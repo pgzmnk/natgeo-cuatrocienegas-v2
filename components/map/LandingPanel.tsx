@@ -116,7 +116,7 @@ export const LandingPanelContent: React.FC<LandingPanelContentProps> = ({
                         Cuatro Ciénegas
                     </h1>
                     <p style={{
-                        fontFamily: 'var(--font-switzer, sans-serif)',
+                        fontFamily: 'var(--font-averia-serif-libre, serif)',
                         fontSize: '13px',
                         color: 'rgba(0,0,0,0.7)',
                         margin: '6px 0 0',

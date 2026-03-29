@@ -51,7 +51,7 @@ const createArticleMarkerEl = (loc: LocationData): HTMLDivElement => {
   const label = document.createElement("div");
   label.textContent = loc.title || loc.name;
   label.style.cssText =
-    "margin-left:8px;padding:4px 8px;background:rgba(0,0,0,0.8);color:#FFE8E8;border-radius:4px;font-size:12px;font-weight:500;white-space:nowrap;box-shadow:0 2px 4px rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.2);transition:all 0.2s;";
+    "margin-left:8px;padding:4px 8px;background:rgba(0,0,0,0.8);color:#FFE8E8;border-radius:4px;font-family:var(--font-averia-serif-libre,serif);font-size:11px;font-weight:500;white-space:nowrap;box-shadow:0 2px 4px rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.2);transition:all 0.2s;";
 
   el.addEventListener("mouseenter", () => {
     dot.style.transform = "scale(1.2)";
@@ -419,39 +419,42 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
       </div>
 
       {/* Text panel — pulls up over sticky map on mobile (transparent bg), right panel on desktop */}
-      <div className="-mt-[100svh] relative z-10 w-full bg-gradient-to-b from-transparent via-gray-900/80 to-black pt-[25vh] px-8 pb-16 flex flex-col justify-start md:mt-0 md:z-auto md:w-1/2 md:bg-black md:flex md:flex-col md:justify-center md:pt-16 md:px-20 md:pb-16 text-white">
-        {isFilled.richText(slice.primary.heading) && (
-          <h2
-            ref={headingRef}
-            className="shadow-text font-bamba-bold text-4xl md:text-6xl mb-5 md:mb-8 leading-tight"
-          >
-            {textWithLineBreaks(asText(slice.primary.heading))}
-          </h2>
-        )}
+      <div className="-mt-[100svh] relative z-10 w-full bg-gradient-to-b from-transparent via-gray-900/10 to-black pt-[25vh] px-8 pb-16 flex flex-col justify-start md:mt-0 md:z-auto md:w-1/2 md:bg-black md:flex md:flex-col md:justify-center md:pt-16 md:px-20 md:pb-16 text-white">
+        <div className="rounded-2xl bg-black/10 px-4 py-5 md:bg-transparent md:p-0">
+          {isFilled.richText(slice.primary.heading) && (
+            <h2
+              ref={headingRef}
+              className="font-bamba-bold text-3xl md:text-5xl mb-5 md:mb-8 leading-tight"
+            >
+              {textWithLineBreaks(asText(slice.primary.heading))}
+            </h2>
+          )}
 
-        {isFilled.richText(slice.primary.body) && (
-          <p
-            ref={bodyRef}
-            className="shadow-text font-averia text-lg md:text-2xl mb-8 md:mb-12 leading-relaxed"
-            style={{ color: "var(--color-pink)" }}
-          >
-            {slice.primary.body.map((block, index) => {
-              const text = "text" in block ? block.text : asText([block]);
-              return (
-                <span key={index}>
-                  {textWithLineBreaks(text, `body-${index}`)}
-                  {index < slice.primary.body.length - 1 && <br />}
-                </span>
-              );
-            })}
-          </p>
-        )}
+          {isFilled.richText(slice.primary.body) && (
+            <p
+              ref={bodyRef}
+              className="font-averia-serif-libre text-base md:text-lg lg:text-xl xl:text-2xl leading-relaxed mb-8 md:mb-12"
+              style={{ color: "var(--color-pink)" }}
+            >
+              {slice.primary.body.map((block, index) => {
+                const text = "text" in block ? block.text : asText([block]);
+                return (
+                  <span key={index}>
+                    {textWithLineBreaks(text, `body-${index}`)}
+                    {index < slice.primary.body.length - 1 && <br />}
+                  </span>
+                );
+              })}
+            </p>
+          )}
+        </div>
 
         <ExploreMapButton
           variant="button"
           onClick={handleExplore}
           label={t.unfurlMap}
           ariaLabel={t.unfurlMapAria}
+          labelClassName="text-sm"
           className="mt-2 w-full sm:w-fit justify-center sm:justify-start"
         />
       </div>

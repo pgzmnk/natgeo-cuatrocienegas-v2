@@ -192,12 +192,12 @@ const BlockSequence: React.FC<BlockSequenceProps> = ({ slice }) => {
             {isMedia && isFilled.linkToMedia(media) ? (
               <>
                 <MediaRenderer mediaSource={media} mediaVariant="media" className="w-full h-full object-cover" containerClassName="absolute inset-0 w-full h-full" />
-                <div className="absolute inset-0 bg-black/30" />
+                <div className="absolute inset-0 bg-black/10" />
               </>
             ) : isEmbed && embedUrl ? (
               <>
                 <MediaRenderer embedUrl={embedUrl} mediaVariant="embed" className="w-full h-full" containerClassName="absolute inset-0 w-full h-full" />
-                <div className="absolute inset-0 bg-black/30" />
+                <div className="absolute inset-0 bg-black/10" />
               </>
             ) : null}
           </div>
