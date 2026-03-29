@@ -275,3 +275,14 @@ body {
     transform: translateY(0);
   }
 }
+
+/* Landing panel weather skeleton (Map3D drawer) — matches ArticleDrawer shimmer */
+@keyframes glass-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+
+  100% {
+    background-position: 200% 0;
+  }
+}

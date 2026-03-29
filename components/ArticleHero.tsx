@@ -1,6 +1,6 @@
 'use client';
 
-import React, { ReactNode, ReactElement, useRef } from 'react';
+import React, { ReactNode, ReactElement, useRef, useState, useLayoutEffect } from 'react';
 import { ArticlePostDocumentData } from '@/prismicio-types';
 import { PrismicRichText } from '@prismicio/react';
 import { asImageSrc, asText, isFilled } from '@prismicio/client';
@@ -10,6 +10,7 @@ import { getArticleHeroStrings } from '@/utils/articleHeroLocalization';
 import MemoizedAnimatedSubs from '@/animations/AnimatedSubs';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import ShareButton from '@/components/ShareButton';
+import { cn } from '@/lib/utils';
 
 // Parallax depth multiplier - adjust this to tune the overall intensity of the parallax effect
 const PARALLAX_MULTIPLIER = 1.1;
@@ -20,6 +21,11 @@ interface ArticleHeroProps {
     containerRef?: React.RefObject<HTMLElement>;
     /** When true, uses a compact stacked layout for mobile drawer (title/subtitle visible without scrolling) */
     compact?: boolean;
+    /**
+     * Map article drawer: narrow column (~33vw inset on desktop). Tighter type, tracking, and padding
+     * so titles stay readable and clear the drawer collapse control.
+     */
+    narrowColumn?: boolean;
     /** Article slug for share URL (map page: /[lang]/map?article=slug). */
     slug?: string;
 }
@@ -68,13 +74,16 @@ const extractTextFromChildren = (children: ReactNode): string => {
     return '';
 };
 
-const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale, containerRef, compact = false, slug }) => {
+const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale, containerRef, compact = false, narrowColumn = false, slug }) => {
     const strings = getArticleHeroStrings(locale);
     const backgroundImageSrc = isFilled.image(data.article_main_image)
         ? asImageSrc(data.article_main_image)
         : null;
 
     const sectionRef = useRef<HTMLElement>(null);
+    const drawerHeroOverlayRef = useRef<HTMLDivElement>(null);
+    const lastDrawerOverlayClientH = useRef(0);
+    const [showCredits, setShowCredits] = useState(true);
 
     const { scrollYProgress } = useScroll({
         target: sectionRef,
@@ -107,6 +116,47 @@ const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale, containerRef, c
         }
     };
 
+    // Map drawer: hide as_told_by / photograph_by when overlay content overflows; restore when pane grows
+    useLayoutEffect(() => {
+        if (!compact || !narrowColumn) {
+            setShowCredits(true);
+            return;
+        }
+        const el = drawerHeroOverlayRef.current;
+        if (!el) return;
+
+        setShowCredits(true);
+        lastDrawerOverlayClientH.current = 0;
+
+        const update = () => {
+            const ch = el.clientHeight;
+            const overflow = el.scrollHeight > ch + 2;
+            if (overflow) {
+                setShowCredits(false);
+            } else if (ch > lastDrawerOverlayClientH.current) {
+                setShowCredits(true);
+            }
+            lastDrawerOverlayClientH.current = ch;
+        };
+
+        const ro = new ResizeObserver(() => {
+            requestAnimationFrame(update);
+        });
+        ro.observe(el);
+        requestAnimationFrame(update);
+        return () => {
+            ro.disconnect();
+        };
+    }, [
+        compact,
+        narrowColumn,
+        data.as_told_by,
+        data.photograph_by,
+        data.bottom_subtitle,
+        data.publication_date,
+        data.article_title,
+    ]);
+
     // Compact layout for mobile drawer: text in its own container at top of header image
     if (compact) {
         const mapPath = 'map';
@@ -115,10 +165,23 @@ const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale, containerRef, c
             : `/${locale}/${mapPath}?article=${slug}`;
         const shareTitle = asText(data.article_title) || 'Cuatro Ciénegas';
 
+        const titleH1Class = narrowColumn
+            ? 'font-bamba-bold text-xl sm:text-2xl md:text-3xl font-bold leading-snug tracking-[0.06rem] sm:tracking-[0.1rem] md:tracking-[0.12rem] drop-shadow-2xl mb-0 break-words hyphens-auto'
+            : 'font-bamba-bold text-2xl sm:text-3xl md:text-4xl font-bold leading-tight tracking-[0.2rem] sm:tracking-[0.3rem] drop-shadow-2xl mb-2';
+        const titleH2Class = narrowColumn
+            ? 'font-bamba-bold text-lg sm:text-xl md:text-2xl font-bold leading-snug tracking-tight drop-shadow-2xl mb-0 break-words hyphens-auto'
+            : 'font-bamba-bold text-xl sm:text-2xl md:text-3xl font-bold leading-tight tracking-tight drop-shadow-2xl mb-2';
+        const titleH3Class = narrowColumn
+            ? 'font-bamba-bold text-base sm:text-lg md:text-xl font-semibold leading-snug tracking-tight drop-shadow-2xl mb-0 break-words hyphens-auto'
+            : 'font-bamba-bold text-lg sm:text-xl md:text-2xl font-semibold leading-tight tracking-tight drop-shadow-2xl mb-2';
+        const titlePClass = narrowColumn
+            ? 'font-averia-serif-libre text-sm sm:text-base md:text-lg font-light italic leading-relaxed drop-shadow-lg mb-0 break-words'
+            : 'font-averia-serif-libre text-base sm:text-lg md:text-xl font-light italic leading-relaxed drop-shadow-lg mb-2';
+
         return (
-            <section ref={sectionRef} className="relative w-full overflow-visible" role="banner" aria-label="Article hero section">
+            <section ref={sectionRef} className="relative w-full min-w-0 overflow-visible" role="banner" aria-label="Article hero section">
                 {/* Header image with text overlay at top */}
-                <div className="relative w-full aspect-[16/10] min-h-[140px]">
+                <div className="relative w-full min-w-0 aspect-[16/10] min-h-[140px]">
                     {backgroundImageSrc && (
                         <>
                             <Image src={backgroundImageSrc} alt={data.article_main_image.alt || ''} fill priority className="object-cover object-center" sizes="100vw" quality={90} />
@@ -139,55 +202,69 @@ const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale, containerRef, c
                     )}
 
                     {/* Title and header text in their own container, centered in image */}
-                    <div className="absolute inset-0 z-20 flex flex-col justify-center items-center px-5 py-8 sm:px-6 sm:py-10 text-center">
+                    <div
+                        ref={narrowColumn ? drawerHeroOverlayRef : undefined}
+                        className={cn(
+                            'absolute inset-0 z-20 flex min-w-0 flex-col justify-center items-center text-center',
+                            narrowColumn
+                                ? 'gap-y-4 px-5 py-6 sm:px-6 sm:py-8 md:pl-12 md:pr-6'
+                                : 'gap-y-0 px-5 py-8 sm:px-6 sm:py-10',
+                        )}
+                    >
                         {isFilled.richText(data.article_title) && (
-                            <motion.div className="mb-3 sm:mb-4 max-w-7xl w-full" style={{ y: titleY }}>
+                            <motion.div
+                                className={cn('w-full min-w-0', narrowColumn ? 'max-w-full' : 'mb-3 max-w-7xl sm:mb-4')}
+                                style={{ y: titleY }}
+                            >
                                 <PrismicRichText
                                     field={data.article_title}
                                     components={{
                                         heading1: ({ children }) => (
-                                            <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as="h1" className="font-bamba-bold text-2xl sm:text-3xl md:text-4xl font-bold leading-tight tracking-[0.2rem] sm:tracking-[0.3rem] drop-shadow-2xl mb-2" style={{ color: headerFontColor, fontFamily: 'var(--font-bamba-bold)' }} direction="center" once={true} />
+                                            <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as="h1" className={titleH1Class} style={{ color: headerFontColor, fontFamily: 'var(--font-bamba-bold)' }} direction="center" once={true} disableLineMask={narrowColumn} />
                                         ),
                                         heading2: ({ children }) => (
-                                            <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as="h2" className="font-bamba-bold text-xl sm:text-2xl md:text-3xl font-bold leading-tight tracking-tight drop-shadow-2xl mb-2" style={{ color: headerFontColor, fontFamily: 'var(--font-bamba-bold)' }} direction="center" once={true} />
+                                            <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as="h2" className={titleH2Class} style={{ color: headerFontColor, fontFamily: 'var(--font-bamba-bold)' }} direction="center" once={true} disableLineMask={narrowColumn} />
                                         ),
                                         heading3: ({ children }) => (
-                                            <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as="h3" className="font-bamba-bold text-lg sm:text-xl md:text-2xl font-semibold leading-tight tracking-tight drop-shadow-2xl mb-2" style={{ color: headerFontColor, fontFamily: 'var(--font-bamba-bold)' }} direction="center" once={true} />
+                                            <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as="h3" className={titleH3Class} style={{ color: headerFontColor, fontFamily: 'var(--font-bamba-bold)' }} direction="center" once={true} disableLineMask={narrowColumn} />
                                         ),
                                         paragraph: ({ children }) => (
-                                            <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as="p" className="font-averia-serif-libre text-base sm:text-lg md:text-xl font-light italic leading-relaxed drop-shadow-lg mb-2" style={{ opacity: 0.9, color: headerFontColor }} direction="center" once={true} />
+                                            <MemoizedAnimatedSubs phrase={extractTextFromChildren(children)} as="p" className={titlePClass} style={{ opacity: 0.9, color: headerFontColor }} direction="center" once={true} disableLineMask={narrowColumn} />
                                         ),
                                     }}
                                 />
                             </motion.div>
                         )}
 
-                        <motion.div className="space-y-2 sm:space-y-3 mb-3 max-w-2xl w-full" style={{ y: creditsY }}>
-                            {isFilled.keyText(data.as_told_by) && (
-                                <div style={{ color: headerFontColor }}>
-                                    <MemoizedAnimatedSubs phrase={strings.asToldBy} as="span" className="font-averia-serif-libre text-xs font-normal tracking-wider italic mb-0.5" style={{ opacity: 0.8, color: headerFontColor }} direction="center" once={true} delay={0.6} />
-                                    <MemoizedAnimatedSubs phrase={data.as_told_by} as="div" className="font-body text-sm md:text-base font-medium tracking-wide uppercase drop-shadow-md" style={{ opacity: 0.9, color: headerFontColor }} direction="center" once={true} delay={0.8} />
-                                </div>
-                            )}
-                            {isFilled.keyText(data.photograph_by) && (
-                                <div style={{ color: headerFontColor }}>
-                                    <MemoizedAnimatedSubs phrase={strings.photographBy} as="span" className="font-averia-serif-libre text-xs font-normal tracking-wider italic mb-0.5" style={{ opacity: 0.8, color: headerFontColor }} direction="center" once={true} delay={1.0} />
-                                    <MemoizedAnimatedSubs phrase={data.photograph_by} as="div" className="font-body text-sm md:text-base font-medium tracking-wide uppercase drop-shadow-md" style={{ opacity: 0.9, color: headerFontColor }} direction="center" once={true} delay={1.2} />
-                                </div>
-                            )}
-                        </motion.div>
+                        {(!narrowColumn || showCredits) &&
+                            (isFilled.keyText(data.as_told_by) || isFilled.keyText(data.photograph_by)) && (
+                            <motion.div className="w-full min-w-0 max-w-full space-y-2 sm:space-y-3 max-w-2xl" style={{ y: creditsY }}>
+                                {isFilled.keyText(data.as_told_by) && (
+                                    <div style={{ color: headerFontColor }}>
+                                        <MemoizedAnimatedSubs phrase={strings.asToldBy} as="span" className="font-averia-serif-libre text-xs font-normal tracking-wider italic mb-0.5" style={{ opacity: 0.8, color: headerFontColor }} direction="center" once={true} delay={0.6} disableLineMask={narrowColumn} />
+                                        <MemoizedAnimatedSubs phrase={data.as_told_by} as="div" className="font-body text-sm md:text-base font-medium tracking-wide uppercase drop-shadow-md" style={{ opacity: 0.9, color: headerFontColor }} direction="center" once={true} delay={0.8} disableLineMask={narrowColumn} />
+                                    </div>
+                                )}
+                                {isFilled.keyText(data.photograph_by) && (
+                                    <div style={{ color: headerFontColor }}>
+                                        <MemoizedAnimatedSubs phrase={strings.photographBy} as="span" className="font-averia-serif-libre text-xs font-normal tracking-wider italic mb-0.5" style={{ opacity: 0.8, color: headerFontColor }} direction="center" once={true} delay={1.0} disableLineMask={narrowColumn} />
+                                        <MemoizedAnimatedSubs phrase={data.photograph_by} as="div" className="font-body text-sm md:text-base font-medium tracking-wide uppercase drop-shadow-md" style={{ opacity: 0.9, color: headerFontColor }} direction="center" once={true} delay={1.2} disableLineMask={narrowColumn} />
+                                    </div>
+                                )}
+                            </motion.div>
+                        )}
 
                         {isFilled.keyText(data.bottom_subtitle) && (
-                            <motion.div className="mb-3 max-w-6xl w-full px-2" style={{ y: subtitleY }}>
-                                <p className="font-averia-serif-libre text-sm sm:text-base uppercase font-normal tracking-wider leading-relaxed drop-shadow-sm" style={{ opacity: 0.8, color: headerFontColor }}>
+                            <motion.div className="w-full min-w-0 max-w-full max-w-6xl px-2" style={{ y: subtitleY }}>
+                                <p className={cn('font-averia-serif-libre uppercase font-normal leading-relaxed drop-shadow-sm break-words', narrowColumn ? 'text-xs sm:text-sm tracking-wide' : 'text-sm sm:text-base tracking-wider')} style={{ opacity: 0.8, color: headerFontColor }}>
                                     {data.bottom_subtitle}
                                 </p>
                             </motion.div>
                         )}
 
                         {data.publication_date && (
-                            <motion.div className="max-w-6xl w-full px-2" style={{ y: publicationDateY }}>
-                                <p className="font-averia-serif-libre text-xs sm:text-sm uppercase font-normal italic tracking-wider leading-relaxed drop-shadow-sm" style={{ opacity: 0.8, color: headerFontColor }}>
+                            <motion.div className="w-full min-w-0 max-w-full max-w-6xl px-2" style={{ y: publicationDateY }}>
+                                <p className={cn('font-averia-serif-libre uppercase font-normal italic leading-relaxed drop-shadow-sm break-words', narrowColumn ? 'text-[0.65rem] sm:text-xs tracking-wide' : 'text-xs sm:text-sm tracking-wider')} style={{ opacity: 0.8, color: headerFontColor }}>
                                     {formatPublicationDate(data.publication_date)}
                                 </p>
                             </motion.div>
