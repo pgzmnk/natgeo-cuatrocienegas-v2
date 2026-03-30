@@ -1,15 +1,17 @@
 'use client';
 
-import { FC, useRef, useMemo, useEffect, useState, useCallback } from 'react';
+import { FC, useRef, useMemo, useEffect, useState } from 'react';
 import { Content, RichTextField, isFilled } from '@prismicio/client';
 import { SliceComponentProps } from '@prismicio/react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import lottie, { AnimationItem } from 'lottie-web';
+import type { AnimationItem } from 'lottie-web';
 import RichText from '@/components/RichText';
 
-if (typeof window !== 'undefined') gsap.registerPlugin(ScrollTrigger);
+if (typeof window !== 'undefined') {
+  gsap.registerPlugin(ScrollTrigger);
+}
 
 export type SequenceProps = SliceComponentProps<Content.SequenceSlice>;
 
@@ -31,226 +33,246 @@ const POS = {
   center: 'text-center max-w-5xl mx-auto',
   right: 'text-right max-w-2xl ml-auto',
 } as const;
+
 const BG = {
   transparent: '',
   color: 'backdrop-blur-sm',
   glassmorphism: 'bg-white/10 backdrop-blur-xl border border-white/20 shadow-2xl',
 } as const;
-const JUSTIFY = { left: 'justify-start', center: 'justify-center', right: 'justify-end' } as const;
-const ALIGN = { left: 'text-left', center: 'text-center', right: 'text-right' } as const;
+
+const JUSTIFY = {
+  left: 'justify-start',
+  center: 'justify-center',
+  right: 'justify-end',
+} as const;
+
+const ALIGN = {
+  left: 'text-left',
+  center: 'text-center',
+  right: 'text-right',
+} as const;
 
 const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   const mainColor = (context as { mainColor?: string })?.mainColor ?? '#FFFFFF';
-  const lottieUrl = ((slice.primary as Record<string, unknown>).lottie_file as { url?: string } | undefined)?.url;
+
+  const primary = slice.primary as Record<string, unknown>;
+  const lottieFile = primary.lottie_file as { url?: string } | undefined;
+  const lottiePath = lottieFile?.url ?? null;
 
   const containerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
-  const lottieContainerRef = useRef<HTMLDivElement>(null);
-  const animationRef = useRef<AnimationItem | null>(null);
-  const lastFrameRef = useRef(-1);
-  // Incremented inside DOMLoaded callback to signal readiness without synchronous setState in effect body
-  const [loadCount, setLoadCount] = useState(0);
+  const lottieRef = useRef<HTMLDivElement>(null);
+  const lottieInstanceRef = useRef<AnimationItem | null>(null);
+  const [totalFrames, setTotalFrames] = useState(100);
+  const [isReady, setIsReady] = useState(false);
 
   const sections = useMemo<TextSection[]>(() => {
-    const items = slice.primary.text_items;
+    const items = primary.text_items as Array<Record<string, unknown>> | undefined;
     if (!items?.length) return [];
     return items.map((item) => ({
-      subtitle: item.subtitle ?? [],
-      title: item.title ?? [],
-      description: item.description ?? [],
+      subtitle: (item.subtitle as RichTextField) ?? [],
+      title: (item.title as RichTextField) ?? [],
+      description: (item.description as RichTextField) ?? [],
       horizontalPosition: (item.horizontal_position as 'left' | 'center' | 'right') ?? 'center',
-      yPosition: 50 - (item.y_position ?? 0) / 2,
-      textColor: item.text_color ?? mainColor,
+      yPosition: 50 - ((item.y_position as number) ?? 0) / 2,
+      textColor: (item.text_color as string) ?? mainColor,
       backgroundType: (item.background_type as 'transparent' | 'color' | 'glassmorphism') ?? 'transparent',
-      backgroundColor: item.background_color ?? '#000000',
-      startPercentage: item.start_percentage ?? 0,
-      endPercentage: item.end_percentage ?? 25,
+      backgroundColor: (item.background_color as string) ?? '#000000',
+      startPercentage: (item.start_percentage as number) ?? 0,
+      endPercentage: (item.end_percentage as number) ?? 25,
     }));
-  }, [slice.primary.text_items, mainColor]);
+  }, [primary.text_items, mainColor]);
 
   useEffect(() => {
-    if (!lottieUrl || !lottieContainerRef.current) return;
-    if (animationRef.current) animationRef.current.destroy();
+    if (!lottieRef.current || lottieInstanceRef.current) return;
+    if (!lottiePath) {
+      setIsReady(true);
+      return;
+    }
 
-    const anim = lottie.loadAnimation({
-      container: lottieContainerRef.current,
-      renderer: 'svg',
-      loop: false,
-      autoplay: false,
-      path: lottieUrl,
-      rendererSettings: { preserveAspectRatio: 'xMidYMid slice' },
-    });
+    let anim: AnimationItem | null = null;
 
-    animationRef.current = anim;
-    anim.addEventListener('DOMLoaded', () => {
-      anim.goToAndStop(anim.totalFrames - 1, true);
-      lastFrameRef.current = anim.totalFrames - 1;
-      setLoadCount((c) => c + 1);
-    });
+    (async () => {
+      try {
+        const lottieLib = await import('lottie-web');
+        const lottie = lottieLib.default;
+
+        anim = lottie.loadAnimation({
+          container: lottieRef.current!,
+          renderer: 'svg',
+          loop: false,
+          autoplay: false,
+          path: lottiePath,
+        });
+
+        const currentAnim = anim;
+        currentAnim.addEventListener('DOMLoaded', () => {
+          setTotalFrames(Math.max(currentAnim.totalFrames, 1));
+          lottieInstanceRef.current = currentAnim;
+          currentAnim.goToAndStop(currentAnim.totalFrames - 1, true);
+          setIsReady(true);
+        });
+      } catch (error) {
+        console.error('Failed to load lottie:', error);
+        setIsReady(true);
+      }
+    })();
 
     return () => {
-      anim.destroy();
-      animationRef.current = null;
+      if (anim) {
+        anim.destroy();
+        lottieInstanceRef.current = null;
+      }
     };
-  }, [lottieUrl]);
-
-  const scrubToProgress = useCallback((progress: number) => {
-    const anim = animationRef.current;
-    if (!anim || anim.totalFrames <= 0) return;
-    const frame = Math.round((1 - progress) * (anim.totalFrames - 1));
-    if (frame === lastFrameRef.current) return;
-    lastFrameRef.current = frame;
-    anim.goToAndStop(frame, true);
-  }, []);
-
-  const lottieLoaded = lottieUrl ? loadCount > 0 : true;
+  }, [lottiePath]);
 
   useGSAP(
     () => {
       const container = containerRef.current;
       const inner = innerRef.current;
-      if (!container || !inner || !lottieLoaded) return;
+      if (!container || !inner || !isReady) return;
 
-      const textEls = Array.from(inner.querySelectorAll<HTMLDivElement>('.seq-text'));
+      const textEls = gsap.utils.toArray<HTMLElement>('.seq-text', inner);
 
       textEls.forEach((el, i) => {
-        const startsAtZero = sections[i]?.startPercentage === 0;
-        gsap.set(el, { autoAlpha: startsAtZero ? 1 : 0 });
-        el.style.filter = startsAtZero ? 'none' : 'blur(2px)';
+        const section = sections[i];
+        if (section && section.startPercentage === 0) {
+          gsap.set(el, { autoAlpha: 1, filter: 'blur(0px)' });
+        } else {
+          gsap.set(el, { autoAlpha: 0, filter: 'blur(5px)' });
+        }
       });
 
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: container,
-          start: 'top top',
-          end: 'bottom bottom',
-          pin: inner,
-          pinSpacing: false,
-          scrub: 0.6,
-          invalidateOnRefresh: true,
-          onUpdate: (self) => scrubToProgress(self.progress),
-        },
-      });
+      const tl = gsap.timeline();
 
       sections.forEach((section, i) => {
         const el = textEls[i];
         if (!el) return;
 
-        const start = section.startPercentage;
-        const end = section.endPercentage;
-        const range = end - start;
-        const fadeInDur = range * 0.45;
-        const fadeOutDur = range * 0.45;
+        const start = section.startPercentage / 100;
+        const end = section.endPercentage / 100;
+        const fadeInEnd = start + (end - start) * 0.25;
+        const fadeOutStart = end - (end - start) * 0.25;
 
-        const applyBlur = () => {
-          const opacity = gsap.getProperty(el, 'opacity') as number;
-          const blur = (1 - opacity) * 2;
-          el.style.filter = blur < 0.05 ? 'none' : `blur(${blur.toFixed(1)}px)`;
-        };
-
-        if (start > 0) {
-          tl.to(el, { autoAlpha: 1, duration: fadeInDur, ease: 'power2.out', onUpdate: applyBlur }, start);
+        if (section.startPercentage > 0) {
+          tl.fromTo(
+            el,
+            { autoAlpha: 0, filter: 'blur(5px)' },
+            { autoAlpha: 1, filter: 'blur(0px)', duration: fadeInEnd - start, ease: 'power2.out' },
+            start
+          );
         }
-        tl.to(el, { autoAlpha: 0, duration: fadeOutDur, ease: 'power2.in', onUpdate: applyBlur }, end - fadeOutDur);
+
+        tl.to(
+          el,
+          { autoAlpha: 0, filter: 'blur(5px)', duration: end - fadeOutStart, ease: 'power2.in' },
+          fadeOutStart
+        );
       });
 
-      tl.to({}, { duration: 0.001 }, 100);
+      tl.to({}, { duration: 0.001 }, 1);
 
-      return () => { tl.kill(); };
+      const st = ScrollTrigger.create({
+        trigger: container,
+        start: 'top top',
+        end: 'bottom bottom',
+        pin: inner,
+        pinSpacing: false,
+        anticipatePin: 1,
+        scrub: 0.5,
+        animation: tl,
+        onUpdate: (self) => {
+          if (lottieInstanceRef.current && totalFrames > 0) {
+            const frame = Math.floor((1 - self.progress) * (totalFrames - 1));
+            lottieInstanceRef.current.goToAndStop(frame, true);
+          }
+        },
+      });
+
+      setTimeout(() => ScrollTrigger.refresh(), 100);
+
+      return () => {
+        st.kill();
+        tl.kill();
+      };
     },
-    {
-      scope: containerRef,
-      dependencies: [sections, lottieLoaded, scrubToProgress],
-    },
+    { scope: containerRef, dependencies: [isReady, sections, totalFrames] }
   );
-
-  const sectionVh = Math.max(300, sections.length * 150);
 
   return (
     <section
       ref={containerRef}
       data-slice-type={slice.slice_type}
       data-slice-variation={slice.variation}
-      className="relative w-full bg-black"
-      style={{ minHeight: `${sectionVh}vh` }}
-      role="region"
-      aria-label="Animated sequence"
+      className="relative w-full bg-black -mt-10 md:-mt-12"
+      style={{ height: '500vh' }}
     >
-      <div ref={innerRef} className="w-full overflow-hidden bg-black" style={{ height: '100dvh' }}>
+      <div ref={innerRef} className="w-full h-screen overflow-hidden bg-black">
         <div
-          ref={lottieContainerRef}
-          aria-hidden="true"
-          className="absolute inset-0 w-full h-full [&>svg]:w-full [&>svg]:h-full [&>svg]:object-cover z-10"
-          style={{ transform: 'translateZ(0)' }}
+          ref={lottieRef}
+          className="absolute inset-0 z-[1] h-full w-full [&>svg]:w-full [&>svg]:h-full [&>svg]:object-cover"
         />
 
-        {sections.length > 0 && (
-          <div className="absolute inset-0 z-20 pointer-events-none">
-            {sections.map((s, i) => (
-              <div
-                key={i}
-                className={`absolute inset-x-0 flex ${JUSTIFY[s.horizontalPosition]}`}
-                style={{ top: `${s.yPosition}%`, transform: 'translateY(-50%)' }}
-              >
-                <div
-                  className={`seq-text w-full px-8 py-6 rounded-2xl ${POS[s.horizontalPosition]} ${BG[s.backgroundType]}`}
-                  style={{
-                    opacity: s.startPercentage === 0 ? 1 : 0,
-                    visibility: s.startPercentage === 0 ? 'visible' : 'hidden',
-                    filter: s.startPercentage === 0 ? 'none' : 'blur(2px)',
-                    color: s.textColor,
-                    backgroundColor:
-                      s.backgroundType === 'color' && s.backgroundColor
-                        ? `${s.backgroundColor}B3`
-                        : undefined,
-                    textShadow: '0 0.5px 0.75px rgba(0, 0, 0, 0.57)',
+        {sections.map((s, i) => (
+          <div
+            key={i}
+            className={`seq-text absolute inset-x-0 z-[10] flex ${JUSTIFY[s.horizontalPosition]} px-6 md:px-10 lg:px-16 pointer-events-none`}
+            style={{ top: `${s.yPosition}%`, transform: 'translateY(-50%)' }}
+          >
+            <div
+              className={`w-full px-8 py-6 rounded-2xl ${POS[s.horizontalPosition]} ${BG[s.backgroundType]}`}
+              style={{
+                color: s.textColor,
+                backgroundColor:
+                  s.backgroundType === 'color' && s.backgroundColor
+                    ? `${s.backgroundColor}B3`
+                    : undefined,
+                textShadow: '0 1px 2px rgba(0, 0, 0, 0.5)',
+              }}
+            >
+              {isFilled.richText(s.subtitle) && (
+                <RichText
+                  field={s.subtitle}
+                  config={{
+                    textColor: s.textColor,
+                    textAlign: ALIGN[s.horizontalPosition],
+                    animated: false,
+                    headingFont: 'font-averia-serif-libre',
+                    bodyFont: 'font-averia-serif-libre',
+                    sizeMode: 'display',
                   }}
-                >
-                  {isFilled.richText(s.subtitle) && (
-                    <RichText
-                      field={s.subtitle}
-                      config={{
-                        textColor: s.textColor,
-                        textAlign: ALIGN[s.horizontalPosition],
-                        animated: false,
-                        headingFont: 'font-averia-serif-libre',
-                        bodyFont: 'font-averia-serif-libre',
-                        sizeMode: 'display',
-                      }}
-                    />
-                  )}
-                  {isFilled.richText(s.title) && (
-                    <RichText
-                      field={s.title}
-                      config={{
-                        textColor: s.textColor,
-                        textAlign: ALIGN[s.horizontalPosition],
-                        animated: false,
-                        headingFont: 'font-bamba-bold',
-                        bodyFont: 'font-bamba-bold',
-                        sizeMode: 'display',
-                      }}
-                    />
-                  )}
-                  {isFilled.richText(s.description) && (
-                    <RichText
-                      field={s.description}
-                      config={{
-                        textColor: s.textColor,
-                        textAlign: ALIGN[s.horizontalPosition],
-                        animated: false,
-                        headingFont: 'font-averia-serif-libre',
-                        bodyFont: 'font-averia-serif-libre',
-                        maxWidth: '100%',
-                        sizeMode: 'display',
-                      }}
-                    />
-                  )}
-                </div>
-              </div>
-            ))}
+                />
+              )}
+              {isFilled.richText(s.title) && (
+                <RichText
+                  field={s.title}
+                  config={{
+                    textColor: s.textColor,
+                    textAlign: ALIGN[s.horizontalPosition],
+                    animated: false,
+                    headingFont: 'font-bamba-bold',
+                    bodyFont: 'font-bamba-bold',
+                    sizeMode: 'display',
+                  }}
+                />
+              )}
+              {isFilled.richText(s.description) && (
+                <RichText
+                  field={s.description}
+                  config={{
+                    textColor: s.textColor,
+                    textAlign: ALIGN[s.horizontalPosition],
+                    animated: false,
+                    headingFont: 'font-averia-serif-libre',
+                    bodyFont: 'font-averia-serif-libre',
+                    maxWidth: '100%',
+                    sizeMode: 'display',
+                  }}
+                />
+              )}
+            </div>
           </div>
-        )}
+        ))}
       </div>
     </section>
   );
