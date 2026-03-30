@@ -45,6 +45,7 @@ const createMarkerElement = (location: LocationData, isSelected: boolean): HTMLD
     label.style.backgroundColor = isSelected ? 'rgba(0, 0, 0, 0.95)' : 'rgba(0, 0, 0, 0.8)';
     label.style.color = '#FFE8E8';
     label.style.borderRadius = '4px';
+    label.style.fontFamily = 'var(--font-averia-serif-libre, serif)';
     label.style.fontSize = isSelected ? '17px' : '12px'; // 40% larger when selected
     label.style.fontWeight = '500';
     label.style.whiteSpace = 'nowrap';

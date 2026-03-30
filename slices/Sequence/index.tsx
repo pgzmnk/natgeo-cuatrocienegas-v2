@@ -616,7 +616,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
                   style={{
                     color: s.textColor,
                     backgroundColor:
-                      s.backgroundType === 'color' && s.backgroundColor ? `${s.backgroundColor}B3` : undefined,
+                      s.backgroundType === 'color' && s.backgroundColor ? `${s.backgroundColor}1A` : undefined,
                     overflow: 'hidden',
                     // Hairline dark shadow for legibility on bright video frames (minimal blur / offset).
                     textShadow: '0 0.5px 0.75px rgba(0, 0, 0, 0.57)',

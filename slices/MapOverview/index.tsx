@@ -9,8 +9,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import { useRouter } from "next/navigation";
 import useHydrationReady from "@/hooks/useHydrationReady";
-import { Icon } from "@iconify/react";
 import { useLocale } from "@/utils/clientLocaleUtils";
+import ExploreMapButton from "@/components/map/ExploreMapButton";
 import { getFullLocale, getSimpleLocale } from "@/i18n";
 import { createClient } from "@/prismicio";
 import { articlesToLocations } from "@/utils/articleToLocation";
@@ -38,10 +38,6 @@ const textWithLineBreaks = (text: string, keyPrefix?: string) =>
 
 export type MapOverviewProps = SliceComponentProps<Content.MapOverviewSlice>;
 
-interface WindowWithLenis extends Window {
-  lenis?: { scrollTo: (target: number | string, options?: Record<string, unknown>) => void };
-}
-
 // Matches the marker style used in components/map/MapMarkers.tsx so all article pins
 // look the same whether the user is on the home page or the full /map route.
 const createArticleMarkerEl = (loc: LocationData): HTMLDivElement => {
@@ -55,7 +51,7 @@ const createArticleMarkerEl = (loc: LocationData): HTMLDivElement => {
   const label = document.createElement("div");
   label.textContent = loc.title || loc.name;
   label.style.cssText =
-    "margin-left:8px;padding:4px 8px;background:rgba(0,0,0,0.8);color:#FFE8E8;border-radius:4px;font-size:12px;font-weight:500;white-space:nowrap;box-shadow:0 2px 4px rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.2);transition:all 0.2s;";
+    "margin-left:8px;padding:4px 8px;background:rgba(0,0,0,0.8);color:#FFE8E8;border-radius:4px;font-family:var(--font-averia-serif-libre,serif);font-size:11px;font-weight:500;white-space:nowrap;box-shadow:0 2px 4px rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.2);transition:all 0.2s;";
 
   el.addEventListener("mouseenter", () => {
     dot.style.transform = "scale(1.2)";
@@ -90,21 +86,18 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
   const [markersVisible, setMarkersVisible] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState<LocationData | null>(null);
 
-  const { locale } = useLocale();
+  const { locale, isSpanish } = useLocale();
   const router = useRouter();
+  const mapPathSegment = isSpanish ? "mapa" : "map";
 
   const mapContent = {
     en: {
-      buttonExplore: 'Navigate the landscape',
-      buttonHistory: 'How did we get here?',
-      ariaExplore: 'Explore the map',
-      ariaHistory: 'Continue scrolling',
+      unfurlMap: "Unfurl Map",
+      unfurlMapAria: "Unfurl map — open the full map",
     },
     es: {
-      buttonExplore: 'Navega el paisaje',
-      buttonHistory: '¿Cómo llegamos aquí?',
-      ariaExplore: 'Explorar el mapa',
-      ariaHistory: 'Continuar desplazándose',
+      unfurlMap: "Desplegar mapa",
+      unfurlMapAria: "Desplegar el mapa — abrir el mapa completo",
     },
   };
   const t = mapContent[locale as keyof typeof mapContent] ?? mapContent.en;
@@ -192,7 +185,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
             const startRotation = () => {
               const rotate = () => {
                 // Slow the rotation slightly so the cinematic orbit feels calmer
-                map.setBearing((map.getBearing() + 0.015) % 360);
+                map.setBearing((map.getBearing() + 0.0075) % 360);
                 rotationFrameRef.current = requestAnimationFrame(rotate);
               };
               rotationFrameRef.current = requestAnimationFrame(rotate);
@@ -406,44 +399,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
   );
 
   const handleExplore = () => {
-    router.push(`/${locale}/map`);
-  };
-
-  const handleHistory = () => {
-    if (typeof window === "undefined") return;
-    const win = window as unknown as WindowWithLenis;
-    const currentSlice = containerRef.current;
-    const nextSlice = currentSlice?.nextElementSibling as HTMLElement | null;
-
-    // First, gently scroll to (or keep) the bottom of the current slice,
-    // then after a short pause, continue into the next slice.
-    const scrollTo = (target: number | string) => {
-      if (win.lenis) {
-        win.lenis.scrollTo(target, { duration: 1 });
-      } else {
-        const top = typeof target === "number" ? target : document.body.scrollHeight;
-        window.scrollTo({ top, behavior: "smooth" });
-      }
-    };
-
-    if (currentSlice) {
-      const sliceRect = currentSlice.getBoundingClientRect();
-      const bottomTarget = sliceRect.top + window.scrollY + sliceRect.height - window.innerHeight;
-      scrollTo(bottomTarget);
-
-      if (nextSlice) {
-        const nextTarget = nextSlice.getBoundingClientRect().top + window.scrollY;
-        // Pause briefly at the bottom of the current slice before continuing.
-        window.setTimeout(() => {
-          scrollTo(nextTarget);
-        }, 900);
-      }
-    } else if (nextSlice) {
-      const nextTarget = nextSlice.getBoundingClientRect().top + window.scrollY;
-      scrollTo(nextTarget);
-    } else {
-      scrollTo("bottom");
-    }
+    router.push(`/${locale}/${mapPathSegment}`);
   };
 
   void selectedLocation;
@@ -458,73 +414,49 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
       className="relative md:flex md:flex-row"
     >
       {/* Map panel — sticky on mobile (map locks in place while text scrolls over), sticky left on desktop */}
-      <div className="sticky top-0 h-[100svh] w-full pointer-events-none md:pointer-events-auto md:w-1/2 md:h-screen md:shrink-0">
+      <div className="sticky top-0 h-[100svh] w-full pointer-events-none md:pointer-events-auto md:static md:w-1/2 md:h-auto md:min-h-full md:shrink-0">
         <div ref={mapContainerRef} className="w-full h-full" />
       </div>
 
       {/* Text panel — pulls up over sticky map on mobile (transparent bg), right panel on desktop */}
-      <div className="-mt-[100svh] min-h-[200vh] relative z-10 w-full bg-transparent pt-[55vh] px-8 pb-16 flex flex-col justify-start md:mt-0 md:min-h-0 md:z-auto md:w-1/2 md:bg-black md:flex md:flex-col md:justify-center md:pt-0 md:px-20 md:pb-0 text-white">
-        {isFilled.richText(slice.primary.heading) && (
-          <h2
-            ref={headingRef}
-            className="shadow-text font-bamba-bold text-4xl md:text-6xl mb-5 md:mb-8 leading-tight"
-          >
-            {textWithLineBreaks(asText(slice.primary.heading))}
-          </h2>
-        )}
-
-        {isFilled.richText(slice.primary.body) && (
-          <p
-            ref={bodyRef}
-            className="shadow-text font-averia text-lg md:text-2xl mb-8 md:mb-12 leading-relaxed"
-            style={{ color: "var(--color-pink)" }}
-          >
-            {slice.primary.body.map((block, index) => {
-              const text = "text" in block ? block.text : asText([block]);
-              return (
-                <span key={index}>
-                  {textWithLineBreaks(text, `body-${index}`)}
-                  {index < slice.primary.body.length - 1 && <br />}
-                </span>
-              );
-            })}
-          </p>
-        )}
-
-        {/* CTA button — static, always visible, NOT animated */}
-        {slice.primary.cta_label && isFilled.link(slice.primary.cta_link) && (
-          <div className="mb-5 md:mb-8">
-            <a
-              href={(slice.primary.cta_link as { url?: string }).url || "#"}
-              className="font-bamba-bold inline-block px-6 md:px-8 py-3 md:py-4 border border-white text-white hover:bg-white hover:text-black transition-colors duration-200"
+      <div className="-mt-[100svh] relative z-10 w-full bg-gradient-to-b from-transparent via-gray-900/10 to-black pt-[25vh] px-8 pb-16 flex flex-col justify-start md:mt-0 md:z-auto md:w-1/2 md:bg-black md:flex md:flex-col md:justify-center md:pt-16 md:px-20 md:pb-16 text-white">
+        <div className="rounded-2xl bg-black/10 px-4 py-5 md:bg-transparent md:p-0">
+          {isFilled.richText(slice.primary.heading) && (
+            <h2
+              ref={headingRef}
+              className="font-bamba-bold text-3xl md:text-5xl mb-5 md:mb-8 leading-tight"
             >
-              {slice.primary.cta_label}
-            </a>
-          </div>
-        )}
+              {textWithLineBreaks(asText(slice.primary.heading))}
+            </h2>
+          )}
 
-        {/* Action buttons — stack vertically on narrow screens, wrap if needed */}
-        <div className="mt-2 flex flex-col sm:flex-row sm:flex-wrap gap-4 sm:gap-5 items-stretch sm:items-center">
-          <button
-            onClick={handleExplore}
-            aria-label={t.ariaExplore}
-            className="font-bamba-bold rounded-[18px] px-6 md:px-10 h-14 md:h-16 flex-1 sm:flex-none flex items-center justify-center gap-3 md:gap-4 cursor-pointer shadow-[0_14px_30px_rgba(0,0,0,0.45)] hover:shadow-[0_10px_22px_rgba(0,0,0,0.4)] hover:-translate-y-0.5 text-sm md:text-lg tracking-[0.18em] transition-all duration-300 text-center"
-            style={{ backgroundColor: "#FACC15", color: "#000" }}
-          >
-            <Icon icon="material-symbols:map" width={24} />
-            <span className="max-w-full break-words">{t.buttonExplore}</span>
-          </button>
-
-          <button
-            onClick={handleHistory}
-            aria-label={t.ariaHistory}
-            className="font-bamba-bold rounded-[18px] px-6 md:px-10 h-14 md:h-16 flex-1 sm:flex-none flex items-center justify-center gap-3 md:gap-4 border-2 cursor-pointer hover:-translate-y-0.5 text-sm md:text-lg tracking-[0.18em] transition-all duration-300 text-center"
-            style={{ backgroundColor: "#000", borderColor: "#FACC15", color: "#FACC15" }}
-          >
-            <Icon icon="guidance:down-arrow" width={24} />
-            <span className="max-w-full break-words">{t.buttonHistory}</span>
-          </button>
+          {isFilled.richText(slice.primary.body) && (
+            <p
+              ref={bodyRef}
+              className="font-averia-serif-libre text-base md:text-lg lg:text-xl xl:text-2xl leading-relaxed mb-8 md:mb-12"
+              style={{ color: "var(--color-pink)" }}
+            >
+              {slice.primary.body.map((block, index) => {
+                const text = "text" in block ? block.text : asText([block]);
+                return (
+                  <span key={index}>
+                    {textWithLineBreaks(text, `body-${index}`)}
+                    {index < slice.primary.body.length - 1 && <br />}
+                  </span>
+                );
+              })}
+            </p>
+          )}
         </div>
+
+        <ExploreMapButton
+          variant="button"
+          onClick={handleExplore}
+          label={t.unfurlMap}
+          ariaLabel={t.unfurlMapAria}
+          labelClassName="text-sm"
+          className="mt-2 w-full sm:w-fit justify-center sm:justify-start"
+        />
       </div>
     </section>
   );

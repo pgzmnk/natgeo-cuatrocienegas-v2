@@ -27,6 +27,54 @@
             "thumbnails": []
           }
         },
+        "text_alignment": {
+          "type": "Select",
+          "config": {
+            "label": "Text Alignment",
+            "placeholder": "Select alignment",
+            "options": [
+              "left",
+              "center",
+              "right"
+            ],
+            "default_value": "center"
+          }
+        },
+        "font_family": {
+          "type": "Select",
+          "config": {
+            "label": "Font Family",
+            "placeholder": "Select font",
+            "options": [
+              "switzer",
+              "bamba",
+              "averia",
+              "inter"
+            ],
+            "default_value": "switzer"
+          }
+        },
+        "font_weight": {
+          "type": "Select",
+          "config": {
+            "label": "Font Weight",
+            "placeholder": "Select weight",
+            "options": [
+              "normal",
+              "bold",
+              "light",
+              "medium"
+            ],
+            "default_value": "normal"
+          }
+        },
+        "text_color": {
+          "type": "Color",
+          "config": {
+            "label": "Text Color",
+            "placeholder": "Select text color"
+          }
+        },
         "phrase": {
           "type": "Group",
           "config": {
@@ -44,54 +92,6 @@
                     "highlight",
                     "quote"
                   ]
-                }
-              },
-              "text_alignment": {
-                "type": "Select",
-                "config": {
-                  "label": "Text Alignment",
-                  "placeholder": "Select alignment",
-                  "options": [
-                    "left",
-                    "center",
-                    "right"
-                  ],
-                  "default_value": "center"
-                }
-              },
-              "font_family": {
-                "type": "Select",
-                "config": {
-                  "label": "Font Family",
-                  "placeholder": "Select font",
-                  "options": [
-                    "switzer",
-                    "bamba",
-                    "averia",
-                    "inter"
-                  ],
-                  "default_value": "switzer"
-                }
-              },
-              "font_weight": {
-                "type": "Select",
-                "config": {
-                  "label": "Font Weight",
-                  "placeholder": "Select weight",
-                  "options": [
-                    "normal",
-                    "bold",
-                    "light",
-                    "medium"
-                  ],
-                  "default_value": "normal"
-                }
-              },
-              "text_color": {
-                "type": "Color",
-                "config": {
-                  "label": "Text Color",
-                  "placeholder": "Select text color"
                 }
               }
             }
@@ -130,6 +130,54 @@
             "thumbnails": []
           }
         },
+        "text_alignment": {
+          "type": "Select",
+          "config": {
+            "label": "Text Alignment",
+            "placeholder": "Select alignment",
+            "options": [
+              "left",
+              "center",
+              "right"
+            ],
+            "default_value": "center"
+          }
+        },
+        "font_family": {
+          "type": "Select",
+          "config": {
+            "label": "Font Family",
+            "placeholder": "Select font",
+            "options": [
+              "switzer",
+              "bamba",
+              "averia",
+              "inter"
+            ],
+            "default_value": "switzer"
+          }
+        },
+        "font_weight": {
+          "type": "Select",
+          "config": {
+            "label": "Font Weight",
+            "placeholder": "Select weight",
+            "options": [
+              "normal",
+              "bold",
+              "light",
+              "medium"
+            ],
+            "default_value": "normal"
+          }
+        },
+        "text_color": {
+          "type": "Color",
+          "config": {
+            "label": "Text Color",
+            "placeholder": "Select text color"
+          }
+        },
         "phrase": {
           "type": "Group",
           "config": {
@@ -147,54 +195,6 @@
                     "highlight",
                     "quote"
                   ]
-                }
-              },
-              "text_alignment": {
-                "type": "Select",
-                "config": {
-                  "label": "Text Alignment",
-                  "placeholder": "Select alignment",
-                  "options": [
-                    "left",
-                    "center",
-                    "right"
-                  ],
-                  "default_value": "center"
-                }
-              },
-              "font_family": {
-                "type": "Select",
-                "config": {
-                  "label": "Font Family",
-                  "placeholder": "Select font",
-                  "options": [
-                    "switzer",
-                    "bamba",
-                    "averia",
-                    "inter"
-                  ],
-                  "default_value": "switzer"
-                }
-              },
-              "font_weight": {
-                "type": "Select",
-                "config": {
-                  "label": "Font Weight",
-                  "placeholder": "Select weight",
-                  "options": [
-                    "normal",
-                    "bold",
-                    "light",
-                    "medium"
-                  ],
-                  "default_value": "normal"
-                }
-              },
-              "text_color": {
-                "type": "Color",
-                "config": {
-                  "label": "Text Color",
-                  "placeholder": "Select text color"
                 }
               }
             }
@@ -220,7 +220,7 @@
       "id": "embedBackground",
       "name": "Embed Background (YouTube/Vimeo)",
       "docURL": "...",
-      "version": "initial",
+      "version": "sktwi1blkseqembshrdtypo",
       "description": "Text sequence with YouTube or Vimeo video background",
       "imageUrl": "",
       "primary": {
@@ -237,6 +237,54 @@
             "label": "Nav Icon",
             "constraint": { "width": 48, "height": 48 },
             "thumbnails": []
+          }
+        },
+        "text_alignment": {
+          "type": "Select",
+          "config": {
+            "label": "Text Alignment",
+            "placeholder": "Select alignment",
+            "options": [
+              "left",
+              "center",
+              "right"
+            ],
+            "default_value": "center"
+          }
+        },
+        "font_family": {
+          "type": "Select",
+          "config": {
+            "label": "Font Family",
+            "placeholder": "Select font",
+            "options": [
+              "switzer",
+              "bamba",
+              "averia",
+              "inter"
+            ],
+            "default_value": "switzer"
+          }
+        },
+        "font_weight": {
+          "type": "Select",
+          "config": {
+            "label": "Font Weight",
+            "placeholder": "Select weight",
+            "options": [
+              "normal",
+              "bold",
+              "light",
+              "medium"
+            ],
+            "default_value": "normal"
+          }
+        },
+        "text_color": {
+          "type": "Color",
+          "config": {
+            "label": "Text Color",
+            "placeholder": "Select text color"
           }
         },
         "phrase": {
@@ -256,54 +304,6 @@
                     "highlight",
                     "quote"
                   ]
-                }
-              },
-              "text_alignment": {
-                "type": "Select",
-                "config": {
-                  "label": "Text Alignment",
-                  "placeholder": "Select alignment",
-                  "options": [
-                    "left",
-                    "center",
-                    "right"
-                  ],
-                  "default_value": "center"
-                }
-              },
-              "font_family": {
-                "type": "Select",
-                "config": {
-                  "label": "Font Family",
-                  "placeholder": "Select font",
-                  "options": [
-                    "switzer",
-                    "bamba",
-                    "averia",
-                    "inter"
-                  ],
-                  "default_value": "switzer"
-                }
-              },
-              "font_weight": {
-                "type": "Select",
-                "config": {
-                  "label": "Font Weight",
-                  "placeholder": "Select weight",
-                  "options": [
-                    "normal",
-                    "bold",
-                    "light",
-                    "medium"
-                  ],
-                  "default_value": "normal"
-                }
-              },
-              "text_color": {
-                "type": "Color",
-                "config": {
-                  "label": "Text Color",
-                  "placeholder": "Select text color"
                 }
               }
             }

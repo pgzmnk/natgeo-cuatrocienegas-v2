@@ -23,7 +23,7 @@ type BeforeAfterPrimaryWithCaptions = Content.BeforeAfterSliceDefaultPrimary & {
 const imageStyle = { objectFit: "contain" as const, objectPosition: "center" };
 const imageSizes = "(max-width: 768px) 100vw, 75vw";
 const subtitleConfig = { textColor: "#FFFFFF", textAlign: "text-left" as const, animated: false, headingFont: "font-averia-serif-libre", bodyFont: "font-averia-serif-libre", maxWidth: "100%" };
-const titleConfig = { textColor: "#FFFFFF", textAlign: "text-left" as const, animated: false, headingFont: "font-bamba-bold", bodyFont: "font-bamba-bold", maxWidth: "100%" };
+const titleConfig = { textColor: "#FFFFFF", textAlign: "text-left" as const, animated: false, headingFont: "averia", bodyFont: "averia", maxWidth: "100%" };
 
 const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
   const containerRef = useRef<HTMLElement>(null);

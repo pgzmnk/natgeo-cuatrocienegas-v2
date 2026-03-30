@@ -3,6 +3,26 @@
 		"__TYPE__": "SharedSliceContent",
 		"variation": "default",
 		"primary": {
+			"text_alignment": {
+				"__TYPE__": "FieldContent",
+				"value": "center",
+				"type": "Select"
+			},
+			"font_family": {
+				"__TYPE__": "FieldContent",
+				"value": "bamba",
+				"type": "Select"
+			},
+			"font_weight": {
+				"__TYPE__": "FieldContent",
+				"value": "bold",
+				"type": "Select"
+			},
+			"text_color": {
+				"__TYPE__": "FieldContent",
+				"value": "#ffffff",
+				"type": "Color"
+			},
 			"phrase": {
 				"__TYPE__": "GroupContentType",
 				"value": [
@@ -21,38 +41,6 @@
 											}
 										}
 									]
-								}
-							],
-							[
-								"text_alignment",
-								{
-									"__TYPE__": "FieldContent",
-									"value": "center",
-									"type": "Select"
-								}
-							],
-							[
-								"font_family",
-								{
-									"__TYPE__": "FieldContent",
-									"value": "bamba",
-									"type": "Select"
-								}
-							],
-							[
-								"font_weight",
-								{
-									"__TYPE__": "FieldContent",
-									"value": "bold",
-									"type": "Select"
-								}
-							],
-							[
-								"text_color",
-								{
-									"__TYPE__": "FieldContent",
-									"value": "#ffffff",
-									"type": "Color"
 								}
 							]
 						]
@@ -73,38 +61,6 @@
 										}
 									]
 								}
-							],
-							[
-								"text_alignment",
-								{
-									"__TYPE__": "FieldContent",
-									"value": "center",
-									"type": "Select"
-								}
-							],
-							[
-								"font_family",
-								{
-									"__TYPE__": "FieldContent",
-									"value": "switzer",
-									"type": "Select"
-								}
-							],
-							[
-								"font_weight",
-								{
-									"__TYPE__": "FieldContent",
-									"value": "light",
-									"type": "Select"
-								}
-							],
-							[
-								"text_color",
-								{
-									"__TYPE__": "FieldContent",
-									"value": "#e0e7ff",
-									"type": "Color"
-								}
 							]
 						]
 					}
@@ -122,6 +78,26 @@
 		"__TYPE__": "SharedSliceContent",
 		"variation": "mediaBackground",
 		"primary": {
+			"text_alignment": {
+				"__TYPE__": "FieldContent",
+				"value": "center",
+				"type": "Select"
+			},
+			"font_family": {
+				"__TYPE__": "FieldContent",
+				"value": "bamba",
+				"type": "Select"
+			},
+			"font_weight": {
+				"__TYPE__": "FieldContent",
+				"value": "bold",
+				"type": "Select"
+			},
+			"text_color": {
+				"__TYPE__": "FieldContent",
+				"value": "#ffffff",
+				"type": "Color"
+			},
 			"phrase": {
 				"__TYPE__": "GroupContentType",
 				"value": [
@@ -140,38 +116,6 @@
 											}
 										}
 									]
-								}
-							],
-							[
-								"text_alignment",
-								{
-									"__TYPE__": "FieldContent",
-									"value": "center",
-									"type": "Select"
-								}
-							],
-							[
-								"font_family",
-								{
-									"__TYPE__": "FieldContent",
-									"value": "bamba",
-									"type": "Select"
-								}
-							],
-							[
-								"font_weight",
-								{
-									"__TYPE__": "FieldContent",
-									"value": "bold",
-									"type": "Select"
-								}
-							],
-							[
-								"text_color",
-								{
-									"__TYPE__": "FieldContent",
-									"value": "#ffffff",
-									"type": "Color"
 								}
 							]
 						]
@@ -199,6 +143,26 @@
 		"__TYPE__": "SharedSliceContent",
 		"variation": "embedBackground",
 		"primary": {
+			"text_alignment": {
+				"__TYPE__": "FieldContent",
+				"value": "center",
+				"type": "Select"
+			},
+			"font_family": {
+				"__TYPE__": "FieldContent",
+				"value": "bamba",
+				"type": "Select"
+			},
+			"font_weight": {
+				"__TYPE__": "FieldContent",
+				"value": "bold",
+				"type": "Select"
+			},
+			"text_color": {
+				"__TYPE__": "FieldContent",
+				"value": "#fef3c7",
+				"type": "Color"
+			},
 			"phrase": {
 				"__TYPE__": "GroupContentType",
 				"value": [
@@ -217,38 +181,6 @@
 											}
 										}
 									]
-								}
-							],
-							[
-								"text_alignment",
-								{
-									"__TYPE__": "FieldContent",
-									"value": "center",
-									"type": "Select"
-								}
-							],
-							[
-								"font_family",
-								{
-									"__TYPE__": "FieldContent",
-									"value": "bamba",
-									"type": "Select"
-								}
-							],
-							[
-								"font_weight",
-								{
-									"__TYPE__": "FieldContent",
-									"value": "bold",
-									"type": "Select"
-								}
-							],
-							[
-								"text_color",
-								{
-									"__TYPE__": "FieldContent",
-									"value": "#fef3c7",
-									"type": "Color"
 								}
 							]
 						]

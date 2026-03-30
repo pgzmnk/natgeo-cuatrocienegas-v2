@@ -1,7 +1,7 @@
 'use client';
 
-import { FC, useRef, useCallback, useState, useEffect, ReactNode } from 'react';
-import { Content, ImageField, RichTextField, LinkField, isFilled } from '@prismicio/client';
+import { FC, useRef, useCallback, useState, useEffect } from 'react';
+import { Content, isFilled } from '@prismicio/client';
 import { SliceComponentProps } from '@prismicio/react';
 import { PrismicNextImage } from '@prismicio/next';
 import { gsap } from 'gsap';
@@ -15,23 +15,21 @@ import { useSearchParams } from 'next/navigation';
 import usePinnedScroll from '@/hooks/usePinnedScroll';
 import useHydrationReady from '@/hooks/useHydrationReady';
 import SharePopup from '@/components/SharePopup';
+import type { FontFamily, TextAlignment } from '@/config/typography';
 
 if (typeof window !== 'undefined') gsap.registerPlugin(ScrollTrigger);
 
 export type HorizontalScrollProps = SliceComponentProps<Content.HorizontalScrollSlice>;
 
-interface TimelineItem {
-  article?: LinkField;
-  section_id?: string;
-  year: string;
-  year_subtitle: RichTextField;
-  year_subtitle_font_family?: string;
-  year_subtitle_font_weight?: string;
-  description: RichTextField;
-  description_font_family?: string;
-  description_font_weight?: string;
-  image: ImageField;
-  image_fit?: 'cover' | 'contain';
+type TimelineItem = Content.HorizontalScrollSliceDefaultPrimaryTimelineItem;
+
+/** Documents created before the `subtitle` rename may still return rich text under `year_subtitle`. */
+type TimelineItemWithLegacy = TimelineItem & { year_subtitle?: TimelineItem['subtitle'] };
+
+function timelineSubtitleRichText(item: TimelineItemWithLegacy): TimelineItem['subtitle'] {
+  if (isFilled.richText(item.subtitle)) return item.subtitle;
+  if (item.year_subtitle && isFilled.richText(item.year_subtitle)) return item.year_subtitle;
+  return item.subtitle;
 }
 
 const FONTS: Record<string, string> = {
@@ -48,12 +46,29 @@ const WEIGHTS: Record<string, string> = {
   medium: 'font-medium',
 };
 
+/** Prismic select value → key in {@link FONTS} (handles legacy API ids after field renames). */
+function prismicFontFamilyKey(value: string | null | undefined, fallback: FontFamily): FontFamily {
+  if (value != null && value in FONTS) return value as FontFamily;
+  return fallback;
+}
+
+type HorizontalScrollPrimary = Content.HorizontalScrollSliceDefaultPrimary;
+type PrimaryWithLegacySubtitleFields = HorizontalScrollPrimary & {
+  year_subtitle_font_family?: HorizontalScrollPrimary['subtitle_font_family'];
+  year_subtitle_font_weight?: HorizontalScrollPrimary['subtitle_font_weight'];
+  year_subtitle_alignment?: HorizontalScrollPrimary['subtitle_alignment'];
+};
+
 const FADE_DURATION = 0.4;
 const CARD_WIDTH_MOBILE = 340;
 const CARD_WIDTH_DESKTOP = 480;
 const CARD_GAP_DESKTOP = 28;
 const PEEK_AMOUNT = 50;
 const CARD_ASPECT_RATIO = 9 / 16;
+
+/** Default card copy colors when not set via Prismic (HorizontalScroll has no slice-level color fields yet). */
+const DEFAULT_SUBTITLE_TEXT_COLOR = '#FFE8E8';
+const DEFAULT_DESCRIPTION_TEXT_COLOR = 'rgba(255, 232, 232, 0.78)';
 
 const ShareIcon: FC = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -86,8 +101,19 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
   const searchParams = useSearchParams();
 
-  const timeline = slice.primary.timeline as TimelineItem[] | undefined;
+  const timeline = slice.primary.timeline;
   const count = timeline?.length ?? 0;
+
+  const p = slice.primary as PrimaryWithLegacySubtitleFields;
+  const subtitleFontKey = prismicFontFamilyKey(
+    p.subtitle_font_family ?? p.year_subtitle_font_family,
+    'bamba'
+  );
+  const subWeight = WEIGHTS[p.subtitle_font_weight ?? p.year_subtitle_font_weight ?? 'medium'] ?? 'font-medium';
+  const descFontKey = prismicFontFamilyKey(p.description_font_family, 'inter');
+  const descWeight = WEIGHTS[p.description_font_weight ?? 'normal'] ?? 'font-normal';
+  const subtitleTextAlign = (p.subtitle_alignment ?? p.year_subtitle_alignment ?? 'center') as TextAlignment;
+  const descriptionTextAlign = (p.description_alignment ?? 'center') as TextAlignment;
   const ready = useHydrationReady(count > 0);
   const cardWidth = isMobile ? CARD_WIDTH_MOBILE : CARD_WIDTH_DESKTOP;
 
@@ -246,8 +272,6 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
             {timeline.map((item, i) => {
               const href = getArticleHref(item);
               const isActive = i === activeIdx;
-              const descFont = FONTS[item.description_font_family ?? ''] ?? 'font-inter';
-              const descWeight = WEIGHTS[item.description_font_weight ?? ''] ?? 'font-normal';
               const imageFit = item.image_fit === 'contain' ? 'object-contain' : 'object-cover';
 
               return (
@@ -267,8 +291,18 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
                     </div>
                     <div className="p-4 flex-shrink-0">
                       <div className="flex items-start justify-between gap-3 mb-2">
-                        <div className="min-w-0 flex-1 font-bamba-bold text-xs sm:text-sm font-medium line-clamp-2">
-                          <RichText field={item.year_subtitle} config={{ textColor: '#ffffff', textAlign: 'text-left', animated: false, maxWidth: '100%' }} />
+                        <div className={`min-w-0 flex-1 ${subWeight} text-xs sm:text-sm line-clamp-2`}>
+                          <RichText
+                            field={timelineSubtitleRichText(item)}
+                            config={{
+                              textColor: DEFAULT_SUBTITLE_TEXT_COLOR,
+                              textAlign: subtitleTextAlign,
+                              animated: false,
+                              maxWidth: '100%',
+                              bodyFont: subtitleFontKey,
+                              headingFont: subtitleFontKey,
+                            }}
+                          />
                         </div>
                         <button
                           onClick={e => {
@@ -285,8 +319,18 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
                           <ShareIcon />
                         </button>
                       </div>
-                      <div className={`${descFont} ${descWeight} text-xs sm:text-sm leading-relaxed mb-3`}>
-                        <RichText field={item.description} config={{ textColor: 'rgba(255,255,255,0.7)', textAlign: 'text-left', animated: false, maxWidth: '100%' }} />
+                      <div className={`${descWeight} text-xs sm:text-sm leading-relaxed mb-3`}>
+                        <RichText
+                          field={item.description}
+                          config={{
+                            textColor: DEFAULT_DESCRIPTION_TEXT_COLOR,
+                            textAlign: descriptionTextAlign,
+                            animated: false,
+                            maxWidth: '100%',
+                            bodyFont: descFontKey,
+                            headingFont: descFontKey,
+                          }}
+                        />
                       </div>
                       {href ? (
                         <div className="pt-3 border-t border-white/10">

@@ -27,6 +27,88 @@
             "thumbnails": []
           }
         },
+        "subtitle_alignment": {
+          "type": "Select",
+          "config": {
+            "label": "Subtitle Alignment",
+            "placeholder": "Select alignment",
+            "options": [
+              "left",
+              "center",
+              "right"
+            ],
+            "default_value": "center"
+          }
+        },
+        "subtitle_font_family": {
+          "type": "Select",
+          "config": {
+            "label": "Subtitle Font Family",
+            "placeholder": "Select font",
+            "options": [
+              "switzer",
+              "bamba",
+              "averia",
+              "inter"
+            ],
+            "default_value": "bamba"
+          }
+        },
+        "subtitle_font_weight": {
+          "type": "Select",
+          "config": {
+            "label": "Subtitle Font Weight",
+            "placeholder": "Select weight",
+            "options": [
+              "normal",
+              "bold",
+              "light",
+              "medium"
+            ],
+            "default_value": "medium"
+          }
+        },
+        "description_alignment": {
+          "type": "Select",
+          "config": {
+            "label": "Description Alignment",
+            "placeholder": "Select alignment",
+            "options": [
+              "left",
+              "center",
+              "right"
+            ],
+            "default_value": "center"
+          }
+        },
+        "description_font_family": {
+          "type": "Select",
+          "config": {
+            "label": "Description Font Family",
+            "placeholder": "Select font",
+            "options": [
+              "switzer",
+              "bamba",
+              "averia",
+              "inter"
+            ],
+            "default_value": "inter"
+          }
+        },
+        "description_font_weight": {
+          "type": "Select",
+          "config": {
+            "label": "Description Font Weight",
+            "placeholder": "Select weight",
+            "options": [
+              "normal",
+              "bold",
+              "light",
+              "medium"
+            ],
+            "default_value": "normal"
+          }
+        },
         "timeline": {
           "type": "Group",
           "config": {
@@ -58,10 +140,10 @@
                   "placeholder": "e.g. 2024"
                 }
               },
-              "year_subtitle": {
+              "subtitle": {
                 "type": "StructuredText",
                 "config": {
-                  "label": "Year Subtitle",
+                  "label": "Subtitle",
                   "placeholder": "e.g. A year of discovery",
                   "allowTargetBlank": true,
                   "single": "paragraph,heading1,heading2,heading3,heading4,heading5,heading6,strong,em",
@@ -69,47 +151,6 @@
                     "quote",
                     "highlight"
                   ]
-                }
-              },
-              "year_subtitle_alignment": {
-                "type": "Select",
-                "config": {
-                  "label": "Year Subtitle Alignment",
-                  "placeholder": "Select alignment",
-                  "options": [
-                    "left",
-                    "center",
-                    "right"
-                  ],
-                  "default_value": "center"
-                }
-              },
-              "year_subtitle_font_family": {
-                "type": "Select",
-                "config": {
-                  "label": "Year Subtitle Font Family",
-                  "placeholder": "Select font",
-                  "options": [
-                    "switzer",
-                    "bamba",
-                    "averia",
-                    "inter"
-                  ],
-                  "default_value": "switzer"
-                }
-              },
-              "year_subtitle_font_weight": {
-                "type": "Select",
-                "config": {
-                  "label": "Year Subtitle Font Weight",
-                  "placeholder": "Select weight",
-                  "options": [
-                    "normal",
-                    "bold",
-                    "light",
-                    "medium"
-                  ],
-                  "default_value": "medium"
                 }
               },
               "description": {
@@ -123,47 +164,6 @@
                     "quote",
                     "highlight"
                   ]
-                }
-              },
-              "description_alignment": {
-                "type": "Select",
-                "config": {
-                  "label": "Description Alignment",
-                  "placeholder": "Select alignment",
-                  "options": [
-                    "left",
-                    "center",
-                    "right"
-                  ],
-                  "default_value": "center"
-                }
-              },
-              "description_font_family": {
-                "type": "Select",
-                "config": {
-                  "label": "Description Font Family",
-                  "placeholder": "Select font",
-                  "options": [
-                    "switzer",
-                    "bamba",
-                    "averia",
-                    "inter"
-                  ],
-                  "default_value": "inter"
-                }
-              },
-              "description_font_weight": {
-                "type": "Select",
-                "config": {
-                  "label": "Description Font Weight",
-                  "placeholder": "Select weight",
-                  "options": [
-                    "normal",
-                    "bold",
-                    "light",
-                    "medium"
-                  ],
-                  "default_value": "normal"
                 }
               },
               "image": {

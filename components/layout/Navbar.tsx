@@ -107,11 +107,11 @@ const Navbar: React.FC<NavbarProps> = ({ settings }) => {
                     {isHomePage && <LanguageSwitch currentLocale={locale} />}
 
                     {/* Home button - show on all pages except home */}
-                    {!isHomePage && (
-                        <div className="rounded-xl border border-white">
+                    {!isHomePage && !isMapPage && (
+                        <div className="rounded-xl">
                             <PressableButton
                                 onPress={() => router.push(`/${locale}`)}
-                                className="flex items-center justify-center w-12 h-12 text-white rounded-xl"
+                                className="flex items-center justify-center w-12 h-12 rounded-xl border border-[var(--color-pink)] bg-black text-[var(--color-pink)] shadow-[0_8px_24px_rgba(0,0,0,0.28)] transition-colors hover:bg-[#121212] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-pink)]/90 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
                                 ariaLabel="Go to home"
                                 title="Go to home"
                             >
@@ -124,10 +124,10 @@ const Navbar: React.FC<NavbarProps> = ({ settings }) => {
 
                     {/* Map button - show on all pages except map */}
                     {!isMapPage && (
-                        <div className="rounded-xl border border-white">
+                        <div className="rounded-xl">
                             <PressableButton
                                 onPress={() => router.push(`/${locale}/map`)}
-                                className="flex items-center justify-center w-12 h-12 text-white rounded-xl"
+                                className="flex items-center justify-center w-12 h-12 rounded-xl border border-[var(--color-pink)] bg-black text-[var(--color-pink)] shadow-[0_8px_24px_rgba(0,0,0,0.28)] hover:bg-[#121212] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-pink)]/90 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
                                 ariaLabel="Go to map"
                                 title="Go to map"
                             >
@@ -140,6 +140,22 @@ const Navbar: React.FC<NavbarProps> = ({ settings }) => {
                 </div>
             </nav>
         </motion.header>
+
+            {/* Map-only floating home button in topmost layer */}
+            {!isHomePage && isMapPage && (
+                <div className="fixed top-5 right-8 z-[var(--z-map-home)] pointer-events-auto">
+                    <PressableButton
+                        onPress={() => router.push(`/${locale}`)}
+                        className="flex items-center justify-center w-12 h-12 rounded-xl border border-[var(--color-pink)] bg-black text-[var(--color-pink)] shadow-[0_10px_28px_rgba(0,0,0,0.35)] transition-colors hover:bg-[#121212] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-pink)]/90 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+                        ariaLabel="Go to home"
+                        title="Go to home"
+                    >
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9.75L12 3l9 6.75M4.5 10.5V21h15V10.5" />
+                        </svg>
+                    </PressableButton>
+                </div>
+            )}
         </>
     );
 };

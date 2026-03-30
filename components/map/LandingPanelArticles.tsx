@@ -127,9 +127,9 @@ const ArticleCard: React.FC<CardProps> = ({
                 gap: '3px',
             }}>
                 <span style={{
-                    fontFamily: 'var(--font-switzer, sans-serif)',
+                    fontFamily: 'var(--font-bamba-bold, sans-serif)',
                     fontSize: 'clamp(11px, 1.4vw, 15px)',
-                    fontWeight: 600,
+                    fontWeight: 700,
                     color: 'rgba(0,0,0,0.78)',
                     lineHeight: 1.3,
                     display: '-webkit-box',

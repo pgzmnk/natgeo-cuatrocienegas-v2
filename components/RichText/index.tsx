@@ -340,8 +340,11 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
       const style = { fontSize: sizes[sizeKey], lineHeight: headingLineHeight, color: textColor, maxWidth: effectiveMaxWidth };
       const Tag = tag;
 
-      // If not animated or has inline elements (bold, italic, etc.), render directly to preserve formatting
-      if (!animated || hasInlineElements(children)) {
+      if (!animated) {
+        return <Tag className={className} style={style}>{renderWithLineBreaks(children)}</Tag>;
+      }
+
+      if (hasInlineElements(children)) {
         return <Tag className={className} style={style}>{children}</Tag>;
       }
 
