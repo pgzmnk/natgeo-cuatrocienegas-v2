@@ -128,7 +128,7 @@ const ArticleCard: React.FC<CardProps> = ({
             }}>
                 <span style={{
                     fontFamily: 'var(--font-bamba-bold, sans-serif)',
-                    fontSize: 'clamp(11px, 1.4vw, 15px)',
+                    fontSize: 'clamp(9px, 1.4vw, 11px)',
                     fontWeight: 700,
                     color: 'rgba(0,0,0,0.78)',
                     lineHeight: 1.3,
@@ -142,7 +142,7 @@ const ArticleCard: React.FC<CardProps> = ({
                 {description && (
                     <span style={{
                         fontFamily: 'var(--font-averia-serif-libre, serif)',
-                        fontSize: 'clamp(9px, 1.1vw, 13px)',
+                        fontSize: 'clamp(7px, 1.1vw, 10px)',
                         lineHeight: 1.3,
                         color: 'rgba(0,0,0,0.42)',
                         display: '-webkit-box',
