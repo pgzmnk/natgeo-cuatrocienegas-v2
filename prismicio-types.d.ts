@@ -320,8 +320,7 @@ type HomePageDocumentDataSlicesSlice =
   | BeforeAfterSlice
   | HorizontalScrollSlice
   | BlockSequenceSlice
-  | SequenceSlice
-  | TextImageSlice;
+  | SequenceSlice;
 
 /**
  * Content for Home Page documents
@@ -2605,14 +2604,25 @@ export interface SequenceSliceDefaultPrimary {
   nav_icon: prismic.ImageField<never>;
 
   /**
-   * S3 Bucket Path field in *Sequence → Default → Primary*
+   * Video URL field in *Sequence → Default → Primary*
    *
    * - **Field Type**: Text
-   * - **Placeholder**: s3://bucket-name/path/to/sequence/
-   * - **API ID Path**: sequence.default.primary.s3_bucket_url
+   * - **Placeholder**: https://...
+   * - **API ID Path**: sequence.default.primary.video_url
    * - **Documentation**: https://prismic.io/docs/fields/text
    */
-  s3_bucket_url: prismic.KeyTextField;
+  video_url: prismic.KeyTextField;
+
+  /**
+   * Reverse Video field in *Sequence → Default → Primary*
+   *
+   * - **Field Type**: Boolean
+   * - **Placeholder**: *None*
+   * - **Default Value**: false
+   * - **API ID Path**: sequence.default.primary.reverse
+   * - **Documentation**: https://prismic.io/docs/fields/boolean
+   */
+  reverse: prismic.BooleanField;
 
   /**
    * End Fade Out field in *Sequence → Default → Primary*
@@ -2866,91 +2876,6 @@ export type TwoColumnsSlice = prismic.SharedSlice<
   TwoColumnsSliceVariation
 >;
 
-/**
- * Primary content in *TextImage → Default → Primary*
- */
-export interface TextImageSliceDefaultPrimary {
-  /**
-   * Nav Title field in *TextImage → Default → Primary*
-   *
-   * - **Field Type**: Text
-   * - **Placeholder**: Section name for navigation
-   * - **API ID Path**: text_image.default.primary.nav_title
-   * - **Documentation**: https://prismic.io/docs/fields/text
-   */
-  nav_title: prismic.KeyTextField;
-
-  /**
-   * Nav Icon field in *TextImage → Default → Primary*
-   *
-   * - **Field Type**: Image
-   * - **Placeholder**: *None*
-   * - **API ID Path**: text_image.default.primary.nav_icon
-   * - **Documentation**: https://prismic.io/docs/fields/image
-   */
-  nav_icon: prismic.ImageField<never>;
-
-  /**
-   * Section ID field in *TextImage → Default → Primary*
-   *
-   * - **Field Type**: Text
-   * - **Placeholder**: e.g. chapter-1, intro, conclusion
-   * - **API ID Path**: text_image.default.primary.section_id
-   * - **Documentation**: https://prismic.io/docs/fields/text
-   */
-  section_id: prismic.KeyTextField;
-
-  /**
-   * Description field in *TextImage → Default → Primary*
-   *
-   * - **Field Type**: Rich Text
-   * - **Placeholder**: Add text content for the left column (desktop) or overlay (mobile)
-   * - **API ID Path**: text_image.default.primary.description
-   * - **Documentation**: https://prismic.io/docs/fields/rich-text
-   */
-  description: prismic.RichTextField;
-
-  /**
-   * Image field in *TextImage → Default → Primary*
-   *
-   * - **Field Type**: Link to Media
-   * - **Placeholder**: Select an image file
-   * - **API ID Path**: text_image.default.primary.image
-   * - **Documentation**: https://prismic.io/docs/fields/link-to-media
-   */
-  image: prismic.LinkToMediaField<prismic.FieldState, "Image">;
-}
-
-/**
- * Default variation for TextImage Slice
- *
- * - **API ID**: `default`
- * - **Description**: Text on left, image on right (desktop); full-bleed image with text overlay (mobile)
- * - **Documentation**: https://prismic.io/docs/slices
- */
-export type TextImageSliceDefault = prismic.SharedSliceVariation<
-  "default",
-  Simplify<TextImageSliceDefaultPrimary>,
-  never
->;
-
-/**
- * Slice variation for *TextImage*
- */
-type TextImageSliceVariation = TextImageSliceDefault;
-
-/**
- * TextImage Shared Slice
- *
- * - **API ID**: `text_image`
- * - **Description**: 50/50 text and image layout on desktop, full-bleed image with text overlay on mobile
- * - **Documentation**: https://prismic.io/docs/slices
- */
-export type TextImageSlice = prismic.SharedSlice<
-  "text_image",
-  TextImageSliceVariation
->;
-
 declare module "@prismicio/client" {
   interface CreateClient {
     (
@@ -3062,10 +2987,6 @@ declare module "@prismicio/client" {
       TwoColumnsSliceVariation,
       TwoColumnsSliceDefault,
       TwoColumnsSliceOneColumn,
-      TextImageSlice,
-      TextImageSliceDefaultPrimary,
-      TextImageSliceVariation,
-      TextImageSliceDefault,
     };
   }
 }

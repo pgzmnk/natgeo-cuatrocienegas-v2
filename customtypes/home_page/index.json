@@ -34,9 +34,6 @@
             },
             "sequence": {
               "type": "SharedSlice"
-            },
-            "text_image": {
-              "type": "SharedSlice"
             }
           }
         }
