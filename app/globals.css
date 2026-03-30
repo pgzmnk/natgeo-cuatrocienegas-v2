@@ -194,9 +194,12 @@ body {
   line-height: 1.75;
 }
 
-.webflow-richtext h1 { font-family: var(--font-bamba-bold); font-size: clamp(2rem, 4vw, 3rem); font-weight: 700; margin: 2rem 0 1rem; line-height: 1.15; }
-.webflow-richtext h2 { font-family: var(--font-bamba-bold); font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 600; margin: 1.75rem 0 0.75rem; line-height: 1.2; }
-.webflow-richtext h3 { font-family: var(--font-bamba-bold); font-size: clamp(1.25rem, 2.5vw, 1.75rem); font-weight: 600; margin: 1.5rem 0 0.5rem; }
+.webflow-richtext h1 { font-family: var(--font-bamba-bold); font-size: clamp(1.5rem, 2.8vw, 2.25rem); font-weight: 700; margin: 2rem 0 1rem; line-height: 1.15; }
+.webflow-richtext h2 { font-family: var(--font-bamba-bold); font-size: clamp(0.925rem, 2vw, 1.525rem); font-weight: 600; margin: 1.7rem 0 0.7rem; line-height: 1.2; }
+.webflow-richtext h3 { font-family: var(--font-bamba-bold); font-size: clamp(0.9rem, 1.8vw, 1.25rem); font-weight: 600; margin: 1.45rem 0 0.5rem; line-height: 1.25; }
+.webflow-richtext h4 { font-family: var(--font-bamba-bold); font-size: clamp(0.8rem, 1.5vw, 1.05rem); font-weight: 600; margin: 1.3rem 0 0.45rem; line-height: 1.3; }
+.webflow-richtext h5 { font-family: var(--font-bamba-bold); font-size: clamp(0.75rem, 1.2vw, 0.9rem); font-weight: 600; margin: 1.2rem 0 0.4rem; line-height: 1.35; }
+.webflow-richtext h6 { font-family: var(--font-bamba-bold); font-size: clamp(0.7rem, 1vw, 0.8rem); font-weight: 600; margin: 1.1rem 0 0.35rem; line-height: 1.4; }
 .webflow-richtext p  { margin: 0.875rem 0; font-size: clamp(1rem, 1.5vw, 1.2rem); line-height: 1.8; }
 .webflow-richtext p:empty,
 .webflow-richtext p:has(> span:only-child:empty) { display: none; }
@@ -212,9 +215,35 @@ body {
 .webflow-richtext em     { font-style: italic; }
 
 .webflow-richtext figure { margin: 2rem 0; }
-.webflow-richtext figure.w-richtext-align-center { display: flex; justify-content: center; }
-.webflow-richtext figure.w-richtext-align-right  { display: flex; justify-content: flex-end; }
 .webflow-richtext figure > div { width: 100%; }
+
+/* Image figures: force caption flow below image wrapper */
+.webflow-richtext figure.w-richtext-figure-type-image {
+  display: block !important;
+}
+.webflow-richtext figure.w-richtext-figure-type-image > div {
+  display: block !important;
+  width: 100% !important;
+}
+.webflow-richtext figure.w-richtext-figure-type-image.w-richtext-align-center > div {
+  margin-left: auto;
+  margin-right: auto;
+}
+.webflow-richtext figure.w-richtext-figure-type-image.w-richtext-align-right > div {
+  margin-left: auto;
+  margin-right: 0;
+}
+.webflow-richtext figcaption {
+  display: block !important;
+  clear: both;
+  width: 100%;
+  margin-top: 0.55rem;
+  font-size: clamp(0.8rem, 1.2vw, 0.95rem);
+  line-height: 1.45;
+  color: rgba(62, 51, 32, 0.72);
+}
+.webflow-richtext figure.w-richtext-align-center figcaption { text-align: center; }
+.webflow-richtext figure.w-richtext-align-right figcaption { text-align: right; }
 
 .webflow-richtext .w-richtext-figure-type-image img {
   max-width: 100%;
