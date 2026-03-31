@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  applyLightroomBlackThemeParams,
   getWebflowArticleBySlug,
   getLightboxCandidate,
   probeIframeUrl,
@@ -21,7 +22,8 @@ export async function GET(
 
     const html = locale === "es" ? (article.fieldData.es ?? article.fieldData.richtext) : article.fieldData.richtext;
     const lightboxCandidate = getLightboxCandidate(article.fieldData as Record<string, unknown> | undefined);
-    const lightboxUrl = await probeIframeUrl(lightboxCandidate) ? lightboxCandidate : null;
+    const themedLightboxUrl = applyLightroomBlackThemeParams(lightboxCandidate);
+    const lightboxUrl = await probeIframeUrl(themedLightboxUrl) ? themedLightboxUrl : null;
 
     return NextResponse.json(
       {

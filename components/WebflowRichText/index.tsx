@@ -1,4 +1,5 @@
 import {
+  applyLightroomBlackThemeParams,
   getWebflowArticleBySlug,
   getLightboxCandidate,
   probeIframeUrl,
@@ -29,7 +30,8 @@ export default async function WebflowRichText({
   const html = locale === "es"
     ? (article?.fieldData.es ?? article?.fieldData.richtext)
     : article?.fieldData.richtext;
-  const lightboxUrl = getLightboxCandidate(article?.fieldData as Record<string, unknown> | undefined);
+  const lightboxCandidate = getLightboxCandidate(article?.fieldData as Record<string, unknown> | undefined);
+  const lightboxUrl = applyLightroomBlackThemeParams(lightboxCandidate);
   const canRenderLightbox = await probeIframeUrl(lightboxUrl);
 
   return (
@@ -50,6 +52,7 @@ export default async function WebflowRichText({
       )}
       {canRenderLightbox && lightboxUrl ? (
         <section className="webflow-lightbox webflow-lightbox--divider">
+          <p className="webflow-lightbox__title">Gallery</p>
           <iframe
             className="webflow-lightbox__frame"
             src={lightboxUrl}

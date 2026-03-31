@@ -233,6 +233,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
             />
             {lightboxUrl ? (
                 <section className="webflow-lightbox webflow-lightbox--drawer webflow-lightbox--divider">
+                    <p className="webflow-lightbox__title">Gallery</p>
                     <iframe
                         className="webflow-lightbox__frame"
                         src={lightboxUrl}

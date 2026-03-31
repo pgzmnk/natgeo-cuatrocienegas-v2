@@ -64,6 +64,21 @@ export function getLightboxCandidate(fieldData: Record<string, unknown> | undefi
   return null;
 }
 
+export function applyLightroomBlackThemeParams(url: string | null | undefined): string | null {
+  if (!url) return null;
+
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname !== "lightroom.adobe.com") return url;
+
+    parsed.searchParams.set("background_color", "#000000");
+    parsed.searchParams.set("color", "#D0C8B4");
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
+
 function isHttpUrl(value: string): boolean {
   try {
     const parsed = new URL(value);
