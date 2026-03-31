@@ -20,9 +20,6 @@
             "iframe": {
               "type": "SharedSlice"
             },
-            "gallery_carousel": {
-              "type": "SharedSlice"
-            },
             "article_grid_block": {
               "type": "SharedSlice"
             },

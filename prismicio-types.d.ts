@@ -73,7 +73,6 @@ type ArticlePostDocumentDataSlicesSlice =
   | MediaOverlaySlice
   | TwoColumnsSlice
   | IframeSlice
-  | GalleryCarouselSlice
   | ArticleGridBlockSlice
   | MediaScaleSlice
   | ArticleHeaderBlockSlice
@@ -520,7 +519,6 @@ export type Map2Document<Lang extends string = string> =
 
 type PageDocumentDataSlicesSlice =
   | IframeSlice
-  | GalleryCarouselSlice
   | ArticleGridBlockSlice
   | MediaScaleSlice
   | ArticleHeaderBlockSlice
@@ -1701,88 +1699,6 @@ export type FooterMapSlice = prismic.SharedSlice<
 >;
 
 /**
- * Item in *GalleryCarousel → Default → Primary → Images*
- */
-export interface GalleryCarouselSliceDefaultPrimaryImagesItem {
-  /**
-   * Image field in *GalleryCarousel → Default → Primary → Images*
-   *
-   * - **Field Type**: Image
-   * - **Placeholder**: *None*
-   * - **API ID Path**: gallery_carousel.default.primary.images[].image
-   * - **Documentation**: https://prismic.io/docs/fields/image
-   */
-  image: prismic.ImageField<never>;
-}
-
-/**
- * Primary content in *GalleryCarousel → Default → Primary*
- */
-export interface GalleryCarouselSliceDefaultPrimary {
-  /**
-   * Nav Title field in *GalleryCarousel → Default → Primary*
-   *
-   * - **Field Type**: Text
-   * - **Placeholder**: Section name for navigation
-   * - **API ID Path**: gallery_carousel.default.primary.nav_title
-   * - **Documentation**: https://prismic.io/docs/fields/text
-   */
-  nav_title: prismic.KeyTextField;
-
-  /**
-   * Nav Icon field in *GalleryCarousel → Default → Primary*
-   *
-   * - **Field Type**: Image
-   * - **Placeholder**: *None*
-   * - **API ID Path**: gallery_carousel.default.primary.nav_icon
-   * - **Documentation**: https://prismic.io/docs/fields/image
-   */
-  nav_icon: prismic.ImageField<never>;
-
-  /**
-   * Images field in *GalleryCarousel → Default → Primary*
-   *
-   * - **Field Type**: Group
-   * - **Placeholder**: *None*
-   * - **API ID Path**: gallery_carousel.default.primary.images[]
-   * - **Documentation**: https://prismic.io/docs/fields/repeatable-group
-   */
-  images: prismic.GroupField<
-    Simplify<GalleryCarouselSliceDefaultPrimaryImagesItem>
-  >;
-}
-
-/**
- * Default variation for GalleryCarousel Slice
- *
- * - **API ID**: `default`
- * - **Description**: Default
- * - **Documentation**: https://prismic.io/docs/slices
- */
-export type GalleryCarouselSliceDefault = prismic.SharedSliceVariation<
-  "default",
-  Simplify<GalleryCarouselSliceDefaultPrimary>,
-  never
->;
-
-/**
- * Slice variation for *GalleryCarousel*
- */
-type GalleryCarouselSliceVariation = GalleryCarouselSliceDefault;
-
-/**
- * GalleryCarousel Shared Slice
- *
- * - **API ID**: `gallery_carousel`
- * - **Description**: GalleryCarousel
- * - **Documentation**: https://prismic.io/docs/slices
- */
-export type GalleryCarouselSlice = prismic.SharedSlice<
-  "gallery_carousel",
-  GalleryCarouselSliceVariation
->;
-
-/**
  * Item in *HorizontalScroll → Default → Primary → Timeline*
  */
 export interface HorizontalScrollSliceDefaultPrimaryTimelineItem {
@@ -2584,98 +2500,14 @@ export interface SequenceSliceDefaultPrimaryTextItemsItem {
  */
 export interface SequenceSliceDefaultPrimary {
   /**
-   * Nav Title field in *Sequence → Default → Primary*
+   * Lottie File field in *Sequence → Default → Primary*
    *
-   * - **Field Type**: Text
-   * - **Placeholder**: Section name for navigation
-   * - **API ID Path**: sequence.default.primary.nav_title
-   * - **Documentation**: https://prismic.io/docs/fields/text
+   * - **Field Type**: Link to Media
+   * - **Placeholder**: Upload Lottie JSON file
+   * - **API ID Path**: sequence.default.primary.lottie_file
+   * - **Documentation**: https://prismic.io/docs/fields/link-to-media
    */
-  nav_title: prismic.KeyTextField;
-
-  /**
-   * Nav Icon field in *Sequence → Default → Primary*
-   *
-   * - **Field Type**: Image
-   * - **Placeholder**: *None*
-   * - **API ID Path**: sequence.default.primary.nav_icon
-   * - **Documentation**: https://prismic.io/docs/fields/image
-   */
-  nav_icon: prismic.ImageField<never>;
-
-  /**
-   * Video URL field in *Sequence → Default → Primary*
-   *
-   * - **Field Type**: Text
-   * - **Placeholder**: https://...
-   * - **API ID Path**: sequence.default.primary.video_url
-   * - **Documentation**: https://prismic.io/docs/fields/text
-   */
-  video_url: prismic.KeyTextField;
-
-  /**
-   * Reverse Video field in *Sequence → Default → Primary*
-   *
-   * - **Field Type**: Boolean
-   * - **Placeholder**: *None*
-   * - **Default Value**: false
-   * - **API ID Path**: sequence.default.primary.reverse
-   * - **Documentation**: https://prismic.io/docs/fields/boolean
-   */
-  reverse: prismic.BooleanField;
-
-  /**
-   * End Fade Out field in *Sequence → Default → Primary*
-   *
-   * - **Field Type**: Boolean
-   * - **Placeholder**: *None*
-   * - **Default Value**: false
-   * - **API ID Path**: sequence.default.primary.end_fade_out
-   * - **Documentation**: https://prismic.io/docs/fields/boolean
-   */
-  end_fade_out: prismic.BooleanField;
-
-  /**
-   * Background Type field in *Sequence → Default → Primary*
-   *
-   * - **Field Type**: Select
-   * - **Placeholder**: Select background type
-   * - **Default Value**: color
-   * - **API ID Path**: sequence.default.primary.background_type
-   * - **Documentation**: https://prismic.io/docs/fields/select
-   */
-  background_type: prismic.SelectField<"color" | "image", "filled">;
-
-  /**
-   * Background Color field in *Sequence → Default → Primary*
-   *
-   * - **Field Type**: Color
-   * - **Placeholder**: Select background color
-   * - **API ID Path**: sequence.default.primary.background_color
-   * - **Documentation**: https://prismic.io/docs/fields/color
-   */
-  background_color: prismic.ColorField;
-
-  /**
-   * Background Image field in *Sequence → Default → Primary*
-   *
-   * - **Field Type**: Image
-   * - **Placeholder**: *None*
-   * - **API ID Path**: sequence.default.primary.background_image
-   * - **Documentation**: https://prismic.io/docs/fields/image
-   */
-  background_image: prismic.ImageField<never>;
-
-  /**
-   * Show Scroll Indicator field in *Sequence → Default → Primary*
-   *
-   * - **Field Type**: Boolean
-   * - **Placeholder**: *None*
-   * - **Default Value**: true
-   * - **API ID Path**: sequence.default.primary.show_scroll_indicator
-   * - **Documentation**: https://prismic.io/docs/fields/boolean
-   */
-  show_scroll_indicator: prismic.BooleanField;
+  lottie_file: prismic.LinkToMediaField<prismic.FieldState, never>;
 
   /**
    * Text Items field in *Sequence → Default → Primary*
@@ -2718,6 +2550,91 @@ type SequenceSliceVariation = SequenceSliceDefault;
 export type SequenceSlice = prismic.SharedSlice<
   "sequence",
   SequenceSliceVariation
+>;
+
+/**
+ * Primary content in *TextImage → Default → Primary*
+ */
+export interface TextImageSliceDefaultPrimary {
+  /**
+   * Nav Title field in *TextImage → Default → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: Section name for navigation
+   * - **API ID Path**: text_image.default.primary.nav_title
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  nav_title: prismic.KeyTextField;
+
+  /**
+   * Nav Icon field in *TextImage → Default → Primary*
+   *
+   * - **Field Type**: Image
+   * - **Placeholder**: *None*
+   * - **API ID Path**: text_image.default.primary.nav_icon
+   * - **Documentation**: https://prismic.io/docs/fields/image
+   */
+  nav_icon: prismic.ImageField<never>;
+
+  /**
+   * Section ID field in *TextImage → Default → Primary*
+   *
+   * - **Field Type**: Text
+   * - **Placeholder**: e.g. chapter-1, intro, conclusion
+   * - **API ID Path**: text_image.default.primary.section_id
+   * - **Documentation**: https://prismic.io/docs/fields/text
+   */
+  section_id: prismic.KeyTextField;
+
+  /**
+   * Description field in *TextImage → Default → Primary*
+   *
+   * - **Field Type**: Rich Text
+   * - **Placeholder**: Add text content for the left column (desktop) or overlay (mobile)
+   * - **API ID Path**: text_image.default.primary.description
+   * - **Documentation**: https://prismic.io/docs/fields/rich-text
+   */
+  description: prismic.RichTextField;
+
+  /**
+   * Image field in *TextImage → Default → Primary*
+   *
+   * - **Field Type**: Link to Media
+   * - **Placeholder**: Select an image file
+   * - **API ID Path**: text_image.default.primary.image
+   * - **Documentation**: https://prismic.io/docs/fields/link-to-media
+   */
+  image: prismic.LinkToMediaField<prismic.FieldState, "Image">;
+}
+
+/**
+ * Default variation for TextImage Slice
+ *
+ * - **API ID**: `default`
+ * - **Description**: Text on left, image on right (desktop); full-bleed image with text overlay (mobile)
+ * - **Documentation**: https://prismic.io/docs/slices
+ */
+export type TextImageSliceDefault = prismic.SharedSliceVariation<
+  "default",
+  Simplify<TextImageSliceDefaultPrimary>,
+  never
+>;
+
+/**
+ * Slice variation for *TextImage*
+ */
+type TextImageSliceVariation = TextImageSliceDefault;
+
+/**
+ * TextImage Shared Slice
+ *
+ * - **API ID**: `text_image`
+ * - **Description**: 50/50 text and image layout on desktop, full-bleed image with text overlay on mobile
+ * - **Documentation**: https://prismic.io/docs/slices
+ */
+export type TextImageSlice = prismic.SharedSlice<
+  "text_image",
+  TextImageSliceVariation
 >;
 
 /**
@@ -2948,11 +2865,6 @@ declare module "@prismicio/client" {
       FooterMapSliceDefaultPrimary,
       FooterMapSliceVariation,
       FooterMapSliceDefault,
-      GalleryCarouselSlice,
-      GalleryCarouselSliceDefaultPrimaryImagesItem,
-      GalleryCarouselSliceDefaultPrimary,
-      GalleryCarouselSliceVariation,
-      GalleryCarouselSliceDefault,
       HorizontalScrollSlice,
       HorizontalScrollSliceDefaultPrimaryTimelineItem,
       HorizontalScrollSliceDefaultPrimary,
@@ -2981,6 +2893,10 @@ declare module "@prismicio/client" {
       SequenceSliceDefaultPrimary,
       SequenceSliceVariation,
       SequenceSliceDefault,
+      TextImageSlice,
+      TextImageSliceDefaultPrimary,
+      TextImageSliceVariation,
+      TextImageSliceDefault,
       TwoColumnsSlice,
       TwoColumnsSliceDefaultPrimary,
       TwoColumnsSliceOneColumnPrimary,
