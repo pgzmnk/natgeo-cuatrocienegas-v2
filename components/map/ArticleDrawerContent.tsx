@@ -337,7 +337,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                         <button
                             type="button"
                             onClick={() => setIsGalleryModalOpen(true)}
-                            aria-label="Open gallery in fullscreen modal"
+                            aria-label="Open gallery in fullscreen viewer"
                             style={{
                                 ...NAVBAR_CONTROL_STYLE,
                                 flexShrink: 0,
@@ -408,40 +408,39 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                     <div
                         role="dialog"
                         aria-modal="true"
-                        aria-label="Gallery fullscreen modal"
+                        aria-label="Gallery fullscreen viewer"
                         onClick={() => setIsGalleryModalOpen(false)}
                         style={{
                             position: 'fixed',
                             inset: 0,
                             zIndex: 20050,
-                            background: 'rgba(0,0,0,0.72)',
-                            boxShadow: 'inset 0 0 260px rgba(0,0,0,0.9)',
+                            background: '#000',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            padding: '16px',
+                            padding: 0,
                         }}
                     >
                         <div
                             onClick={(event) => event.stopPropagation()}
                             style={{
                                 position: 'relative',
-                                width: 'min(96vw, 1400px)',
-                                height: 'min(92vh, 920px)',
-                                borderRadius: '12px',
+                                width: '100vw',
+                                height: '100dvh',
+                                borderRadius: 0,
                                 overflow: 'hidden',
-                                border: '1px solid rgba(255,255,255,0.35)',
+                                border: 'none',
                                 background: '#000',
-                                boxShadow: '0 40px 140px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.12)',
+                                boxShadow: 'none',
                             }}
                         >
                             <button
                                 type="button"
                                 onClick={() => setIsGalleryModalOpen(false)}
-                                aria-label="Close gallery fullscreen modal"
+                                aria-label="Close gallery fullscreen viewer"
                                 style={{
                                     position: 'absolute',
-                                    top: '12px',
+                                    top: 'calc(env(safe-area-inset-top, 0px) + 12px)',
                                     right: '12px',
                                     zIndex: 2,
                                     ...NAVBAR_CONTROL_STYLE,

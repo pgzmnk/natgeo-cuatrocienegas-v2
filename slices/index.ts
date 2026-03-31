@@ -8,7 +8,6 @@ export const components = {
   before_after: dynamic(() => import("./BeforeAfter")),
   block_sequence: dynamic(() => import("./BlockSequence")),
   footer_map: dynamic(() => import("./FooterMap")),
-  gallery_carousel: dynamic(() => import("./GalleryCarousel")),
   horizontal_scroll: dynamic(() => import("./HorizontalScroll")),
   iframe: dynamic(() => import("./Iframe")),
   map_overview: dynamic(() => import("./MapOverview")),
