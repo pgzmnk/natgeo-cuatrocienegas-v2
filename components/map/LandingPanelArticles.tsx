@@ -12,6 +12,9 @@ interface LandingPanelArticlesProps {
     selectedArticleId: string | null;
     onOpenArticle: (slug: string) => void;
     lang: SimpleLocale;
+    mode?: 'split' | 'single';
+    excludeSlug?: string | null;
+    singleTitle?: string;
 }
 
 // On mobile the panel is full-width. Target: 3.5 cards visible at once.
@@ -22,8 +25,8 @@ const CARD_GAP = 8;
 
 // Translations for section headers
 const content = {
-    en: { articlesLabel: 'Articles', galleryLabel: 'Gallery' },
-    es: { articlesLabel: 'Artículos', galleryLabel: 'Galería' },
+    en: { articlesLabel: 'Articles', galleryLabel: 'Gallery', moreStoriesLabel: 'More Stories' },
+    es: { articlesLabel: 'Artículos', galleryLabel: 'Galería', moreStoriesLabel: 'Más historias' },
 };
 
 interface CardProps {
@@ -229,6 +232,9 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
     selectedArticleId,
     onOpenArticle,
     lang,
+    mode = 'split',
+    excludeSlug = null,
+    singleTitle,
 }) => {
     const section = getLocalizedSection('articles', lang);
     const t = content[lang] ?? content.en;
@@ -237,17 +243,33 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
 
     void section;
 
+    const visibleArticles = articles.filter(article => article.uid !== excludeSlug);
+
     // Split articles by content_category
-    const articlesSection = articles.filter(
+    const articlesSection = visibleArticles.filter(
         a => !a.data.content_category || a.data.content_category === 'article'
     );
-    const gallerySection = articles.filter(
+    const gallerySection = visibleArticles.filter(
         a => a.data.content_category === 'gallery'
     );
 
     // Desktop: 16:9 aspect ratio (56.25%), Mobile: 4:3 (75%)
     // Using 66.67% (3:2) as a middle ground that's more compact than 4:3
     const aspectRatioPercentage = '56.25%';
+
+    if (mode === 'single') {
+        return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <ArticlesSection
+                    title={singleTitle ?? t.moreStoriesLabel}
+                    articles={visibleArticles}
+                    selectedArticleId={selectedArticleId}
+                    onOpenArticle={onOpenArticle}
+                    aspectRatioPercentage={aspectRatioPercentage}
+                />
+            </div>
+        );
+    }
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>

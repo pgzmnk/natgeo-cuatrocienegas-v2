@@ -643,11 +643,11 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
             ? new URLSearchParams(window.location.search).get('debug') === 'true'
             : false
     );
-    // Read showAll flag from query params to bypass location filter
+    // Default to showing all models unless explicitly disabled with ?showAll=0
     const [showAll] = useState(() =>
         typeof window !== 'undefined'
-            ? new URLSearchParams(window.location.search).get('showAll') === '1'
-            : false
+            ? new URLSearchParams(window.location.search).get('showAll') !== '0'
+            : true
     );
     // null on both server and client — avoids SSR/hydration mismatch.
     // The initial ?article= URL param is read in a useEffect (after hydration).
@@ -1581,6 +1581,8 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
             <ArticleDrawer
                 slug={articleSlug}
                 lang={lang}
+                articles={articles}
+                onOpenArticle={openDrawer}
                 onClose={articleSlug ? closeDrawer : () => setLandingPanelOpen(false)}
                 onBack={backToLanding}
                 onSizeChange={setDrawerSize}
