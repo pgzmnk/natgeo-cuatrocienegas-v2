@@ -3,7 +3,6 @@ import {
   applyLightroomBlackThemeParams,
   getWebflowArticleBySlug,
   getLightboxCandidate,
-  probeIframeUrl,
 } from "@/lib/webflow";
 
 export async function GET(
@@ -22,8 +21,7 @@ export async function GET(
 
     const html = locale === "es" ? (article.fieldData.es ?? article.fieldData.richtext) : article.fieldData.richtext;
     const lightboxCandidate = getLightboxCandidate(article.fieldData as Record<string, unknown> | undefined);
-    const themedLightboxUrl = applyLightroomBlackThemeParams(lightboxCandidate);
-    const lightboxUrl = await probeIframeUrl(themedLightboxUrl) ? themedLightboxUrl : null;
+    const lightboxUrl = applyLightroomBlackThemeParams(lightboxCandidate);
 
     return NextResponse.json(
       {

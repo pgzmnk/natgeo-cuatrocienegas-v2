@@ -1,11 +1,18 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { createClient } from '@/prismicio';
 import { getFullLocale, SimpleLocale } from '@/i18n';
 import type { ArticlePostDocument } from '@/prismicio-types';
 import ArticleHero from '@/components/ArticleHero';
 import LandingPanelArticles from './LandingPanelArticles';
+
+type NavigatorConnection = {
+    saveData?: boolean;
+    effectiveType?: string;
+    downlink?: number;
+};
 
 interface ArticleDrawerContentProps {
     slug: string;
@@ -129,8 +136,13 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
     const [staleArticle, setStaleArticle] = useState<ArticlePostDocument | null>(null);
     const [webflowHtml, setWebflowHtml] = useState<string | null>(null);
     const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+    const [shouldLoadGallery, setShouldLoadGallery] = useState(false);
+    const [isGalleryModalOpen, setIsGalleryModalOpen] = useState(false);
+    const [canRenderPortal, setCanRenderPortal] = useState(false);
     const [status, setStatus] = useState<'loading' | 'success' | 'notfound' | 'error'>('loading');
     const richtextRef = useRef<HTMLDivElement>(null);
+    const bodyOverflowRef = useRef('');
+    const bodyTouchActionRef = useRef('');
 
     useEffect(() => {
         let cancelled = false;
@@ -138,6 +150,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
         setStatus('loading');
         setWebflowHtml(null);
         setLightboxUrl(null);
+        setShouldLoadGallery(false);
 
         (async () => {
             try {
@@ -168,6 +181,78 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
 
         return () => { cancelled = true; };
     }, [slug, lang]);
+
+    useEffect(() => {
+        if (typeof document === 'undefined') return;
+        setCanRenderPortal(true);
+    }, []);
+
+    useEffect(() => {
+        if (!isGalleryModalOpen || typeof document === 'undefined') return;
+
+        const handleEscape = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setIsGalleryModalOpen(false);
+            }
+        };
+
+        bodyOverflowRef.current = document.body.style.overflow;
+        bodyTouchActionRef.current = document.body.style.touchAction;
+        document.body.style.overflow = 'hidden';
+        document.body.style.touchAction = 'none';
+        document.addEventListener('keydown', handleEscape);
+
+        return () => {
+            document.body.style.overflow = bodyOverflowRef.current;
+            document.body.style.touchAction = bodyTouchActionRef.current;
+            document.removeEventListener('keydown', handleEscape);
+        };
+    }, [isGalleryModalOpen]);
+
+    useEffect(() => {
+        if (!lightboxUrl) {
+            setIsGalleryModalOpen(false);
+        }
+    }, [lightboxUrl]);
+
+    useEffect(() => {
+        if (!lightboxUrl) {
+            setShouldLoadGallery(false);
+            return;
+        }
+
+        if (typeof window === 'undefined') return;
+
+        const nav = navigator as Navigator & {
+            connection?: NavigatorConnection;
+            mozConnection?: NavigatorConnection;
+            webkitConnection?: NavigatorConnection;
+        };
+        const connection = nav.connection ?? nav.mozConnection ?? nav.webkitConnection;
+        const saveData = Boolean(connection?.saveData);
+        const effectiveType = connection?.effectiveType ?? '';
+        const downlink = connection?.downlink;
+        const hasLowBandwidth =
+            saveData ||
+            effectiveType.includes('2g') ||
+            typeof downlink === 'number' && downlink < 1.5;
+
+        if (hasLowBandwidth) {
+            return;
+        }
+
+        const scheduleLoad = () => {
+            setShouldLoadGallery(true);
+        };
+
+        if ('requestIdleCallback' in window) {
+            const id = window.requestIdleCallback(scheduleLoad, { timeout: 2000 });
+            return () => window.cancelIdleCallback(id);
+        }
+
+        const timeout = window.setTimeout(scheduleLoad, 1200);
+        return () => window.clearTimeout(timeout);
+    }, [lightboxUrl, status]);
 
     // Manage richtext DOM manually so React re-renders never replace it.
     // dangerouslySetInnerHTML causes React to replace DOM nodes on any
@@ -233,16 +318,163 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
             />
             {lightboxUrl ? (
                 <section className="webflow-lightbox webflow-lightbox--drawer webflow-lightbox--divider">
-                    <p className="webflow-lightbox__title">Gallery</p>
-                    <iframe
-                        className="webflow-lightbox__frame"
-                        src={lightboxUrl}
-                        title="Article gallery"
-                        loading="lazy"
-                        allowFullScreen
-                    />
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                        <p className="webflow-lightbox__title">Gallery</p>
+                        <button
+                            type="button"
+                            onClick={() => setIsGalleryModalOpen(true)}
+                            aria-label="Open gallery in fullscreen modal"
+                            style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                width: '44px',
+                                height: '44px',
+                                borderRadius: '6px',
+                                border: '1px solid rgba(0,0,0,0.18)',
+                                background: '#f5f0e8',
+                                color: 'rgba(0,0,0,0.58)',
+                                cursor: 'pointer',
+                                boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
+                                flexShrink: 0,
+                            }}
+                        >
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <polyline points="6,2 2,2 2,6" />
+                                <line x1="2" y1="2" x2="6.5" y2="6.5" />
+                                <polyline points="10,2 14,2 14,6" />
+                                <line x1="14" y1="2" x2="9.5" y2="6.5" />
+                                <polyline points="2,10 2,14 6,14" />
+                                <line x1="2" y1="14" x2="6.5" y2="9.5" />
+                                <polyline points="10,14 14,14 14,10" />
+                                <line x1="14" y1="14" x2="9.5" y2="9.5" />
+                            </svg>
+                        </button>
+                    </div>
+                    {shouldLoadGallery ? (
+                        <iframe
+                            className="webflow-lightbox__frame"
+                            src={lightboxUrl}
+                            title="Article gallery"
+                            loading="lazy"
+                            allowFullScreen
+                        />
+                    ) : (
+                        <div
+                            style={{
+                                minHeight: 'min(35vh, 24rem)',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                justifyContent: 'center',
+                                alignItems: 'center',
+                                gap: '0.8rem',
+                                padding: '1.25rem',
+                                color: 'var(--color-beige)',
+                                textAlign: 'center',
+                                fontFamily: 'var(--font-averia-serif-libre)',
+                                border: '1px solid rgba(208, 200, 180, 0.25)',
+                            }}
+                        >
+                            <p style={{ margin: 0, opacity: 0.82 }}>
+                                Gallery is paused while the story content finishes loading.
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => setShouldLoadGallery(true)}
+                                style={{
+                                    border: '1px solid rgba(208, 200, 180, 0.6)',
+                                    background: 'transparent',
+                                    color: 'var(--color-beige)',
+                                    fontFamily: 'var(--font-switzer)',
+                                    fontSize: '0.72rem',
+                                    letterSpacing: '0.08em',
+                                    textTransform: 'uppercase',
+                                    padding: '0.55rem 0.8rem',
+                                    cursor: 'pointer',
+                                }}
+                            >
+                                Load gallery
+                            </button>
+                        </div>
+                    )}
                 </section>
             ) : null}
+            {lightboxUrl && shouldLoadGallery && canRenderPortal && isGalleryModalOpen
+                ? createPortal(
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Gallery fullscreen modal"
+                        onClick={() => setIsGalleryModalOpen(false)}
+                        style={{
+                            position: 'fixed',
+                            inset: 0,
+                            zIndex: 20050,
+                            background: 'rgba(0,0,0,0.72)',
+                            boxShadow: 'inset 0 0 260px rgba(0,0,0,0.9)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            padding: '16px',
+                        }}
+                    >
+                        <div
+                            onClick={(event) => event.stopPropagation()}
+                            style={{
+                                position: 'relative',
+                                width: 'min(96vw, 1400px)',
+                                height: 'min(92vh, 920px)',
+                                borderRadius: '12px',
+                                overflow: 'hidden',
+                                border: '1px solid rgba(255,255,255,0.35)',
+                                background: '#000',
+                                boxShadow: '0 40px 140px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.12)',
+                            }}
+                        >
+                            <button
+                                type="button"
+                                onClick={() => setIsGalleryModalOpen(false)}
+                                aria-label="Close gallery fullscreen modal"
+                                style={{
+                                    position: 'absolute',
+                                    top: '12px',
+                                    right: '12px',
+                                    zIndex: 2,
+                                    width: '44px',
+                                    height: '44px',
+                                    borderRadius: '6px',
+                                    border: '1px solid rgba(0,0,0,0.18)',
+                                    background: '#f5f0e8',
+                                    color: 'rgba(0,0,0,0.58)',
+                                    cursor: 'pointer',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
+                                }}
+                            >
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                                    <line x1="3" y1="3" x2="13" y2="13" />
+                                    <line x1="13" y1="3" x2="3" y2="13" />
+                                </svg>
+                            </button>
+                            <iframe
+                                title="Article gallery fullscreen"
+                                src={lightboxUrl}
+                                loading="lazy"
+                                allowFullScreen
+                                style={{
+                                    width: '100%',
+                                    height: '100%',
+                                    border: 0,
+                                    background: '#000',
+                                }}
+                            />
+                        </div>
+                    </div>,
+                    document.body
+                )
+                : null}
             <div style={{
                 padding: '12px 20px 20px',
                 borderTop: '1px solid rgba(0,0,0,0.12)',
