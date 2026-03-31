@@ -14,6 +14,20 @@ type NavigatorConnection = {
     downlink?: number;
 };
 
+const NAVBAR_CONTROL_STYLE: React.CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '44px',
+    height: '44px',
+    borderRadius: '12px',
+    border: '1px solid var(--color-pink)',
+    background: '#000000',
+    color: 'var(--color-pink)',
+    cursor: 'pointer',
+    boxShadow: '0 10px 28px rgba(0,0,0,0.35)',
+};
+
 interface ArticleDrawerContentProps {
     slug: string;
     lang: SimpleLocale;
@@ -325,17 +339,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                             onClick={() => setIsGalleryModalOpen(true)}
                             aria-label="Open gallery in fullscreen modal"
                             style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                width: '44px',
-                                height: '44px',
-                                borderRadius: '6px',
-                                border: '1px solid rgba(0,0,0,0.18)',
-                                background: '#f5f0e8',
-                                color: 'rgba(0,0,0,0.58)',
-                                cursor: 'pointer',
-                                boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
+                                ...NAVBAR_CONTROL_STYLE,
                                 flexShrink: 0,
                             }}
                         >
@@ -440,17 +444,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                                     top: '12px',
                                     right: '12px',
                                     zIndex: 2,
-                                    width: '44px',
-                                    height: '44px',
-                                    borderRadius: '6px',
-                                    border: '1px solid rgba(0,0,0,0.18)',
-                                    background: '#f5f0e8',
-                                    color: 'rgba(0,0,0,0.58)',
-                                    cursor: 'pointer',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
+                                    ...NAVBAR_CONTROL_STYLE,
                                 }}
                             >
                                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
