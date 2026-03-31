@@ -140,7 +140,7 @@ export function injectLightboxAfterFirstHeader(html: string, url: string): strin
   const safeUrl = escapeHtmlAttribute(url);
   const iframeHtml =
     `<section class="webflow-lightbox">` +
-    `<iframe class="webflow-lightbox__frame" src="${safeUrl}" title="Article gallery" loading="lazy" allowfullscreen></iframe>` +
+    `<iframe class="webflow-lightbox__frame" src="${safeUrl}" title="Article field notes" loading="lazy" allowfullscreen></iframe>` +
     `</section>`;
 
   const firstHeader = /<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/i;

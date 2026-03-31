@@ -25,8 +25,8 @@ const CARD_GAP = 8;
 
 // Translations for section headers
 const content = {
-    en: { articlesLabel: 'Articles', galleryLabel: 'Galleries', moreStoriesLabel: 'Keep exploring' },
-    es: { articlesLabel: 'Artículos', galleryLabel: 'Galerías', moreStoriesLabel: 'Continúa explorando' },
+    en: { articlesLabel: 'Articles', galleryLabel: 'Field Notes', moreStoriesLabel: 'Keep exploring', fieldNotesTag: 'Field Notes' },
+    es: { articlesLabel: 'Artículos', galleryLabel: 'Notas de campo', moreStoriesLabel: 'Continúa explorando', fieldNotesTag: 'Notas de campo' },
 };
 
 interface CardProps {
@@ -34,6 +34,7 @@ interface CardProps {
     selectedArticleId: string | null;
     onOpenArticle: (slug: string) => void;
     aspectRatioPercentage: string;
+    fieldNotesTag: string;
 }
 
 const ArticleCard: React.FC<CardProps> = ({
@@ -41,10 +42,14 @@ const ArticleCard: React.FC<CardProps> = ({
     selectedArticleId,
     onOpenArticle,
     aspectRatioPercentage,
+    fieldNotesTag,
 }) => {
     const title = asText(article.data.article_title) || article.data.name || article.uid || '';
     const description = article.data.description || '';
     const category = article.data.content_category || null;
+    const categoryLabel = category === 'gallery'
+        ? fieldNotesTag
+        : category;
     const enabled = article.data.enabled ?? false;
     const isSelected = selectedArticleId === article.uid;
 
@@ -99,7 +104,7 @@ const ArticleCard: React.FC<CardProps> = ({
                         }}
                     />
                 )}
-                {category && (
+                {categoryLabel && (
                     <span style={{
                         position: 'absolute',
                         top: '7px',
@@ -117,7 +122,7 @@ const ArticleCard: React.FC<CardProps> = ({
                         backdropFilter: 'blur(4px)',
                         WebkitBackdropFilter: 'blur(4px)',
                     }}>
-                        {category}
+                        {categoryLabel}
                     </span>
                 )}
             </div>
@@ -167,6 +172,7 @@ interface SectionProps {
     selectedArticleId: string | null;
     onOpenArticle: (slug: string) => void;
     aspectRatioPercentage: string;
+    fieldNotesTag: string;
 }
 
 const ArticlesSection: React.FC<SectionProps> = ({
@@ -175,6 +181,7 @@ const ArticlesSection: React.FC<SectionProps> = ({
     selectedArticleId,
     onOpenArticle,
     aspectRatioPercentage,
+    fieldNotesTag,
 }) => {
     const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -220,6 +227,7 @@ const ArticlesSection: React.FC<SectionProps> = ({
                         selectedArticleId={selectedArticleId}
                         onOpenArticle={onOpenArticle}
                         aspectRatioPercentage={aspectRatioPercentage}
+                        fieldNotesTag={fieldNotesTag}
                     />
                 ))}
             </div>
@@ -266,6 +274,7 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
                     selectedArticleId={selectedArticleId}
                     onOpenArticle={onOpenArticle}
                     aspectRatioPercentage={aspectRatioPercentage}
+                    fieldNotesTag={t.fieldNotesTag}
                 />
             </div>
         );
@@ -279,6 +288,7 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
                 selectedArticleId={selectedArticleId}
                 onOpenArticle={onOpenArticle}
                 aspectRatioPercentage={aspectRatioPercentage}
+                fieldNotesTag={t.fieldNotesTag}
             />
             <ArticlesSection
                 title={t.galleryLabel}
@@ -286,6 +296,7 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
                 selectedArticleId={selectedArticleId}
                 onOpenArticle={onOpenArticle}
                 aspectRatioPercentage={aspectRatioPercentage}
+                fieldNotesTag={t.fieldNotesTag}
             />
         </div>
     );

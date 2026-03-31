@@ -333,7 +333,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
             {lightboxUrl ? (
                 <section className="webflow-lightbox webflow-lightbox--drawer webflow-lightbox--divider">
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                        <p className="webflow-lightbox__title">Gallery</p>
+                        <p className="webflow-lightbox__title">Field Notes</p>
                         <button
                             type="button"
                             onClick={() => setIsGalleryModalOpen(true)}
@@ -359,7 +359,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                         <iframe
                             className="webflow-lightbox__frame"
                             src={lightboxUrl}
-                            title="Article gallery"
+                            title="Article field notes"
                             loading="lazy"
                             allowFullScreen
                         />
@@ -380,7 +380,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                             }}
                         >
                             <p style={{ margin: 0, opacity: 0.82 }}>
-                                Gallery is paused while the story content finishes loading.
+                                Field notes are paused while the story content finishes loading.
                             </p>
                             <button
                                 type="button"
@@ -397,7 +397,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                                     cursor: 'pointer',
                                 }}
                             >
-                                Load gallery
+                                Load field notes
                             </button>
                         </div>
                     )}
@@ -408,7 +408,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                     <div
                         role="dialog"
                         aria-modal="true"
-                        aria-label="Gallery fullscreen viewer"
+                        aria-label="Field notes fullscreen viewer"
                         onClick={() => setIsGalleryModalOpen(false)}
                         style={{
                             position: 'fixed',
@@ -437,7 +437,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                             <button
                                 type="button"
                                 onClick={() => setIsGalleryModalOpen(false)}
-                                aria-label="Close gallery fullscreen viewer"
+                                aria-label="Close field notes fullscreen viewer"
                                 style={{
                                     position: 'absolute',
                                     top: 'calc(env(safe-area-inset-top, 0px) + 12px)',
@@ -452,7 +452,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                                 </svg>
                             </button>
                             <iframe
-                                title="Article gallery fullscreen"
+                                title="Article field notes fullscreen"
                                 src={lightboxUrl}
                                 loading="lazy"
                                 allowFullScreen
