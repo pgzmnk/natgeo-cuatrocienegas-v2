@@ -22,6 +22,7 @@ interface TilesetConfig {
     id: string;
     url: string;
     positionz: number;
+    startZ?: number;
     /**
      * Slug used to associate this tileset with an article.
      * We match this against Prismic article UID (after normalization).
@@ -638,6 +639,7 @@ interface Map3DClientProps {
 }
 
 export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landingDrawerImage }) => {
+    const DEFAULT_ARTICLE_START_Z = 19;
     const [isDebugMode] = useState(() =>
         typeof window !== 'undefined'
             ? new URLSearchParams(window.location.search).get('debug') === 'true'
@@ -685,6 +687,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
     const [selectedTilesetId, setSelectedTilesetId] = useState<string>("");
     const [clipBoxesById, setClipBoxesById] = useState<Record<string, ClippingBox>>({});
     const [clipYawDegById, setClipYawDegById] = useState<Record<string, number>>({});
+    const [startZoomByTilesetId, setStartZoomByTilesetId] = useState<Record<string, number>>({});
     const [saveState, setSaveState] = useState<{ status: "idle" | "saving" | "saved" | "error"; message?: string }>({
         status: "idle",
     });
@@ -724,6 +727,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
 
                 const initialBoxes: Record<string, ClippingBox> = {};
                 const initialYaw: Record<string, number> = {};
+                const initialStartZoom: Record<string, number> = {};
                 visible.forEach((t) => {
                     const id = String(t.id ?? "");
                     if (!id) return;
@@ -744,6 +748,12 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
 
                     const yawDeg = Number(t.clipYawDeg ?? 0);
                     initialYaw[id] = Number.isFinite(yawDeg) ? yawDeg : 0;
+
+                    const rawStartZ = t.startZ ?? t.startz;
+                    const startZ = Number(rawStartZ);
+                    if (Number.isFinite(startZ)) {
+                        initialStartZoom[id] = startZ;
+                    }
                 });
 
                 // Only set UI state in debug mode
@@ -755,6 +765,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
                 // Always set clipBox configs (needed for clipping even outside debug mode)
                 setClipBoxesById(initialBoxes);
                 setClipYawDegById(initialYaw);
+                setStartZoomByTilesetId(initialStartZoom);
             } catch (e) {
                 console.error("[Clipping] Failed to load /tilesets.json", e);
             }
@@ -1148,9 +1159,14 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
 
         stopOrbit();
 
+        const matchedTilesetIds = getTilesetIdsForSelectedLocation(selectedLocation, clippingDataRef.current.tilesets);
+        const startZoomFromTileset = matchedTilesetIds
+            .map((id) => startZoomByTilesetId[id])
+            .find((zoom) => Number.isFinite(zoom));
+
         map.current.flyTo({
             center: selectedLocation.coordinates,
-            zoom: 20,
+            zoom: startZoomFromTileset ?? DEFAULT_ARTICLE_START_Z,
             pitch: 75,
             bearing: -50,
             duration: 1500,
@@ -1162,7 +1178,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
             }
         });
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [selectedLocation]);
+    }, [selectedLocation, startZoomByTilesetId]);
 
     // Sync 3D tileset visibility based on showAll flag or selected location
     useEffect(() => {

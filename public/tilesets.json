@@ -67,17 +67,18 @@
         "id": "playitas",
         "slug": "playitas",
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/playitas_4jun2025_3dtiles_3tz/tileset.json",
-        "positionz": 430,
-        "hide": false,
+        "positionz": 428,
+        "hide": true,
         "clipBox": {
-            "xMin": 0.42,
-            "xMax": 0.69,
-            "yMin": 0.31,
-            "yMax": 0.72,
-            "zMin": 0.67,
+            "xMin": 0.29,
+            "xMax": 0.68,
+            "yMin": 0.36,
+            "yMax": 0.66,
+            "zMin": 0.26,
             "zMax": 0.82
         },
-        "clipYawDeg": 19
+        "clipYawDeg": -10,
+        "startZ": 16
     },
     {
         "id": "kiko2_mezquites",
