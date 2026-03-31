@@ -103,6 +103,9 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
           loop: false,
           autoplay: false,
           path: lottiePath,
+          rendererSettings: {
+            preserveAspectRatio: 'xMidYMid slice',
+          },
         });
 
         const currentAnim = anim;
