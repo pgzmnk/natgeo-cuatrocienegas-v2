@@ -262,13 +262,23 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
             setShouldLoadGallery(true);
         };
 
-        if ('requestIdleCallback' in window) {
-            const id = window.requestIdleCallback(scheduleLoad, { timeout: 2000 });
-            return () => window.cancelIdleCallback(id);
+        const idleWindow = window as Window & {
+            requestIdleCallback?: (
+                callback: IdleRequestCallback,
+                options?: IdleRequestOptions
+            ) => number;
+            cancelIdleCallback?: (handle: number) => void;
+        };
+        const requestIdle = idleWindow.requestIdleCallback;
+        const cancelIdle = idleWindow.cancelIdleCallback;
+
+        if (requestIdle && cancelIdle) {
+            const id = requestIdle(scheduleLoad, { timeout: 2000 });
+            return () => cancelIdle(id);
         }
 
-        const timeout = window.setTimeout(scheduleLoad, 1200);
-        return () => window.clearTimeout(timeout);
+        const timeout = setTimeout(scheduleLoad, 1200);
+        return () => clearTimeout(timeout);
     }, [lightboxUrl, status]);
 
     // Manage richtext DOM manually so React re-renders never replace it.
