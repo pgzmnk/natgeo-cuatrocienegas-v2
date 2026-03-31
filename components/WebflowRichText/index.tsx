@@ -1,7 +1,9 @@
 import {
   applyLightroomBlackThemeParams,
+  getVideoCandidate,
   getWebflowArticleBySlug,
   getLightboxCandidate,
+  normalizeVideoEmbedUrl,
   probeIframeUrl,
 } from "@/lib/webflow";
 import type { SimpleLocale } from "@/i18n";
@@ -33,16 +35,20 @@ export default async function WebflowRichText({
   const lightboxCandidate = getLightboxCandidate(article?.fieldData as Record<string, unknown> | undefined);
   const lightboxUrl = applyLightroomBlackThemeParams(lightboxCandidate);
   const canRenderLightbox = await probeIframeUrl(lightboxUrl);
+  const videoCandidate = getVideoCandidate(article?.fieldData as Record<string, unknown> | undefined);
+  const videoUrl = normalizeVideoEmbedUrl(videoCandidate, locale);
+  const canRenderVideo = await probeIframeUrl(videoUrl);
+  const hasRichText = Boolean(html);
 
   return (
     <>
-      {html ? (
+      {hasRichText ? (
         <div
           className="webflow-richtext"
           style={{ color: textColor, backgroundColor }}
-          dangerouslySetInnerHTML={{ __html: html }}
+          dangerouslySetInnerHTML={{ __html: html ?? "" }}
         />
-      ) : (
+      ) : canRenderVideo && videoUrl ? null : (
         <div
           className="webflow-richtext webflow-richtext--empty"
           style={{ color: textColor }}
@@ -57,6 +63,18 @@ export default async function WebflowRichText({
             className="webflow-lightbox__frame"
             src={lightboxUrl}
             title="Article field notes"
+            loading="lazy"
+            allowFullScreen
+          />
+        </section>
+      ) : null}
+      {canRenderVideo && videoUrl ? (
+        <section className="webflow-lightbox webflow-lightbox--divider">
+          <p className="webflow-lightbox__title">Video</p>
+          <iframe
+            className="webflow-lightbox__frame"
+            src={videoUrl}
+            title="Article video"
             loading="lazy"
             allowFullScreen
           />

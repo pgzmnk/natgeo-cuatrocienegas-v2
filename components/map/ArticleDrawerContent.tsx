@@ -150,6 +150,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
     const [staleArticle, setStaleArticle] = useState<ArticlePostDocument | null>(null);
     const [webflowHtml, setWebflowHtml] = useState<string | null>(null);
     const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+    const [videoUrl, setVideoUrl] = useState<string | null>(null);
     const [shouldLoadGallery, setShouldLoadGallery] = useState(false);
     const [isGalleryModalOpen, setIsGalleryModalOpen] = useState(false);
     const [canRenderPortal, setCanRenderPortal] = useState(false);
@@ -164,6 +165,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
         setStatus('loading');
         setWebflowHtml(null);
         setLightboxUrl(null);
+        setVideoUrl(null);
         setShouldLoadGallery(false);
 
         (async () => {
@@ -182,6 +184,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                 setStaleArticle(article as ArticlePostDocument);
                 setWebflowHtml(wfRes?.html ?? null);
                 setLightboxUrl(wfRes?.lightboxUrl ?? null);
+                setVideoUrl(wfRes?.videoUrl ?? null);
                 setStatus('success');
             } catch (e: unknown) {
                 if (cancelled) return;
@@ -320,7 +323,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                 narrowColumn
                 slug={slug}
             />
-            {!webflowHtml && (
+            {!webflowHtml && !videoUrl && (
                 <div className="webflow-richtext webflow-richtext--empty">
                     <p>Content coming soon.</p>
                 </div>
@@ -401,6 +404,18 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                             </button>
                         </div>
                     )}
+                </section>
+            ) : null}
+            {videoUrl ? (
+                <section className="webflow-lightbox webflow-lightbox--drawer webflow-lightbox--divider">
+                    <p className="webflow-lightbox__title">Video</p>
+                    <iframe
+                        className="webflow-lightbox__frame"
+                        src={videoUrl}
+                        title="Article video"
+                        loading="lazy"
+                        allowFullScreen
+                    />
                 </section>
             ) : null}
             {lightboxUrl && shouldLoadGallery && canRenderPortal && isGalleryModalOpen

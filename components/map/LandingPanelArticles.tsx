@@ -15,6 +15,7 @@ interface LandingPanelArticlesProps {
     mode?: 'split' | 'single';
     excludeSlug?: string | null;
     singleTitle?: string;
+    showCategoryTag?: boolean;
 }
 
 // On mobile the panel is full-width. Target: 3.5 cards visible at once.
@@ -35,6 +36,7 @@ interface CardProps {
     onOpenArticle: (slug: string) => void;
     aspectRatioPercentage: string;
     fieldNotesTag: string;
+    showCategoryTag: boolean;
 }
 
 const ArticleCard: React.FC<CardProps> = ({
@@ -43,6 +45,7 @@ const ArticleCard: React.FC<CardProps> = ({
     onOpenArticle,
     aspectRatioPercentage,
     fieldNotesTag,
+    showCategoryTag,
 }) => {
     const title = asText(article.data.article_title) || article.data.name || article.uid || '';
     const description = article.data.description || '';
@@ -104,7 +107,7 @@ const ArticleCard: React.FC<CardProps> = ({
                         }}
                     />
                 )}
-                {categoryLabel && (
+                {showCategoryTag && categoryLabel && (
                     <span style={{
                         position: 'absolute',
                         top: '7px',
@@ -173,6 +176,7 @@ interface SectionProps {
     onOpenArticle: (slug: string) => void;
     aspectRatioPercentage: string;
     fieldNotesTag: string;
+    showCategoryTag: boolean;
 }
 
 const ArticlesSection: React.FC<SectionProps> = ({
@@ -182,6 +186,7 @@ const ArticlesSection: React.FC<SectionProps> = ({
     onOpenArticle,
     aspectRatioPercentage,
     fieldNotesTag,
+    showCategoryTag,
 }) => {
     const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -228,6 +233,7 @@ const ArticlesSection: React.FC<SectionProps> = ({
                         onOpenArticle={onOpenArticle}
                         aspectRatioPercentage={aspectRatioPercentage}
                         fieldNotesTag={fieldNotesTag}
+                        showCategoryTag={showCategoryTag}
                     />
                 ))}
             </div>
@@ -243,6 +249,7 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
     mode = 'split',
     excludeSlug = null,
     singleTitle,
+    showCategoryTag = false,
 }) => {
     const section = getLocalizedSection('articles', lang);
     const t = content[lang] ?? content.en;
@@ -264,6 +271,7 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
     // Desktop: 16:9 aspect ratio (56.25%), Mobile: 4:3 (75%)
     // Using 66.67% (3:2) as a middle ground that's more compact than 4:3
     const aspectRatioPercentage = '56.25%';
+    const effectiveShowCategoryTag = mode === 'single' ? true : showCategoryTag;
 
     if (mode === 'single') {
         return (
@@ -275,6 +283,7 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
                     onOpenArticle={onOpenArticle}
                     aspectRatioPercentage={aspectRatioPercentage}
                     fieldNotesTag={t.fieldNotesTag}
+                    showCategoryTag={effectiveShowCategoryTag}
                 />
             </div>
         );
@@ -289,15 +298,19 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
                 onOpenArticle={onOpenArticle}
                 aspectRatioPercentage={aspectRatioPercentage}
                 fieldNotesTag={t.fieldNotesTag}
+                showCategoryTag={effectiveShowCategoryTag}
             />
-            <ArticlesSection
-                title={t.galleryLabel}
-                articles={gallerySection}
-                selectedArticleId={selectedArticleId}
-                onOpenArticle={onOpenArticle}
-                aspectRatioPercentage={aspectRatioPercentage}
-                fieldNotesTag={t.fieldNotesTag}
-            />
+            <div style={{ borderTop: '1px solid rgba(0,0,0,0.12)', paddingTop: '12px' }}>
+                <ArticlesSection
+                    title={t.galleryLabel}
+                    articles={gallerySection}
+                    selectedArticleId={selectedArticleId}
+                    onOpenArticle={onOpenArticle}
+                    aspectRatioPercentage={aspectRatioPercentage}
+                    fieldNotesTag={t.fieldNotesTag}
+                    showCategoryTag={effectiveShowCategoryTag}
+                />
+            </div>
         </div>
     );
 };
