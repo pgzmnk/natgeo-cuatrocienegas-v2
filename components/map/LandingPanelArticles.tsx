@@ -25,8 +25,8 @@ const CARD_GAP = 8;
 
 // Translations for section headers
 const content = {
-    en: { articlesLabel: 'Articles', galleryLabel: 'Gallery', moreStoriesLabel: 'More Stories' },
-    es: { articlesLabel: 'Artículos', galleryLabel: 'Galería', moreStoriesLabel: 'Más historias' },
+    en: { articlesLabel: 'Articles', galleryLabel: 'Galleries', moreStoriesLabel: 'Keep exploring' },
+    es: { articlesLabel: 'Artículos', galleryLabel: 'Galerías', moreStoriesLabel: 'Continúa explorando' },
 };
 
 interface CardProps {
