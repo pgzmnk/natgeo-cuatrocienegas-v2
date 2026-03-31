@@ -420,15 +420,17 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
       data-slice-variation={slice.variation}
       data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined}
       data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url ?? undefined}
-      className="relative md:flex md:flex-row"
+      className="relative min-h-[100svh] md:flex md:flex-row"
     >
-      {/* Map panel — sticky on mobile (map locks in place while text scrolls over), sticky left on desktop */}
-      <div className="sticky top-0 h-[100svh] w-full pointer-events-none md:pointer-events-auto md:static md:w-1/2 md:h-auto md:min-h-full md:shrink-0">
-        <div ref={mapContainerRef} className="w-full h-full" />
+      {/* Map panel — fills full section height on mobile; viewport stays sticky while text flows */}
+      <div className="absolute inset-0 w-full pointer-events-none md:relative md:inset-auto md:pointer-events-auto md:w-1/2 md:min-h-full md:shrink-0">
+        <div className="sticky top-0 h-[100svh] w-full md:static md:h-full">
+          <div ref={mapContainerRef} className="w-full h-full" />
+        </div>
       </div>
 
-      {/* Text panel — pulls up over sticky map on mobile (transparent bg), right panel on desktop */}
-      <div className="-mt-[100svh] relative z-10 w-full bg-gradient-to-b from-transparent via-gray-900/10 to-black pt-[25vh] px-8 pb-16 flex flex-col justify-start md:mt-0 md:z-auto md:w-1/2 md:bg-black md:flex md:flex-col md:justify-center md:pt-16 md:px-20 md:pb-16 text-white">
+      {/* Text panel — remains in normal flow on mobile so section height matches content */}
+      <div className="relative z-10 w-full bg-gradient-to-b from-transparent via-gray-900/10 to-black pt-[25vh] px-8 pb-14 flex flex-col justify-start md:z-auto md:w-1/2 md:bg-black md:flex md:flex-col md:justify-center md:pt-16 md:px-20 md:pb-16 text-white">
         <div className="rounded-2xl bg-black/10 px-4 py-5 md:bg-transparent md:p-0">
           {isFilled.richText(slice.primary.heading) && (
             <h2

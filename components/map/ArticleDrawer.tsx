@@ -228,14 +228,12 @@ const BackToStoriesButton: React.FC<{ onClick: () => void }> = ({ onClick }) => 
                 justifyContent: 'center',
                 width: '44px',
                 height: '44px',
-                borderRadius: '14px',
-                background: 'rgba(255,250,236,0.95)',
-                backdropFilter: 'blur(8px)',
-                WebkitBackdropFilter: 'blur(8px)',
-                border: '1px solid rgba(0,0,0,0.14)',
-                boxShadow: '0 8px 20px rgba(0,0,0,0.25)',
+                borderRadius: '12px',
+                background: '#000000',
+                border: '1px solid var(--color-pink)',
+                boxShadow: '0 10px 28px rgba(0,0,0,0.35)',
                 cursor: 'pointer',
-                color: 'rgba(0,0,0,0.75)',
+                color: 'var(--color-pink)',
                 padding: 0,
             }}
         >
@@ -252,19 +250,31 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
     const isVisible = !!slug || !!children;
     const desktopScrollRef = useRef<HTMLDivElement>(null);
     const mobileScrollRef = useRef<HTMLDivElement>(null);
+    const prevSlugRef = useRef<string | null>(null);
     const [size, setSize] = useState<DrawerSize>('inset');
     const [tabHovered, setTabHovered] = useState(false);
     const [hasEntered, setHasEntered] = useState(false);
     const [dragDisabled, setDragDisabled] = useState(false);
 
-    // Reset to inset whenever slug changes; re-arm slow open animation only for new articles
+    // Keep current size when switching between articles from inside the drawer.
+    // Only force inset on fresh open (null -> slug), or when maxState disallows full.
     useEffect(() => {
-        setSize('inset');
-        onSizeChange?.('inset');
-        if (slug) {
+        const prevSlug = prevSlugRef.current;
+        const isFreshArticleOpen = !prevSlug && !!slug;
+        const isArticleSwitch = !!prevSlug && !!slug && prevSlug !== slug;
+        const mustClampToInset = maxState === 'inset' && size === 'full';
+
+        if (isFreshArticleOpen) {
+            setSize('inset');
+            onSizeChange?.('inset');
             setHasEntered(false);
+        } else if ((isArticleSwitch || !!slug) && mustClampToInset) {
+            setSize('inset');
+            onSizeChange?.('inset');
         }
-    }, [slug]); // onSizeChange intentionally omitted — stable ref
+
+        prevSlugRef.current = slug;
+    }, [maxState, onSizeChange, size, slug]);
 
     // Escape: full → inset → close
     useEffect(() => {

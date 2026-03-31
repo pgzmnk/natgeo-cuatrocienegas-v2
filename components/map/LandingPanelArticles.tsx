@@ -15,6 +15,7 @@ interface LandingPanelArticlesProps {
     mode?: 'split' | 'single';
     excludeSlug?: string | null;
     singleTitle?: string;
+    showCategoryTag?: boolean;
 }
 
 // On mobile the panel is full-width. Target: 3.5 cards visible at once.
@@ -25,8 +26,8 @@ const CARD_GAP = 8;
 
 // Translations for section headers
 const content = {
-    en: { articlesLabel: 'Articles', galleryLabel: 'Galleries', moreStoriesLabel: 'Keep exploring' },
-    es: { articlesLabel: 'Artículos', galleryLabel: 'Galerías', moreStoriesLabel: 'Continúa explorando' },
+    en: { articlesLabel: 'Articles', galleryLabel: 'Field Notes', moreStoriesLabel: 'Keep exploring', fieldNotesTag: 'Field Notes' },
+    es: { articlesLabel: 'Artículos', galleryLabel: 'Notas de campo', moreStoriesLabel: 'Continúa explorando', fieldNotesTag: 'Notas de campo' },
 };
 
 interface CardProps {
@@ -34,6 +35,8 @@ interface CardProps {
     selectedArticleId: string | null;
     onOpenArticle: (slug: string) => void;
     aspectRatioPercentage: string;
+    fieldNotesTag: string;
+    showCategoryTag: boolean;
 }
 
 const ArticleCard: React.FC<CardProps> = ({
@@ -41,10 +44,15 @@ const ArticleCard: React.FC<CardProps> = ({
     selectedArticleId,
     onOpenArticle,
     aspectRatioPercentage,
+    fieldNotesTag,
+    showCategoryTag,
 }) => {
     const title = asText(article.data.article_title) || article.data.name || article.uid || '';
     const description = article.data.description || '';
     const category = article.data.content_category || null;
+    const categoryLabel = category === 'gallery'
+        ? fieldNotesTag
+        : category;
     const enabled = article.data.enabled ?? false;
     const isSelected = selectedArticleId === article.uid;
 
@@ -99,7 +107,7 @@ const ArticleCard: React.FC<CardProps> = ({
                         }}
                     />
                 )}
-                {category && (
+                {showCategoryTag && categoryLabel && (
                     <span style={{
                         position: 'absolute',
                         top: '7px',
@@ -117,7 +125,7 @@ const ArticleCard: React.FC<CardProps> = ({
                         backdropFilter: 'blur(4px)',
                         WebkitBackdropFilter: 'blur(4px)',
                     }}>
-                        {category}
+                        {categoryLabel}
                     </span>
                 )}
             </div>
@@ -167,6 +175,8 @@ interface SectionProps {
     selectedArticleId: string | null;
     onOpenArticle: (slug: string) => void;
     aspectRatioPercentage: string;
+    fieldNotesTag: string;
+    showCategoryTag: boolean;
 }
 
 const ArticlesSection: React.FC<SectionProps> = ({
@@ -175,6 +185,8 @@ const ArticlesSection: React.FC<SectionProps> = ({
     selectedArticleId,
     onOpenArticle,
     aspectRatioPercentage,
+    fieldNotesTag,
+    showCategoryTag,
 }) => {
     const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -220,6 +232,8 @@ const ArticlesSection: React.FC<SectionProps> = ({
                         selectedArticleId={selectedArticleId}
                         onOpenArticle={onOpenArticle}
                         aspectRatioPercentage={aspectRatioPercentage}
+                        fieldNotesTag={fieldNotesTag}
+                        showCategoryTag={showCategoryTag}
                     />
                 ))}
             </div>
@@ -235,6 +249,7 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
     mode = 'split',
     excludeSlug = null,
     singleTitle,
+    showCategoryTag = false,
 }) => {
     const section = getLocalizedSection('articles', lang);
     const t = content[lang] ?? content.en;
@@ -256,6 +271,7 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
     // Desktop: 16:9 aspect ratio (56.25%), Mobile: 4:3 (75%)
     // Using 66.67% (3:2) as a middle ground that's more compact than 4:3
     const aspectRatioPercentage = '56.25%';
+    const effectiveShowCategoryTag = mode === 'single' ? true : showCategoryTag;
 
     if (mode === 'single') {
         return (
@@ -266,6 +282,8 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
                     selectedArticleId={selectedArticleId}
                     onOpenArticle={onOpenArticle}
                     aspectRatioPercentage={aspectRatioPercentage}
+                    fieldNotesTag={t.fieldNotesTag}
+                    showCategoryTag={effectiveShowCategoryTag}
                 />
             </div>
         );
@@ -279,14 +297,20 @@ const LandingPanelArticles: React.FC<LandingPanelArticlesProps> = ({
                 selectedArticleId={selectedArticleId}
                 onOpenArticle={onOpenArticle}
                 aspectRatioPercentage={aspectRatioPercentage}
+                fieldNotesTag={t.fieldNotesTag}
+                showCategoryTag={effectiveShowCategoryTag}
             />
-            <ArticlesSection
-                title={t.galleryLabel}
-                articles={gallerySection}
-                selectedArticleId={selectedArticleId}
-                onOpenArticle={onOpenArticle}
-                aspectRatioPercentage={aspectRatioPercentage}
-            />
+            <div style={{ borderTop: '1px solid rgba(0,0,0,0.12)', paddingTop: '12px' }}>
+                <ArticlesSection
+                    title={t.galleryLabel}
+                    articles={gallerySection}
+                    selectedArticleId={selectedArticleId}
+                    onOpenArticle={onOpenArticle}
+                    aspectRatioPercentage={aspectRatioPercentage}
+                    fieldNotesTag={t.fieldNotesTag}
+                    showCategoryTag={effectiveShowCategoryTag}
+                />
+            </div>
         </div>
     );
 };
