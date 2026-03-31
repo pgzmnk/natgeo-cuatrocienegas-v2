@@ -798,7 +798,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
         orbitPausedRef.current = false;
         const frame = () => {
             if (!map.current || orbitPausedRef.current) return;
-            map.current.setBearing(map.current.getBearing() + 0.05);
+            map.current.setBearing(map.current.getBearing() + 0.1);
             orbitRef.current = requestAnimationFrame(frame);
         };
         orbitRef.current = requestAnimationFrame(frame);
@@ -1150,9 +1150,9 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
 
         map.current.flyTo({
             center: selectedLocation.coordinates,
-            zoom: 19,
-            pitch: 85,
-            bearing: -30,
+            zoom: 20,
+            pitch: 75,
+            bearing: -50,
             duration: 1500,
         });
 
