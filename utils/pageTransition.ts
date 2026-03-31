@@ -43,6 +43,11 @@ const waitForDOMReady = (): Promise<void> => {
     });
 };
 
+const prefersReducedMotion = (): boolean => {
+    if (typeof window === "undefined" || !window.matchMedia) return false;
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+};
+
 export const pageAnimation = async (): Promise<void> => {
     try {
         hideNewContent();
@@ -50,14 +55,20 @@ export const pageAnimation = async (): Promise<void> => {
 
         document.dispatchEvent(new Event('startViewTransition'));
 
+        if (prefersReducedMotion()) {
+            showNewContent();
+            document.dispatchEvent(new Event('finishViewTransition'));
+            return;
+        }
+
         const oldAnimation = document.documentElement.animate(
             [
-                { opacity: 1, filter: "blur(0px)" },
-                {  opacity: 0, filter: "blur(10px)" },
+                { opacity: 1, transform: "scale(1)" },
+                { opacity: 0, transform: "scale(1.012)" },
             ],
             {
-                duration: 1000,
-                easing: "cubic-bezier(0.87, 0, 0.13, 1)",
+                duration: 520,
+                easing: "cubic-bezier(0.22, 0.61, 0.36, 1)",
                 fill: "forwards",
                 pseudoElement: "::view-transition-old(root)",
             }
@@ -67,12 +78,12 @@ export const pageAnimation = async (): Promise<void> => {
 
         const newAnimation = document.documentElement.animate(
             [
-                { opacity: 0, filter: "blur(10px)" },
-                { opacity: 1, filter: "blur(0px)" },
+                { opacity: 0, transform: "scale(0.99)" },
+                { opacity: 1, transform: "scale(1)" },
             ],
             {
-                duration: 1000,
-                easing: "cubic-bezier(0.87, 0, 0.13, 1)",
+                duration: 560,
+                easing: "cubic-bezier(0.22, 0.61, 0.36, 1)",
                 fill: "forwards",
                 pseudoElement: "::view-transition-new(root)",
             }

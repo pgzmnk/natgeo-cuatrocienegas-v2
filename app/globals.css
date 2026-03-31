@@ -285,6 +285,14 @@ body {
   border: none;
 }
 
+/* Drawer variant: reduce end-of-article whitespace before related carousel */
+.webflow-richtext--drawer {
+  padding-bottom: clamp(1rem, 2.5vw, 2rem);
+}
+.webflow-richtext--drawer > :last-child {
+  margin-bottom: 0 !important;
+}
+
 .webflow-richtext--empty {
   opacity: 0.5;
   font-style: italic;

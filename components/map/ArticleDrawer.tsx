@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { SimpleLocale } from '@/i18n';
+import type { ArticlePostDocument } from '@/prismicio-types';
 import ArticleDrawerContent from './ArticleDrawerContent';
 import { DrawerContext } from './DrawerContext';
 
@@ -12,6 +13,8 @@ interface ArticleDrawerProps {
     maxState?: DrawerSize;
     slug: string | null;
     lang: SimpleLocale;
+    articles: ArticlePostDocument[];
+    onOpenArticle: (slug: string) => void;
     onClose: () => void;
     onBack?: () => void;
     onSizeChange?: (size: DrawerSize) => void;
@@ -245,7 +248,7 @@ const BackToStoriesButton: React.FC<{ onClick: () => void }> = ({ onClick }) => 
 
 // ─── Main component ──────────────────────────────────────────────────────────
 
-export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, lang, onClose, onBack, onSizeChange, children }) => {
+export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, lang, articles, onOpenArticle, onClose, onBack, onSizeChange, children }) => {
     const isVisible = !!slug || !!children;
     const desktopScrollRef = useRef<HTMLDivElement>(null);
     const mobileScrollRef = useRef<HTMLDivElement>(null);
@@ -300,6 +303,8 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
         <ArticleDrawerContent
             slug={slug}
             lang={lang}
+            articles={articles}
+            onOpenArticle={onOpenArticle}
             scrollContainerRef={desktopScrollRef as React.RefObject<HTMLElement>}
             onClose={onClose}
             compact={true}
@@ -310,6 +315,8 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
         <ArticleDrawerContent
             slug={slug}
             lang={lang}
+            articles={articles}
+            onOpenArticle={onOpenArticle}
             scrollContainerRef={mobileScrollRef as React.RefObject<HTMLElement>}
             onClose={onClose}
             compact

@@ -5,10 +5,13 @@ import { createClient } from '@/prismicio';
 import { getFullLocale, SimpleLocale } from '@/i18n';
 import type { ArticlePostDocument } from '@/prismicio-types';
 import ArticleHero from '@/components/ArticleHero';
+import LandingPanelArticles from './LandingPanelArticles';
 
 interface ArticleDrawerContentProps {
     slug: string;
     lang: SimpleLocale;
+    articles: ArticlePostDocument[];
+    onOpenArticle: (slug: string) => void;
     scrollContainerRef: React.RefObject<HTMLElement>;
     onClose?: () => void;
     /** When true, ArticleHero uses compact layout for mobile drawer */
@@ -117,6 +120,8 @@ function activateEmbeddedScripts(container: HTMLElement) {
 export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
     slug,
     lang,
+    articles,
+    onOpenArticle,
     scrollContainerRef,
     onClose,
     compact = false,
@@ -220,9 +225,22 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
             )}
             <div
                 ref={richtextRef}
-                className="webflow-richtext"
+                className="webflow-richtext webflow-richtext--drawer"
                 style={webflowHtml ? undefined : { display: 'none' }}
             />
+            <div style={{
+                padding: '12px 20px 20px',
+                borderTop: '1px solid rgba(0,0,0,0.12)',
+            }}>
+                <LandingPanelArticles
+                    articles={articles}
+                    selectedArticleId={null}
+                    onOpenArticle={onOpenArticle}
+                    lang={lang}
+                    mode="single"
+                    excludeSlug={slug}
+                />
+            </div>
         </div>
     );
 };

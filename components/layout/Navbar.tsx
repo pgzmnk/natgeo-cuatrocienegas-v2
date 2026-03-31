@@ -8,7 +8,9 @@ import LanguageSwitch from '@/components/LanguageSwitch';
 import { PressableButton } from '@/components/PressableButton';
 import type { SettingsDocument } from "../../prismicio-types";
 import { useLocale } from '@/utils/clientLocaleUtils';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
+import { useTransitionRouter } from 'next-view-transitions';
+import { pageAnimation } from '@/utils/pageTransition';
 
 interface NavbarProps {
     settings: SettingsDocument;
@@ -17,7 +19,7 @@ interface NavbarProps {
 const Navbar: React.FC<NavbarProps> = ({ settings }) => {
     const { locale } = useLocale();
     const pathname = usePathname();
-    const router = useRouter();
+    const router = useTransitionRouter();
     const pathSegments = (pathname || '').split('/').filter(Boolean);
 
     // Concise logic for page detection
@@ -62,6 +64,14 @@ const Navbar: React.FC<NavbarProps> = ({ settings }) => {
         window.addEventListener('pinned:wheel', onPinnedWheel);
         return () => window.removeEventListener('pinned:wheel', onPinnedWheel);
     }, []);
+
+    const navigateWithTransition = React.useCallback((href: string) => {
+        if (!document.startViewTransition) {
+            router.push(href);
+            return;
+        }
+        router.push(href, { onTransitionReady: pageAnimation });
+    }, [router]);
 
     return (
         <>
@@ -110,7 +120,7 @@ const Navbar: React.FC<NavbarProps> = ({ settings }) => {
                     {!isHomePage && !isMapPage && (
                         <div className="rounded-xl">
                             <PressableButton
-                                onPress={() => router.push(`/${locale}`)}
+                                onPress={() => navigateWithTransition(`/${locale}`)}
                                 className="flex items-center justify-center w-12 h-12 rounded-xl border border-[var(--color-pink)] bg-black text-[var(--color-pink)] shadow-[0_8px_24px_rgba(0,0,0,0.28)] transition-colors hover:bg-[#121212] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-pink)]/90 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
                                 ariaLabel="Go to home"
                                 title="Go to home"
@@ -126,7 +136,7 @@ const Navbar: React.FC<NavbarProps> = ({ settings }) => {
                     {!isMapPage && (
                         <div className="rounded-xl">
                             <PressableButton
-                                onPress={() => router.push(`/${locale}/map`)}
+                                onPress={() => navigateWithTransition(`/${locale}/map`)}
                                 className="flex items-center justify-center w-12 h-12 rounded-xl border border-[var(--color-pink)] bg-black text-[var(--color-pink)] shadow-[0_8px_24px_rgba(0,0,0,0.28)] hover:bg-[#121212] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-pink)]/90 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
                                 ariaLabel="Go to map"
                                 title="Go to map"
@@ -145,7 +155,7 @@ const Navbar: React.FC<NavbarProps> = ({ settings }) => {
             {!isHomePage && isMapPage && (
                 <div className="fixed top-5 right-8 z-[var(--z-map-home)] pointer-events-auto">
                     <PressableButton
-                        onPress={() => router.push(`/${locale}`)}
+                        onPress={() => navigateWithTransition(`/${locale}`)}
                         className="flex items-center justify-center w-12 h-12 rounded-xl border border-[var(--color-pink)] bg-black text-[var(--color-pink)] shadow-[0_10px_28px_rgba(0,0,0,0.35)] transition-colors hover:bg-[#121212] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-pink)]/90 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
                         ariaLabel="Go to home"
                         title="Go to home"
