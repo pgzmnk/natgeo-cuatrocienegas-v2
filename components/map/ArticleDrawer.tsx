@@ -252,19 +252,31 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
     const isVisible = !!slug || !!children;
     const desktopScrollRef = useRef<HTMLDivElement>(null);
     const mobileScrollRef = useRef<HTMLDivElement>(null);
+    const prevSlugRef = useRef<string | null>(null);
     const [size, setSize] = useState<DrawerSize>('inset');
     const [tabHovered, setTabHovered] = useState(false);
     const [hasEntered, setHasEntered] = useState(false);
     const [dragDisabled, setDragDisabled] = useState(false);
 
-    // Reset to inset whenever slug changes; re-arm slow open animation only for new articles
+    // Keep current size when switching between articles from inside the drawer.
+    // Only force inset on fresh open (null -> slug), or when maxState disallows full.
     useEffect(() => {
-        setSize('inset');
-        onSizeChange?.('inset');
-        if (slug) {
+        const prevSlug = prevSlugRef.current;
+        const isFreshArticleOpen = !prevSlug && !!slug;
+        const isArticleSwitch = !!prevSlug && !!slug && prevSlug !== slug;
+        const mustClampToInset = maxState === 'inset' && size === 'full';
+
+        if (isFreshArticleOpen) {
+            setSize('inset');
+            onSizeChange?.('inset');
             setHasEntered(false);
+        } else if ((isArticleSwitch || !!slug) && mustClampToInset) {
+            setSize('inset');
+            onSizeChange?.('inset');
         }
-    }, [slug]); // onSizeChange intentionally omitted — stable ref
+
+        prevSlugRef.current = slug;
+    }, [maxState, onSizeChange, size, slug]);
 
     // Escape: full → inset → close
     useEffect(() => {
