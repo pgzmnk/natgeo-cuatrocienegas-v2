@@ -7,7 +7,7 @@ import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
-import { useRouter } from "next/navigation";
+import { useTransitionRouter } from "next-view-transitions";
 import useHydrationReady from "@/hooks/useHydrationReady";
 import { useLocale } from "@/utils/clientLocaleUtils";
 import ExploreMapButton from "@/components/map/ExploreMapButton";
@@ -15,6 +15,7 @@ import { getFullLocale, getSimpleLocale } from "@/i18n";
 import { createClient } from "@/prismicio";
 import { articlesToLocations } from "@/utils/articleToLocation";
 import type { LocationData } from "@/components/map/types";
+import { pageAnimation } from "@/utils/pageTransition";
 
 if (typeof window !== "undefined") gsap.registerPlugin(ScrollTrigger, SplitText);
 
@@ -87,8 +88,16 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
   const [selectedLocation, setSelectedLocation] = useState<LocationData | null>(null);
 
   const { locale, isSpanish } = useLocale();
-  const router = useRouter();
+  const router = useTransitionRouter();
   const mapPathSegment = isSpanish ? "mapa" : "map";
+
+  const navigateWithTransition = (href: string) => {
+    if (!document.startViewTransition) {
+      router.push(href);
+      return;
+    }
+    router.push(href, { onTransitionReady: pageAnimation });
+  };
 
   const mapContent = {
     en: {
@@ -304,7 +313,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
       el.style.display = "none"; // hidden until zoom-in completes
       el.addEventListener("click", () => {
         setSelectedLocation(loc);
-        router.push(`/${locale}/${mapLocale}?article=${encodeURIComponent(loc.uid)}`);
+        navigateWithTransition(`/${locale}/${mapLocale}?article=${encodeURIComponent(loc.uid)}`);
       });
       const marker = new mapboxgl.Marker({ element: el, anchor: "left" })
         .setLngLat(loc.coordinates)
@@ -399,7 +408,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
   );
 
   const handleExplore = () => {
-    router.push(`/${locale}/${mapPathSegment}`);
+    navigateWithTransition(`/${locale}/${mapPathSegment}`);
   };
 
   void selectedLocation;
