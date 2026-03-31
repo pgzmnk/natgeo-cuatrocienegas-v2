@@ -70,6 +70,19 @@ export function getLightboxCandidate(fieldData: Record<string, unknown> | undefi
 
 export function getVideoCandidate(fieldData: Record<string, unknown> | undefined): string | null {
   if (!fieldData) return null;
+  const asNonEmptyString = (value: unknown): string | null => {
+    if (typeof value === "string" && value.trim()) return value.trim();
+    if (
+      value &&
+      typeof value === "object" &&
+      "url" in value &&
+      typeof (value as { url?: unknown }).url === "string" &&
+      (value as { url: string }).url.trim()
+    ) {
+      return (value as { url: string }).url.trim();
+    }
+    return null;
+  };
 
   const candidates = [
     fieldData.URLVideo,
@@ -86,17 +99,22 @@ export function getVideoCandidate(fieldData: Record<string, unknown> | undefined
   ];
 
   for (const value of candidates) {
-    if (typeof value === "string" && value.trim()) {
-      return value.trim();
-    }
+    const normalized = asNonEmptyString(value);
+    if (normalized) return normalized;
   }
 
   // Fallback for CMS key drift: match any key that normalizes to urlvideo/videourl.
   for (const [rawKey, value] of Object.entries(fieldData)) {
-    if (typeof value !== "string" || !value.trim()) continue;
+    const url = asNonEmptyString(value);
+    if (!url) continue;
     const normalizedKey = rawKey.toLowerCase().replace(/[^a-z0-9]/g, "");
-    if (normalizedKey === "urlvideo" || normalizedKey === "videourl") {
-      return value.trim();
+    if (
+      normalizedKey === "urlvideo" ||
+      normalizedKey === "videourl" ||
+      normalizedKey.includes("urlvideo") ||
+      normalizedKey.includes("videourl")
+    ) {
+      return url;
     }
   }
 
@@ -273,7 +291,7 @@ export function injectLightboxAfterFirstHeader(html: string, url: string): strin
   const safeUrl = escapeHtmlAttribute(url);
   const iframeHtml =
     `<section class="webflow-lightbox">` +
-    `<iframe class="webflow-lightbox__frame" src="${safeUrl}" title="Article field notes" loading="lazy" allowfullscreen></iframe>` +
+    `<iframe class="webflow-lightbox__frame" src="${safeUrl}" title="Article photo gallery" loading="lazy" allowfullscreen></iframe>` +
     `</section>`;
 
   const firstHeader = /<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/i;

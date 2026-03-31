@@ -58,11 +58,11 @@ export default async function WebflowRichText({
       )}
       {canRenderLightbox && lightboxUrl ? (
         <section className="webflow-lightbox webflow-lightbox--divider">
-          <p className="webflow-lightbox__title">Field Notes</p>
+          <p className="webflow-lightbox__title">Photo Gallery</p>
           <iframe
             className="webflow-lightbox__frame"
             src={lightboxUrl}
-            title="Article field notes"
+            title="Article photo gallery"
             loading="lazy"
             allowFullScreen
           />
