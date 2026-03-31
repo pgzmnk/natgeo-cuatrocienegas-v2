@@ -128,6 +128,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
 }) => {
     const [staleArticle, setStaleArticle] = useState<ArticlePostDocument | null>(null);
     const [webflowHtml, setWebflowHtml] = useState<string | null>(null);
+    const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
     const [status, setStatus] = useState<'loading' | 'success' | 'notfound' | 'error'>('loading');
     const richtextRef = useRef<HTMLDivElement>(null);
 
@@ -136,6 +137,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
 
         setStatus('loading');
         setWebflowHtml(null);
+        setLightboxUrl(null);
 
         (async () => {
             try {
@@ -152,6 +154,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                 if (cancelled) return;
                 setStaleArticle(article as ArticlePostDocument);
                 setWebflowHtml(wfRes?.html ?? null);
+                setLightboxUrl(wfRes?.lightboxUrl ?? null);
                 setStatus('success');
             } catch (e: unknown) {
                 if (cancelled) return;
@@ -228,6 +231,17 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                 className="webflow-richtext webflow-richtext--drawer"
                 style={webflowHtml ? undefined : { display: 'none' }}
             />
+            {lightboxUrl ? (
+                <section className="webflow-lightbox webflow-lightbox--drawer webflow-lightbox--divider">
+                    <iframe
+                        className="webflow-lightbox__frame"
+                        src={lightboxUrl}
+                        title="Article gallery"
+                        loading="lazy"
+                        allowFullScreen
+                    />
+                </section>
+            ) : null}
             <div style={{
                 padding: '12px 20px 20px',
                 borderTop: '1px solid rgba(0,0,0,0.12)',

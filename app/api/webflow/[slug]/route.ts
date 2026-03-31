@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getWebflowArticleBySlug } from "@/lib/webflow";
+import {
+  getWebflowArticleBySlug,
+  getLightboxCandidate,
+  probeIframeUrl,
+} from "@/lib/webflow";
 
 export async function GET(
   request: NextRequest,
@@ -16,9 +20,14 @@ export async function GET(
     }
 
     const html = locale === "es" ? (article.fieldData.es ?? article.fieldData.richtext) : article.fieldData.richtext;
+    const lightboxCandidate = getLightboxCandidate(article.fieldData as Record<string, unknown> | undefined);
+    const lightboxUrl = await probeIframeUrl(lightboxCandidate) ? lightboxCandidate : null;
 
     return NextResponse.json(
-      { html: html ?? null },
+      {
+        html: html ?? null,
+        lightboxUrl,
+      },
       {
         headers: {
           "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",

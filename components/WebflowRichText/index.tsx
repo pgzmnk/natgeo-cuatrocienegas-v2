@@ -1,4 +1,8 @@
-import { getWebflowArticleBySlug } from "@/lib/webflow";
+import {
+  getWebflowArticleBySlug,
+  getLightboxCandidate,
+  probeIframeUrl,
+} from "@/lib/webflow";
 import type { SimpleLocale } from "@/i18n";
 
 interface Props {
@@ -25,23 +29,36 @@ export default async function WebflowRichText({
   const html = locale === "es"
     ? (article?.fieldData.es ?? article?.fieldData.richtext)
     : article?.fieldData.richtext;
-
-  if (!html) {
-    return (
-      <div
-        className="webflow-richtext webflow-richtext--empty"
-        style={{ color: textColor }}
-      >
-        <p>Content coming soon.</p>
-      </div>
-    );
-  }
+  const lightboxUrl = getLightboxCandidate(article?.fieldData as Record<string, unknown> | undefined);
+  const canRenderLightbox = await probeIframeUrl(lightboxUrl);
 
   return (
-    <div
-      className="webflow-richtext"
-      style={{ color: textColor, backgroundColor }}
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
+    <>
+      {html ? (
+        <div
+          className="webflow-richtext"
+          style={{ color: textColor, backgroundColor }}
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
+      ) : (
+        <div
+          className="webflow-richtext webflow-richtext--empty"
+          style={{ color: textColor }}
+        >
+          <p>Content coming soon.</p>
+        </div>
+      )}
+      {canRenderLightbox && lightboxUrl ? (
+        <section className="webflow-lightbox webflow-lightbox--divider">
+          <iframe
+            className="webflow-lightbox__frame"
+            src={lightboxUrl}
+            title="Article gallery"
+            loading="lazy"
+            allowFullScreen
+          />
+        </section>
+      ) : null}
+    </>
   );
 }

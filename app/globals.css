@@ -285,6 +285,33 @@ body {
   border: none;
 }
 
+.webflow-lightbox {
+  width: 100%;
+  margin: 1.5rem 0 2rem;
+  padding: 0;
+  font-family: var(--font-averia-serif-libre);
+  background: transparent;
+}
+
+.webflow-lightbox--divider {
+  border-top: 1px solid rgba(0,0,0,0.12);
+  padding-top: 1rem;
+}
+
+.webflow-lightbox__frame {
+  width: 100%;
+  min-height: min(35vh, 24rem);
+  border: 0;
+  display: block;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: transparent;
+}
+
+.webflow-lightbox--drawer {
+  padding-bottom: 2rem;
+}
+
 /* Drawer variant: reduce end-of-article whitespace before related carousel */
 .webflow-richtext--drawer {
   padding-bottom: clamp(1rem, 2.5vw, 2rem);
