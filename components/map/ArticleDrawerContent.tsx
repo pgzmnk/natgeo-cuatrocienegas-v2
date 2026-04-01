@@ -274,10 +274,13 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
 
     useEffect(() => {
         onGalleryFullscreenChange?.(isGalleryModalOpen);
+    }, [isGalleryModalOpen, onGalleryFullscreenChange]);
+
+    useEffect(() => {
         return () => {
             onGalleryFullscreenChange?.(false);
         };
-    }, [isGalleryModalOpen, onGalleryFullscreenChange]);
+    }, [onGalleryFullscreenChange]);
 
     useEffect(() => {
         if (!lightboxUrl) {

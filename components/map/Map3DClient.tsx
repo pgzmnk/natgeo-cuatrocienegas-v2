@@ -273,7 +273,7 @@ async function add3DTilesLayers(
     }>,
     clippingStateRef: React.MutableRefObject<{ enabled: boolean; boxesById: Record<string, ClippingBox>; yawDegById: Record<string, number> }>,
     selectedLocationRef: React.MutableRefObject<LocationData | null>,
-    onReady: () => void
+    onReady: (tilesets: ClippingTilesetEntry[]) => void
 ) {
     try {
         const response = await fetch('/tilesets.json');
@@ -420,13 +420,6 @@ async function add3DTilesLayers(
             // Store data for dynamic clipping (per tileset)
             clippingDataRef.current.tilesets = tilesetsLocal;
 
-            // Apply initial visibility: show tilesets based on showAll flag or selected location
-            const sel = selectedLocationRef.current;
-            const visibleIds = getVisibleTilesetIds(showAll, sel, tilesetsLocal);
-            tilesetsLocal.forEach(({ id, group }) => {
-                group.visible = visibleIds.includes(id);
-            });
-
             // If clipping was enabled before bounds were ready, apply once now
             if (clippingStateRef.current.enabled) {
                 tilesetsLocal.forEach((t) => {
@@ -438,7 +431,7 @@ async function add3DTilesLayers(
                 });
             }
 
-            onReady();
+            onReady(tilesetsLocal);
         }, 3000);
     } catch (error) {
         console.error('Failed to load 3D tilesets:', error);
@@ -802,6 +795,27 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
     useEffect(() => {
         prevArticleSlugRef.current = articleSlug;
     }, [articleSlug]);
+
+    const applyTilesetVisibility = useCallback((options?: {
+        fullscreenOpen?: boolean;
+        tilesets?: ClippingTilesetEntry[];
+    }) => {
+        const tilesets = options?.tilesets ?? clippingDataRef.current.tilesets;
+        if (!tilesets.length) return;
+        const fullscreenOpen = options?.fullscreenOpen ?? isGalleryFullscreenOpenRef.current;
+
+        if (fullscreenOpen) {
+            tilesets.forEach(({ group }) => {
+                group.visible = false;
+            });
+            return;
+        }
+
+        const visibleIds = getVisibleTilesetIds(showAll, selectedLocationRef.current, tilesets);
+        tilesets.forEach(({ id, group }) => {
+            group.visible = visibleIds.includes(id);
+        });
+    }, [showAll]);
 
     // Orbit functions
     const clearOrbitAutoStopTimeout = useCallback(() => {
@@ -1214,14 +1228,8 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
 
     // Sync 3D tileset visibility based on showAll flag or selected location
     useEffect(() => {
-        if (isGalleryFullscreenOpen) return;
-        const tilesets = clippingDataRef.current.tilesets;
-        if (!tilesets.length) return;
-        const visibleIds = getVisibleTilesetIds(showAll, selectedLocation, tilesets);
-        tilesets.forEach(({ id, group }) => {
-            group.visible = visibleIds.includes(id);
-        });
-    }, [showAll, selectedLocation, isGalleryFullscreenOpen]);
+        applyTilesetVisibility();
+    }, [showAll, selectedLocation, applyTilesetVisibility]);
 
     useEffect(() => {
         const mapInstance = map.current;
@@ -1237,9 +1245,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
             mapInstance.keyboard.disable();
             mapInstance.touchZoomRotate.disable();
             mapInstance.doubleClickZoom.disable();
-            clippingDataRef.current.tilesets.forEach(({ group }) => {
-                group.visible = false;
-            });
+            applyTilesetVisibility({ fullscreenOpen: true });
             return;
         }
 
@@ -1251,16 +1257,12 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
         mapInstance.touchZoomRotate.enable();
         mapInstance.doubleClickZoom.enable();
 
-        const tilesets = clippingDataRef.current.tilesets;
-        const visibleIds = getVisibleTilesetIds(showAll, selectedLocationRef.current, tilesets);
-        tilesets.forEach(({ id, group }) => {
-            group.visible = visibleIds.includes(id);
-        });
+        applyTilesetVisibility({ fullscreenOpen: false });
 
         if (isDrawerOpenRef.current && selectedLocationRef.current) {
             startOrbit();
         }
-    }, [isGalleryFullscreenOpen, mapReady, showAll, startOrbit, stopOrbit]);
+    }, [isGalleryFullscreenOpen, mapReady, applyTilesetVisibility, startOrbit, stopOrbit]);
 
     useEffect(() => {
         if (map.current || !mapContainer.current) return;
@@ -1289,7 +1291,8 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
         map.current.on('load', () => {
             try {
                 // Add 3D tiles layers from tilesets.json
-                add3DTilesLayers(map.current!, isDebugMode, showAll, clippingDataRef, clippingStateRef, selectedLocationRef, () => {
+                add3DTilesLayers(map.current!, isDebugMode, showAll, clippingDataRef, clippingStateRef, selectedLocationRef, (tilesets) => {
+                    applyTilesetVisibility({ tilesets });
                     if (isDebugMode) console.log('[Clipping] System ready');
                 });
             } catch (error) {
@@ -1317,7 +1320,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
             map.current = null;
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [applyTilesetVisibility]);
 
     // Move map controls into our wrapper for unified layout (spacing, alignment)
     useEffect(() => {
