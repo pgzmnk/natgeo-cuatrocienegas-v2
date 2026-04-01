@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { asImageSrc } from "@prismicio/client";
 import { SliceZone } from "@prismicio/react";
+import { Suspense } from "react";
 import { createClient } from "@/prismicio";
 import { components } from "@/slices";
 import { getFullLocale, SimpleLocale } from '@/i18n';
@@ -167,12 +168,14 @@ export default async function Page({ params: paramsPromise }: PageProps) {
                 <ScrollToHash />
                 <ArticleHero data={articleData} locale={lang as SimpleLocale} />
                 <article className="relative max-w-[900px] mx-auto">
-                    <WebflowRichText
-                        slug={uid}
-                        locale={lang as SimpleLocale}
-                        textColor={mainColor}
-                        backgroundColor={backgroundColor}
-                    />
+                    <Suspense fallback={<div className="webflow-richtext webflow-richtext--empty"><p>Loading story...</p></div>}>
+                        <WebflowRichText
+                            slug={uid}
+                            locale={lang as SimpleLocale}
+                            textColor={mainColor}
+                            backgroundColor={backgroundColor}
+                        />
+                    </Suspense>
                 </article>
             </main>
         );

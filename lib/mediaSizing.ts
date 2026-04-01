@@ -19,9 +19,23 @@ export function getWebflowDrawerImageWidth(viewportWidth: number): number {
   return 1280;
 }
 
-export function transformWebflowDrawerImageSrc(src: string, viewportWidth: number): string {
+export function getWebflowPageImageWidth(viewportWidth: number): number {
+  if (viewportWidth <= 480) return 768;
+  if (viewportWidth <= 1024) return 1024;
+  if (viewportWidth <= 1440) return 1280;
+  return 1600;
+}
+
+function appendWebflowWidthParam(src: string, width: number): string {
   if (!src.includes("uploads-ssl.webflow.com")) return src;
   if (src.includes("?")) return src;
-  const width = getWebflowDrawerImageWidth(viewportWidth);
   return `${src}?w=${width}`;
+}
+
+export function transformWebflowDrawerImageSrc(src: string, viewportWidth: number): string {
+  return appendWebflowWidthParam(src, getWebflowDrawerImageWidth(viewportWidth));
+}
+
+export function transformWebflowPageImageSrc(src: string, viewportWidth: number): string {
+  return appendWebflowWidthParam(src, getWebflowPageImageWidth(viewportWidth));
 }
