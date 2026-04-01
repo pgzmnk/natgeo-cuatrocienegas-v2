@@ -289,6 +289,21 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
         prevSlugRef.current = slug;
     }, [maxState, onSizeChange, size, slug]);
 
+    // Ensure article content always starts at top when opening/switching.
+    // The drawer scroll container is reused, so prior offsets can leak in.
+    useEffect(() => {
+        if (!slug) return;
+
+        const resetScroll = () => {
+            if (desktopScrollRef.current) desktopScrollRef.current.scrollTop = 0;
+            if (mobileScrollRef.current) mobileScrollRef.current.scrollTop = 0;
+        };
+
+        resetScroll();
+        const rafId = window.requestAnimationFrame(resetScroll);
+        return () => window.cancelAnimationFrame(rafId);
+    }, [slug]);
+
     // Escape: full → inset → close
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
