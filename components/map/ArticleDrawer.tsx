@@ -255,6 +255,18 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
     const [tabHovered, setTabHovered] = useState(false);
     const [hasEntered, setHasEntered] = useState(false);
     const [dragDisabled, setDragDisabled] = useState(false);
+    const [isMdUp, setIsMdUp] = useState(() =>
+        typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+    );
+
+    // Track viewport breakpoint so we mount only one ArticleDrawerContent
+    useEffect(() => {
+        const mql = window.matchMedia('(min-width: 768px)');
+        const onChange = (e: MediaQueryListEvent) => setIsMdUp(e.matches);
+        setIsMdUp(mql.matches);
+        mql.addEventListener('change', onChange);
+        return () => mql.removeEventListener('change', onChange);
+    }, []);
 
     // Keep current size when switching between articles from inside the drawer.
     // Only force inset on fresh open (null -> slug), or when maxState disallows full.
@@ -309,29 +321,27 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
 
     const canExpand = maxState !== 'inset';
 
-    const desktopContent = slug ? (
+    // Single ArticleDrawerContent instance — swap the scroll ref based on viewport
+    const articleContent = slug ? (
         <ArticleDrawerContent
             slug={slug}
             lang={lang}
             articles={articles}
             onOpenArticle={onOpenArticle}
-            scrollContainerRef={desktopScrollRef as React.RefObject<HTMLElement>}
-            onClose={onClose}
-            compact={true}
-        />
-    ) : children;
-
-    const mobileContent = slug ? (
-        <ArticleDrawerContent
-            slug={slug}
-            lang={lang}
-            articles={articles}
-            onOpenArticle={onOpenArticle}
-            scrollContainerRef={mobileScrollRef as React.RefObject<HTMLElement>}
+            scrollContainerRef={(isMdUp ? desktopScrollRef : mobileScrollRef) as React.RefObject<HTMLElement>}
             onClose={onClose}
             compact
         />
-    ) : children;
+    ) : null;
+
+    // When showing an article, only mount ArticleDrawerContent in the active shell (dedup).
+    // When showing landing content (children), both shells get it (original behavior).
+    const desktopContent = slug
+        ? (isMdUp ? articleContent : null)
+        : children;
+    const mobileContent = slug
+        ? (!isMdUp ? articleContent : null)
+        : children;
 
     return (
         <DrawerContext.Provider value={{ setDragDisabled }}>
