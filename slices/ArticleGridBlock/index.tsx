@@ -8,6 +8,7 @@ import RichText from "@/components/RichText";
 import MediaRenderer from "@/components/MediaRenderer";
 import { useLocale } from "@/utils/clientLocaleUtils";
 import type { TextAlignment } from '@/config/typography';
+import { MEDIA_SIZES } from "@/lib/mediaSizing";
 
 export type ArticleGridBlockProps = SliceComponentProps<Content.ArticleGridBlockSlice>;
 
@@ -188,7 +189,7 @@ const ArticleGridBlock: FC<ArticleGridBlockProps> = ({ slice, index, context }) 
           alt={imageData.alt || ""}
           {...(isCover ? { fill: true } : { width: imageWidth, height: imageHeight })}
           className={isCover ? 'object-cover' : 'object-contain max-h-[500px] sm:max-h-[600px] md:max-h-[800px] lg:max-h-[1000px] w-auto h-auto'}
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 100vw, 775px"
+          sizes={MEDIA_SIZES.articleGridColumn}
         />
       </div>
     );

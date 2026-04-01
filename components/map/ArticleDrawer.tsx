@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { SimpleLocale } from '@/i18n';
 import type { ArticlePostDocument } from '@/prismicio-types';
@@ -320,6 +320,10 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
     };
 
     const canExpand = maxState !== 'inset';
+    const initialArticle = useMemo(
+        () => (slug ? articles.find((article) => article.uid === slug) ?? null : null),
+        [articles, slug]
+    );
 
     // Single ArticleDrawerContent instance — swap the scroll ref based on viewport
     const articleContent = slug ? (
@@ -327,6 +331,7 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
             slug={slug}
             lang={lang}
             articles={articles}
+            initialArticle={initialArticle}
             onOpenArticle={onOpenArticle}
             scrollContainerRef={(isMdUp ? desktopScrollRef : mobileScrollRef) as React.RefObject<HTMLElement>}
             onClose={onClose}

@@ -6,6 +6,7 @@ import { isFilled, asImageSrc } from '@prismicio/client';
 import type { ArticlePostDocument } from '@/prismicio-types';
 import type { SimpleLocale } from '@/i18n';
 import { getLocalizedSection } from '@/utils/documentType';
+import { SOURCE_WIDTHS } from '@/lib/mediaSizing';
 
 interface LandingPanelArticlesProps {
     articles: ArticlePostDocument[];
@@ -57,7 +58,7 @@ const ArticleCard: React.FC<CardProps> = ({
     const isSelected = selectedArticleId === article.uid;
 
     const imgSrc = isFilled.image(article.data.article_main_image)
-        ? asImageSrc(article.data.article_main_image, { w: 320 })
+        ? asImageSrc(article.data.article_main_image, { w: SOURCE_WIDTHS.landingCard })
         : null;
 
     return (

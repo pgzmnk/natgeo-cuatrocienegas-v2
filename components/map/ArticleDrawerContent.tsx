@@ -8,6 +8,7 @@ import { getFullLocale, SimpleLocale } from '@/i18n';
 import type { ArticlePostDocument } from '@/prismicio-types';
 import ArticleHero from '@/components/ArticleHero';
 import LandingPanelArticles from './LandingPanelArticles';
+import { MEDIA_SIZES, transformWebflowDrawerImageSrc } from '@/lib/mediaSizing';
 
 type NavigatorConnection = {
     saveData?: boolean;
@@ -15,38 +16,36 @@ type NavigatorConnection = {
     downlink?: number;
 };
 
-// ─── Fetch dedup cache ──────────────────────────────────────────────────────
-// Module-level cache keyed by "slug:lang". Persists across component mounts
-// but clears on page navigation. Failed promises auto-evict so retries work.
+type WebflowResult = { html?: string; lightboxUrl?: string; videoUrl?: string } | null;
 
-type FetchResult = {
-    article: ArticlePostDocument;
-    wfRes: { html?: string; lightboxUrl?: string; videoUrl?: string } | null;
-};
+const webflowFetchCache = new Map<string, Promise<WebflowResult>>();
+const prismicFetchCache = new Map<string, Promise<ArticlePostDocument>>();
 
-const fetchCache = new Map<string, Promise<FetchResult>>();
-
-function fetchArticleData(slug: string, lang: SimpleLocale): Promise<FetchResult> {
+function fetchWebflowData(slug: string, lang: SimpleLocale): Promise<WebflowResult> {
     const key = `${slug}:${lang}`;
-    const cached = fetchCache.get(key);
+    const cached = webflowFetchCache.get(key);
+    if (cached) return cached;
+
+    const promise = fetch(`/api/webflow/${encodeURIComponent(slug)}?locale=${lang}`)
+        .then(r => r.ok ? r.json() : null)
+        .catch(() => null);
+
+    webflowFetchCache.set(key, promise);
+    promise.catch(() => webflowFetchCache.delete(key));
+
+    return promise;
+}
+
+function fetchPrismicArticle(slug: string, lang: SimpleLocale): Promise<ArticlePostDocument> {
+    const key = `${slug}:${lang}`;
+    const cached = prismicFetchCache.get(key);
     if (cached) return cached;
 
     const client = createClient();
     const fullLocale = getFullLocale(lang);
-
-    const promise = Promise.all([
-        client.getByUID('article_post', slug, { lang: fullLocale }),
-        fetch(`/api/webflow/${encodeURIComponent(slug)}?locale=${lang}`)
-            .then(r => r.ok ? r.json() : null)
-            .catch(() => null),
-    ]).then(([article, wfRes]) => ({
-        article: article as ArticlePostDocument,
-        wfRes,
-    }));
-
-    fetchCache.set(key, promise);
-    promise.catch(() => fetchCache.delete(key));
-
+    const promise = client.getByUID('article_post', slug, { lang: fullLocale }) as Promise<ArticlePostDocument>;
+    prismicFetchCache.set(key, promise);
+    promise.catch(() => prismicFetchCache.delete(key));
     return promise;
 }
 
@@ -68,6 +67,7 @@ interface ArticleDrawerContentProps {
     slug: string;
     lang: SimpleLocale;
     articles: ArticlePostDocument[];
+    initialArticle?: ArticlePostDocument | null;
     onOpenArticle: (slug: string) => void;
     scrollContainerRef: React.RefObject<HTMLElement>;
     onClose?: () => void;
@@ -178,6 +178,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
     slug,
     lang,
     articles,
+    initialArticle = null,
     onOpenArticle,
     scrollContainerRef,
     onClose,
@@ -202,17 +203,29 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
 
     useEffect(() => {
         let cancelled = false;
+        const preloadArticle = initialArticle ?? articles.find((article) => article.uid === slug) ?? null;
 
         setStatus('loading');
         setWebflowHtml(null);
         setLightboxUrl(null);
         setVideoUrl(null);
         setShouldLoadGallery(false);
+        if (preloadArticle) {
+            setStaleArticle(preloadArticle);
+        }
 
-        fetchArticleData(slug, lang)
-            .then(({ article, wfRes }) => {
+        const articlePromise = preloadArticle
+            ? Promise.resolve(preloadArticle)
+            : fetchPrismicArticle(slug, lang);
+        const webflowPromise = fetchWebflowData(slug, lang);
+
+        articlePromise
+            .then(async (article) => {
                 if (cancelled) return;
                 setStaleArticle(article);
+
+                const wfRes = await webflowPromise;
+                if (cancelled) return;
                 setWebflowHtml(wfRes?.html ?? null);
                 setLightboxUrl(wfRes?.lightboxUrl ?? null);
                 setVideoUrl(wfRes?.videoUrl ?? null);
@@ -228,7 +241,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
             });
 
         return () => { cancelled = true; };
-    }, [slug, lang]);
+    }, [slug, lang, initialArticle, articles]);
 
     useEffect(() => {
         if (typeof document === 'undefined') return;
@@ -346,8 +359,8 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
             img.loading = 'lazy';
             img.decoding = 'async';
             const src = img.getAttribute('src') || '';
-            if (src.includes('uploads-ssl.webflow.com') && !src.includes('?')) {
-                img.setAttribute('src', `${src}?w=768`);
+            if (typeof window !== 'undefined') {
+                img.setAttribute('src', transformWebflowDrawerImageSrc(src, window.innerWidth));
             }
         });
 
@@ -380,6 +393,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                 compact={compact}
                 narrowColumn
                 slug={slug}
+                imageSizes={MEDIA_SIZES.heroDrawer}
             />
             {!webflowHtml && !videoUrl && (
                 <div className="webflow-richtext webflow-richtext--empty">
