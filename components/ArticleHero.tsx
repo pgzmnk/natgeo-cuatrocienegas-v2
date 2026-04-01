@@ -11,6 +11,7 @@ import MemoizedAnimatedSubs from '@/animations/AnimatedSubs';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import ShareButton from '@/components/ShareButton';
 import { cn } from '@/lib/utils';
+import { MEDIA_SIZES } from '@/lib/mediaSizing';
 
 // Parallax depth multiplier - adjust this to tune the overall intensity of the parallax effect
 const PARALLAX_MULTIPLIER = 1.1;
@@ -28,6 +29,7 @@ interface ArticleHeroProps {
     narrowColumn?: boolean;
     /** Article slug for share URL (map page: /[lang]/map?article=slug). */
     slug?: string;
+    imageSizes?: string;
 }
 
 interface ElementProps {
@@ -74,7 +76,7 @@ const extractTextFromChildren = (children: ReactNode): string => {
     return '';
 };
 
-const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale, containerRef, compact = false, narrowColumn = false, slug }) => {
+const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale, containerRef, compact = false, narrowColumn = false, slug, imageSizes }) => {
     const strings = getArticleHeroStrings(locale);
     const backgroundImageSrc = isFilled.image(data.article_main_image)
         ? asImageSrc(data.article_main_image)
@@ -84,6 +86,7 @@ const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale, containerRef, c
     const drawerHeroOverlayRef = useRef<HTMLDivElement>(null);
     const lastDrawerOverlayClientH = useRef(0);
     const [showCredits, setShowCredits] = useState(true);
+    const heroImageSizes = imageSizes ?? (compact ? MEDIA_SIZES.heroDrawer : MEDIA_SIZES.heroPage);
 
     const { scrollYProgress } = useScroll({
         target: sectionRef,
@@ -184,7 +187,7 @@ const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale, containerRef, c
                 <div className="relative w-full min-w-0 aspect-[16/10] min-h-[140px]">
                     {backgroundImageSrc && (
                         <>
-                            <Image src={backgroundImageSrc} alt={data.article_main_image.alt || ''} fill priority className="object-cover object-center" sizes="100vw" quality={90} />
+                            <Image src={backgroundImageSrc} alt={data.article_main_image.alt || ''} fill priority={false} className="object-cover object-center" sizes={heroImageSizes} quality={90} />
                             <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/30 to-transparent" aria-hidden="true" />
                         </>
                     )}
@@ -238,21 +241,21 @@ const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale, containerRef, c
 
                         {(!narrowColumn || showCredits) &&
                             (isFilled.keyText(data.as_told_by) || isFilled.keyText(data.photograph_by)) && (
-                            <motion.div className="w-full min-w-0 max-w-full space-y-2 sm:space-y-3 max-w-2xl" style={{ y: creditsY }}>
-                                {isFilled.keyText(data.as_told_by) && (
-                                    <div style={{ color: headerFontColor }}>
-                                        <MemoizedAnimatedSubs phrase={strings.asToldBy} as="span" className="font-averia-serif-libre text-xs font-normal tracking-wider italic mb-0.5" style={{ opacity: 0.8, color: headerFontColor }} direction="center" once={true} delay={0.6} disableLineMask={narrowColumn} />
-                                        <MemoizedAnimatedSubs phrase={data.as_told_by} as="div" className="font-body text-sm md:text-base font-medium tracking-wide uppercase drop-shadow-md" style={{ opacity: 0.9, color: headerFontColor }} direction="center" once={true} delay={0.8} disableLineMask={narrowColumn} />
-                                    </div>
-                                )}
-                                {isFilled.keyText(data.photograph_by) && (
-                                    <div style={{ color: headerFontColor }}>
-                                        <MemoizedAnimatedSubs phrase={strings.photographBy} as="span" className="font-averia-serif-libre text-xs font-normal tracking-wider italic mb-0.5" style={{ opacity: 0.8, color: headerFontColor }} direction="center" once={true} delay={1.0} disableLineMask={narrowColumn} />
-                                        <MemoizedAnimatedSubs phrase={data.photograph_by} as="div" className="font-body text-sm md:text-base font-medium tracking-wide uppercase drop-shadow-md" style={{ opacity: 0.9, color: headerFontColor }} direction="center" once={true} delay={1.2} disableLineMask={narrowColumn} />
-                                    </div>
-                                )}
-                            </motion.div>
-                        )}
+                                <motion.div className="w-full min-w-0 max-w-full space-y-2 sm:space-y-3 max-w-2xl" style={{ y: creditsY }}>
+                                    {isFilled.keyText(data.as_told_by) && (
+                                        <div style={{ color: headerFontColor }}>
+                                            <MemoizedAnimatedSubs phrase={strings.asToldBy} as="span" className="font-averia-serif-libre text-xs font-normal tracking-wider italic mb-0.5" style={{ opacity: 0.8, color: headerFontColor }} direction="center" once={true} delay={0.6} disableLineMask={narrowColumn} />
+                                            <MemoizedAnimatedSubs phrase={data.as_told_by} as="div" className="font-body text-sm md:text-base font-medium tracking-wide uppercase drop-shadow-md" style={{ opacity: 0.9, color: headerFontColor }} direction="center" once={true} delay={0.8} disableLineMask={narrowColumn} />
+                                        </div>
+                                    )}
+                                    {isFilled.keyText(data.photograph_by) && (
+                                        <div style={{ color: headerFontColor }}>
+                                            <MemoizedAnimatedSubs phrase={strings.photographBy} as="span" className="font-averia-serif-libre text-xs font-normal tracking-wider italic mb-0.5" style={{ opacity: 0.8, color: headerFontColor }} direction="center" once={true} delay={1.0} disableLineMask={narrowColumn} />
+                                            <MemoizedAnimatedSubs phrase={data.photograph_by} as="div" className="font-body text-sm md:text-base font-medium tracking-wide uppercase drop-shadow-md" style={{ opacity: 0.9, color: headerFontColor }} direction="center" once={true} delay={1.2} disableLineMask={narrowColumn} />
+                                        </div>
+                                    )}
+                                </motion.div>
+                            )}
 
                         {isFilled.keyText(data.bottom_subtitle) && (
                             <motion.div className="w-full min-w-0 max-w-full max-w-6xl px-2" style={{ y: subtitleY }}>
@@ -287,7 +290,7 @@ const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale, containerRef, c
             {backgroundImageSrc && (
                 <>
                     <div className="absolute inset-0 z-10">
-                        <Image src={backgroundImageSrc} alt={data.article_main_image.alt || ''} fill priority className="object-cover object-center" sizes="100vw" quality={90} />
+                        <Image src={backgroundImageSrc} alt={data.article_main_image.alt || ''} fill priority className="object-cover object-center" sizes={heroImageSizes} quality={90} />
                         <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/70" aria-hidden="true" />
                     </div>
                 </>

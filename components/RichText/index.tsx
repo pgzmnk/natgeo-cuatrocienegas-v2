@@ -6,6 +6,7 @@ import { PrismicRichText, JSXMapSerializer } from '@prismicio/react';
 import Image from 'next/image';
 import TransitionLink from '@/animations/TransitionLink';
 import MemoizedAnimatedSubs from '@/animations/AnimatedSubs';
+import { MEDIA_SIZES } from '@/lib/mediaSizing';
 import {
   FONT_FAMILIES,
   FONT_WEIGHTS,
@@ -488,7 +489,7 @@ export const RichText: FC<RichTextProps> = ({ field, config = {}, customComponen
 
     image: ({ node }) => (
       <div className="my-8 sm:my-12 relative w-full" style={{ aspectRatio: '16/9' }}>
-        <Image src={node.url} alt={node.alt || ''} fill className="object-cover rounded-lg" sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 70vw" />
+        <Image src={node.url} alt={node.alt || ''} fill className="object-cover rounded-lg" sizes={MEDIA_SIZES.richTextInline} />
       </div>
     ),
 

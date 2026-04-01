@@ -308,6 +308,15 @@ body {
   background: transparent;
 }
 
+/* Embedded article gallery should not trap touch scroll on mobile.
+   Fullscreen gallery keeps normal iframe interactions. */
+@media (max-width: 767px) {
+  .webflow-lightbox__frame--article-embedded {
+    pointer-events: none;
+    touch-action: pan-y;
+  }
+}
+
 .webflow-lightbox--drawer {
   padding-bottom: 2rem;
 }

@@ -7,6 +7,7 @@ import Image from "next/image";
 import RichText from "@/components/RichText";
 import { JSXMapSerializer } from "@prismicio/react";
 import MemoizedAnimatedSubs from "@/animations/AnimatedSubs";
+import { MEDIA_SIZES } from "@/lib/mediaSizing";
 
 export type TwoColumnsProps = SliceComponentProps<Content.TwoColumnsSlice>;
 
@@ -108,7 +109,7 @@ const TwoColumns: FC<TwoColumnsProps> = ({ slice, index, context }) => {
           alt={node.alt || ""}
           fill
           className="object-cover"
-          sizes={isOneColumn ? "(max-width: 1024px) 100vw, 1550px" : "(max-width: 1024px) 100vw, 775px"}
+          sizes={isOneColumn ? MEDIA_SIZES.twoColumnsOneColumnImage : MEDIA_SIZES.twoColumnsImage}
         />
       </div>
     ),

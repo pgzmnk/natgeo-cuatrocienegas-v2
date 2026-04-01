@@ -3,6 +3,7 @@
 import { FC, useMemo, RefObject } from 'react';
 import Image from 'next/image';
 import { isFilled, LinkToMediaField, FieldState } from '@prismicio/client';
+import { MEDIA_SIZES } from '@/lib/mediaSizing';
 
 interface MediaRendererProps {
   mediaSource?: LinkToMediaField<FieldState, "Image" | "Video"> | null;
@@ -100,7 +101,7 @@ const MediaRenderer: FC<MediaRendererProps> = ({
       }
 
       return (
-        <Image key={url} src={url} alt={alt} fill className={className} sizes="100vw" priority={priority} />
+        <Image key={url} src={url} alt={alt} fill className={className} sizes={MEDIA_SIZES.mediaFullBleed} priority={priority} />
       );
     }
 

@@ -1,5 +1,53 @@
 import { useState, useEffect, useMemo } from 'react';
 
+// ─── Standalone performance tier detection ──────────────────────────────────
+
+interface NavigatorConnection {
+    saveData?: boolean;
+    effectiveType?: string;
+    downlink?: number;
+}
+
+export type PerformanceTier = 'high' | 'medium' | 'low';
+
+export function getPerformanceTier(): PerformanceTier {
+    if (typeof window === 'undefined') return 'high';
+
+    const nav = navigator as Navigator & {
+        deviceMemory?: number;
+        hardwareConcurrency?: number;
+        connection?: NavigatorConnection;
+        mozConnection?: NavigatorConnection;
+        webkitConnection?: NavigatorConnection;
+    };
+
+    const memory = nav.deviceMemory;
+    const cores = nav.hardwareConcurrency;
+    const connection = nav.connection ?? nav.mozConnection ?? nav.webkitConnection;
+    const saveData = Boolean(connection?.saveData);
+    const effectiveType = connection?.effectiveType ?? '';
+
+    // Low tier
+    if (saveData || effectiveType.includes('2g') || (memory !== undefined && memory <= 2)) {
+        return 'low';
+    }
+
+    // Medium tier
+    const isMobile = window.innerWidth < 768 || 'ontouchstart' in window;
+    if (
+        isMobile ||
+        effectiveType.includes('3g') ||
+        (memory !== undefined && memory <= 4) ||
+        (cores !== undefined && cores <= 4)
+    ) {
+        return 'medium';
+    }
+
+    return 'high';
+}
+
+// ─── React hook (existing) ──────────────────────────────────────────────────
+
 interface DeviceCapabilities {
     memory?: number;
     cores?: number;

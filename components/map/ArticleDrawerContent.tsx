@@ -2,17 +2,52 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useSearchParams } from 'next/navigation';
 import { createClient } from '@/prismicio';
 import { getFullLocale, SimpleLocale } from '@/i18n';
 import type { ArticlePostDocument } from '@/prismicio-types';
 import ArticleHero from '@/components/ArticleHero';
 import LandingPanelArticles from './LandingPanelArticles';
+import { MEDIA_SIZES, transformWebflowDrawerImageSrc } from '@/lib/mediaSizing';
 
 type NavigatorConnection = {
     saveData?: boolean;
     effectiveType?: string;
     downlink?: number;
 };
+
+type WebflowResult = { html?: string; lightboxUrl?: string; videoUrl?: string } | null;
+
+const webflowFetchCache = new Map<string, Promise<WebflowResult>>();
+const prismicFetchCache = new Map<string, Promise<ArticlePostDocument>>();
+
+function fetchWebflowData(slug: string, lang: SimpleLocale): Promise<WebflowResult> {
+    const key = `${slug}:${lang}`;
+    const cached = webflowFetchCache.get(key);
+    if (cached) return cached;
+
+    const promise = fetch(`/api/webflow/${encodeURIComponent(slug)}?locale=${lang}`)
+        .then(r => r.ok ? r.json() : null)
+        .catch(() => null);
+
+    webflowFetchCache.set(key, promise);
+    promise.catch(() => webflowFetchCache.delete(key));
+
+    return promise;
+}
+
+function fetchPrismicArticle(slug: string, lang: SimpleLocale): Promise<ArticlePostDocument> {
+    const key = `${slug}:${lang}`;
+    const cached = prismicFetchCache.get(key);
+    if (cached) return cached;
+
+    const client = createClient();
+    const fullLocale = getFullLocale(lang);
+    const promise = client.getByUID('article_post', slug, { lang: fullLocale }) as Promise<ArticlePostDocument>;
+    prismicFetchCache.set(key, promise);
+    promise.catch(() => prismicFetchCache.delete(key));
+    return promise;
+}
 
 const NAVBAR_CONTROL_STYLE: React.CSSProperties = {
     display: 'inline-flex',
@@ -32,9 +67,11 @@ interface ArticleDrawerContentProps {
     slug: string;
     lang: SimpleLocale;
     articles: ArticlePostDocument[];
+    initialArticle?: ArticlePostDocument | null;
     onOpenArticle: (slug: string) => void;
     scrollContainerRef: React.RefObject<HTMLElement>;
     onClose?: () => void;
+    onGalleryFullscreenChange?: (active: boolean) => void;
     /** When true, ArticleHero uses compact layout for mobile drawer */
     compact?: boolean;
 }
@@ -142,11 +179,18 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
     slug,
     lang,
     articles,
+    initialArticle = null,
     onOpenArticle,
     scrollContainerRef,
     onClose,
+    onGalleryFullscreenChange,
     compact = false,
 }) => {
+    const searchParams = useSearchParams();
+    const galleryParam = searchParams.get('gallery');
+    const isGalleryEnabled = galleryParam === null
+        ? true
+        : galleryParam.toLowerCase() === 'true';
     const [staleArticle, setStaleArticle] = useState<ArticlePostDocument | null>(null);
     const [webflowHtml, setWebflowHtml] = useState<string | null>(null);
     const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
@@ -161,43 +205,45 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
 
     useEffect(() => {
         let cancelled = false;
+        const preloadArticle = initialArticle ?? articles.find((article) => article.uid === slug) ?? null;
 
         setStatus('loading');
         setWebflowHtml(null);
         setLightboxUrl(null);
         setVideoUrl(null);
         setShouldLoadGallery(false);
+        if (preloadArticle) {
+            setStaleArticle(preloadArticle);
+        }
 
-        (async () => {
-            try {
-                const client = createClient();
-                const fullLocale = getFullLocale(lang);
+        const articlePromise = preloadArticle
+            ? Promise.resolve(preloadArticle)
+            : fetchPrismicArticle(slug, lang);
+        const webflowPromise = fetchWebflowData(slug, lang);
 
-                const [article, wfRes] = await Promise.all([
-                    client.getByUID('article_post', slug, { lang: fullLocale }),
-                    fetch(`/api/webflow/${encodeURIComponent(slug)}?locale=${lang}`)
-                        .then(r => r.ok ? r.json() : null)
-                        .catch(() => null),
-                ]);
-
+        articlePromise
+            .then(async (article) => {
                 if (cancelled) return;
-                setStaleArticle(article as ArticlePostDocument);
+                setStaleArticle(article);
+
+                const wfRes = await webflowPromise;
+                if (cancelled) return;
                 setWebflowHtml(wfRes?.html ?? null);
                 setLightboxUrl(wfRes?.lightboxUrl ?? null);
                 setVideoUrl(wfRes?.videoUrl ?? null);
                 setStatus('success');
-            } catch (e: unknown) {
+            })
+            .catch((e: unknown) => {
                 if (cancelled) return;
                 if (e && typeof e === 'object' && 'type' in e && (e as { type: string }).type === 'NotFound') {
                     setStatus('notfound');
                 } else {
                     setStatus('error');
                 }
-            }
-        })();
+            });
 
         return () => { cancelled = true; };
-    }, [slug, lang]);
+    }, [slug, lang, initialArticle, articles]);
 
     useEffect(() => {
         if (typeof document === 'undefined') return;
@@ -227,13 +273,30 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
     }, [isGalleryModalOpen]);
 
     useEffect(() => {
+        onGalleryFullscreenChange?.(isGalleryModalOpen);
+    }, [isGalleryModalOpen, onGalleryFullscreenChange]);
+
+    useEffect(() => {
+        return () => {
+            onGalleryFullscreenChange?.(false);
+        };
+    }, [onGalleryFullscreenChange]);
+
+    useEffect(() => {
         if (!lightboxUrl) {
             setIsGalleryModalOpen(false);
         }
     }, [lightboxUrl]);
 
     useEffect(() => {
-        if (!lightboxUrl) {
+        if (!isGalleryEnabled) {
+            setShouldLoadGallery(false);
+            setIsGalleryModalOpen(false);
+        }
+    }, [isGalleryEnabled]);
+
+    useEffect(() => {
+        if (!lightboxUrl || !isGalleryEnabled) {
             setShouldLoadGallery(false);
             return;
         }
@@ -279,7 +342,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
 
         const timeout = setTimeout(scheduleLoad, 1200);
         return () => clearTimeout(timeout);
-    }, [lightboxUrl, status]);
+    }, [lightboxUrl, status, isGalleryEnabled]);
 
     // Manage richtext DOM manually so React re-renders never replace it.
     // dangerouslySetInnerHTML causes React to replace DOM nodes on any
@@ -302,6 +365,16 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
         prevHtmlRef.current = webflowHtml;
 
         node.innerHTML = webflowHtml;
+
+        // Optimize images: lazy load + cap width for Webflow CDN images
+        node.querySelectorAll('img').forEach((img) => {
+            img.loading = 'lazy';
+            img.decoding = 'async';
+            const src = img.getAttribute('src') || '';
+            if (typeof window !== 'undefined') {
+                img.setAttribute('src', transformWebflowDrawerImageSrc(src, window.innerWidth));
+            }
+        });
 
         const timer = setTimeout(() => {
             activateEmbeddedScripts(node);
@@ -332,6 +405,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                 compact={compact}
                 narrowColumn
                 slug={slug}
+                imageSizes={MEDIA_SIZES.heroDrawer}
             />
             {!webflowHtml && !videoUrl && (
                 <div className="webflow-richtext webflow-richtext--empty">
@@ -343,7 +417,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                 className="webflow-richtext webflow-richtext--drawer"
                 style={webflowHtml ? undefined : { display: 'none' }}
             />
-            {lightboxUrl ? (
+            {lightboxUrl && isGalleryEnabled ? (
                 <section className="webflow-lightbox webflow-lightbox--drawer webflow-lightbox--divider">
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
                         <p className="webflow-lightbox__title">Photo Gallery</p>
@@ -368,9 +442,9 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                             </svg>
                         </button>
                     </div>
-                    {shouldLoadGallery ? (
+                    {shouldLoadGallery && !isGalleryModalOpen ? (
                         <iframe
-                            className="webflow-lightbox__frame"
+                            className="webflow-lightbox__frame webflow-lightbox__frame--article-embedded"
                             src={lightboxUrl}
                             title="Article photo gallery"
                             loading="lazy"
@@ -428,7 +502,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                     />
                 </section>
             ) : null}
-            {lightboxUrl && shouldLoadGallery && canRenderPortal && isGalleryModalOpen
+            {lightboxUrl && isGalleryEnabled && shouldLoadGallery && canRenderPortal && isGalleryModalOpen
                 ? createPortal(
                     <div
                         role="dialog"
