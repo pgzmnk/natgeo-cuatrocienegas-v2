@@ -655,6 +655,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
     // The initial ?article= URL param is read in a useEffect (after hydration).
     const [articleSlug, setArticleSlug] = useState<string | null>(null);
     const [drawerSize, setDrawerSize] = useState<'inset' | 'full'>('inset');
+    const [isGalleryFullscreenOpen, setIsGalleryFullscreenOpen] = useState(false);
     // Landing panel: open by default unless a deep-link article is present on mount
     const [landingPanelOpen, setLandingPanelOpen] = useState(() =>
         typeof window !== 'undefined'
@@ -668,8 +669,10 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
     const pegmanRef = useRef<PegmanRef | null>(null);
     const removePegmanRef = useRef<(() => void) | null>(null);
     const orbitRef = useRef<number | null>(null);
+    const orbitAutoStopTimeoutRef = useRef<number | null>(null);
     const orbitPausedRef = useRef(false);
     const isDrawerOpenRef = useRef(false);
+    const isGalleryFullscreenOpenRef = useRef(false);
     const preOpenCameraRef = useRef<{
         zoom: number;
         bearing: number;
@@ -786,6 +789,10 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
         isDrawerOpenRef.current = !!articleSlug;
     }, [articleSlug]);
 
+    useEffect(() => {
+        isGalleryFullscreenOpenRef.current = isGalleryFullscreenOpen;
+    }, [isGalleryFullscreenOpen]);
+
     const selectedLocationRef = useRef<LocationData | null>(null);
     useEffect(() => {
         selectedLocationRef.current = selectedLocation;
@@ -797,14 +804,23 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
     }, [articleSlug]);
 
     // Orbit functions
+    const clearOrbitAutoStopTimeout = useCallback(() => {
+        if (orbitAutoStopTimeoutRef.current) {
+            window.clearTimeout(orbitAutoStopTimeoutRef.current);
+            orbitAutoStopTimeoutRef.current = null;
+        }
+    }, []);
+
     const stopOrbit = useCallback(() => {
+        clearOrbitAutoStopTimeout();
         if (orbitRef.current) {
             cancelAnimationFrame(orbitRef.current);
             orbitRef.current = null;
         }
-    }, []);
+    }, [clearOrbitAutoStopTimeout]);
 
     const startOrbit = useCallback(() => {
+        if (isGalleryFullscreenOpenRef.current) return;
         stopOrbit();
         orbitPausedRef.current = false;
         const frame = () => {
@@ -813,6 +829,9 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
             orbitRef.current = requestAnimationFrame(frame);
         };
         orbitRef.current = requestAnimationFrame(frame);
+        orbitAutoStopTimeoutRef.current = window.setTimeout(() => {
+            stopOrbit();
+        }, 10000);
     }, [stopOrbit]);
 
     // Open/close drawer via URL param (using pushState to avoid Next.js Suspense remounts)
@@ -1186,7 +1205,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
         });
 
         map.current.once('moveend', () => {
-            if (isDrawerOpenRef.current) {
+            if (isDrawerOpenRef.current && !isGalleryFullscreenOpenRef.current) {
                 startOrbit();
             }
         });
@@ -1195,13 +1214,53 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
 
     // Sync 3D tileset visibility based on showAll flag or selected location
     useEffect(() => {
+        if (isGalleryFullscreenOpen) return;
         const tilesets = clippingDataRef.current.tilesets;
         if (!tilesets.length) return;
         const visibleIds = getVisibleTilesetIds(showAll, selectedLocation, tilesets);
         tilesets.forEach(({ id, group }) => {
             group.visible = visibleIds.includes(id);
         });
-    }, [showAll, selectedLocation]);
+    }, [showAll, selectedLocation, isGalleryFullscreenOpen]);
+
+    useEffect(() => {
+        const mapInstance = map.current;
+        if (!mapInstance) return;
+
+        if (isGalleryFullscreenOpen) {
+            stopOrbit();
+            orbitPausedRef.current = true;
+            mapInstance.dragPan.disable();
+            mapInstance.dragRotate.disable();
+            mapInstance.scrollZoom.disable();
+            mapInstance.boxZoom.disable();
+            mapInstance.keyboard.disable();
+            mapInstance.touchZoomRotate.disable();
+            mapInstance.doubleClickZoom.disable();
+            clippingDataRef.current.tilesets.forEach(({ group }) => {
+                group.visible = false;
+            });
+            return;
+        }
+
+        mapInstance.dragPan.enable();
+        mapInstance.dragRotate.enable();
+        mapInstance.scrollZoom.enable();
+        mapInstance.boxZoom.enable();
+        mapInstance.keyboard.enable();
+        mapInstance.touchZoomRotate.enable();
+        mapInstance.doubleClickZoom.enable();
+
+        const tilesets = clippingDataRef.current.tilesets;
+        const visibleIds = getVisibleTilesetIds(showAll, selectedLocationRef.current, tilesets);
+        tilesets.forEach(({ id, group }) => {
+            group.visible = visibleIds.includes(id);
+        });
+
+        if (isDrawerOpenRef.current && selectedLocationRef.current) {
+            startOrbit();
+        }
+    }, [isGalleryFullscreenOpen, mapReady, showAll, startOrbit, stopOrbit]);
 
     useEffect(() => {
         if (map.current || !mapContainer.current) return;
@@ -1244,10 +1303,10 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
             map.current!.on('mousedown', () => { orbitPausedRef.current = true; });
             map.current!.on('touchstart', () => { orbitPausedRef.current = true; });
             map.current!.on('mouseup', () => {
-                if (isDrawerOpenRef.current) orbitPausedRef.current = false;
+                if (isDrawerOpenRef.current && !isGalleryFullscreenOpenRef.current) orbitPausedRef.current = false;
             });
             map.current!.on('touchend', () => {
-                if (isDrawerOpenRef.current) orbitPausedRef.current = false;
+                if (isDrawerOpenRef.current && !isGalleryFullscreenOpenRef.current) orbitPausedRef.current = false;
             });
         });
 
@@ -1615,6 +1674,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
                 onClose={articleSlug ? closeDrawer : () => setLandingPanelOpen(false)}
                 onBack={backToLanding}
                 onSizeChange={setDrawerSize}
+                onGalleryFullscreenChange={setIsGalleryFullscreenOpen}
                 maxState={articleSlug ? undefined : 'inset'}
             >
                 {!articleSlug && landingPanelOpen ? (

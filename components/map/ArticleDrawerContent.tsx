@@ -71,6 +71,7 @@ interface ArticleDrawerContentProps {
     onOpenArticle: (slug: string) => void;
     scrollContainerRef: React.RefObject<HTMLElement>;
     onClose?: () => void;
+    onGalleryFullscreenChange?: (active: boolean) => void;
     /** When true, ArticleHero uses compact layout for mobile drawer */
     compact?: boolean;
 }
@@ -182,6 +183,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
     onOpenArticle,
     scrollContainerRef,
     onClose,
+    onGalleryFullscreenChange,
     compact = false,
 }) => {
     const searchParams = useSearchParams();
@@ -269,6 +271,13 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
             document.removeEventListener('keydown', handleEscape);
         };
     }, [isGalleryModalOpen]);
+
+    useEffect(() => {
+        onGalleryFullscreenChange?.(isGalleryModalOpen);
+        return () => {
+            onGalleryFullscreenChange?.(false);
+        };
+    }, [isGalleryModalOpen, onGalleryFullscreenChange]);
 
     useEffect(() => {
         if (!lightboxUrl) {

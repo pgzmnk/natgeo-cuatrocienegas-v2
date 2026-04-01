@@ -18,6 +18,7 @@ interface ArticleDrawerProps {
     onClose: () => void;
     onBack?: () => void;
     onSizeChange?: (size: DrawerSize) => void;
+    onGalleryFullscreenChange?: (active: boolean) => void;
     children?: React.ReactNode;
 }
 
@@ -246,7 +247,7 @@ const BackToStoriesButton: React.FC<{ onClick: () => void }> = ({ onClick }) => 
 
 // ─── Main component ──────────────────────────────────────────────────────────
 
-export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, lang, articles, onOpenArticle, onClose, onBack, onSizeChange, children }) => {
+export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, lang, articles, onOpenArticle, onClose, onBack, onSizeChange, onGalleryFullscreenChange, children }) => {
     const isVisible = !!slug || !!children;
     const desktopScrollRef = useRef<HTMLDivElement>(null);
     const mobileScrollRef = useRef<HTMLDivElement>(null);
@@ -335,6 +336,7 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
             onOpenArticle={onOpenArticle}
             scrollContainerRef={(isMdUp ? desktopScrollRef : mobileScrollRef) as React.RefObject<HTMLElement>}
             onClose={onClose}
+            onGalleryFullscreenChange={onGalleryFullscreenChange}
             compact
         />
     ) : null;
