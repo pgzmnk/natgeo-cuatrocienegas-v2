@@ -444,7 +444,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                     </div>
                     {shouldLoadGallery && !isGalleryModalOpen ? (
                         <iframe
-                            className="webflow-lightbox__frame"
+                            className="webflow-lightbox__frame webflow-lightbox__frame--article-embedded"
                             src={lightboxUrl}
                             title="Article photo gallery"
                             loading="lazy"
