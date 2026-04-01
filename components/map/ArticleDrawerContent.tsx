@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useSearchParams } from 'next/navigation';
 import { createClient } from '@/prismicio';
 import { getFullLocale, SimpleLocale } from '@/i18n';
 import type { ArticlePostDocument } from '@/prismicio-types';
@@ -182,6 +183,11 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
     onClose,
     compact = false,
 }) => {
+    const searchParams = useSearchParams();
+    const galleryParam = searchParams.get('gallery');
+    const isGalleryEnabled = galleryParam === null
+        ? true
+        : galleryParam.toLowerCase() === 'true';
     const [staleArticle, setStaleArticle] = useState<ArticlePostDocument | null>(null);
     const [webflowHtml, setWebflowHtml] = useState<string | null>(null);
     const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
@@ -258,7 +264,14 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
     }, [lightboxUrl]);
 
     useEffect(() => {
-        if (!lightboxUrl) {
+        if (!isGalleryEnabled) {
+            setShouldLoadGallery(false);
+            setIsGalleryModalOpen(false);
+        }
+    }, [isGalleryEnabled]);
+
+    useEffect(() => {
+        if (!lightboxUrl || !isGalleryEnabled) {
             setShouldLoadGallery(false);
             return;
         }
@@ -304,7 +317,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
 
         const timeout = setTimeout(scheduleLoad, 1200);
         return () => clearTimeout(timeout);
-    }, [lightboxUrl, status]);
+    }, [lightboxUrl, status, isGalleryEnabled]);
 
     // Manage richtext DOM manually so React re-renders never replace it.
     // dangerouslySetInnerHTML causes React to replace DOM nodes on any
@@ -378,7 +391,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                 className="webflow-richtext webflow-richtext--drawer"
                 style={webflowHtml ? undefined : { display: 'none' }}
             />
-            {lightboxUrl ? (
+            {lightboxUrl && isGalleryEnabled ? (
                 <section className="webflow-lightbox webflow-lightbox--drawer webflow-lightbox--divider">
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
                         <p className="webflow-lightbox__title">Photo Gallery</p>
@@ -403,7 +416,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                             </svg>
                         </button>
                     </div>
-                    {shouldLoadGallery ? (
+                    {shouldLoadGallery && !isGalleryModalOpen ? (
                         <iframe
                             className="webflow-lightbox__frame"
                             src={lightboxUrl}
@@ -463,7 +476,7 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
                     />
                 </section>
             ) : null}
-            {lightboxUrl && shouldLoadGallery && canRenderPortal && isGalleryModalOpen
+            {lightboxUrl && isGalleryEnabled && shouldLoadGallery && canRenderPortal && isGalleryModalOpen
                 ? createPortal(
                     <div
                         role="dialog"
