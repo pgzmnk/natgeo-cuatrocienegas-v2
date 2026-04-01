@@ -15,6 +15,7 @@ import type { ArticlePostDocument } from "@/prismicio-types";
 import type { ImageField } from "@prismicio/client";
 import { SimpleLocale } from "@/i18n";
 import { articlesToLocations } from "@/utils/articleToLocation";
+import { getPerformanceTier } from "@/hooks/usePerformanceDetection";
 
 const MAPBOX_TOKEN = "pk.eyJ1IjoicGxpbmlvZnVzZWQiLCJhIjoiY21naWhicG5vMDk4ZTJtcHA2dndsaW15OSJ9.OEnAWz7s9lC1vvMVs6ij6A";
 
@@ -297,14 +298,22 @@ async function add3DTilesLayers(
             const webGLRenderer = scene.getWebGLRenderer();
             if (webGLRenderer) {
                 webGLRenderer.localClippingEnabled = true;
+                // Cap pixelRatio on mobile/low-end to reduce GPU fill rate
+                const tier = getPerformanceTier();
+                if (tier !== 'high') {
+                    const maxRatio = tier === 'low' ? 1 : 1.5;
+                    webGLRenderer.setPixelRatio(Math.min(window.devicePixelRatio, maxRatio));
+                }
                 clippingDataRef.current.renderer = webGLRenderer;
                 if (isDebugMode) console.log('[Clipping] Renderer ready');
             }
         });
 
+        // Adjust 3D tile quality based on device capability
+        const tier = getPerformanceTier();
         const displayParams = {
-            errorTarget: 0,
-            maxDepth: 25,
+            errorTarget: tier === 'high' ? 0 : tier === 'medium' ? 4 : 8,
+            maxDepth: tier === 'high' ? 25 : tier === 'medium' ? 18 : 12,
             displayActiveTiles: false,
             autoDisableRendererCulling: true,
             optimizeRaycast: true,
@@ -645,12 +654,18 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
             ? new URLSearchParams(window.location.search).get('debug') === 'true'
             : false
     );
-    // Default to showing all models unless explicitly disabled with ?showAll=0
-    const [showAll] = useState(() =>
-        typeof window !== 'undefined'
-            ? new URLSearchParams(window.location.search).get('showAll') !== '0'
-            : true
-    );
+    // Default to showing all models unless explicitly disabled with ?showAll=0.
+    // On mobile/low-end devices, force showAll=false so only the selected
+    // article's tileset loads — no 3D objects when nothing is selected.
+    const [showAll] = useState(() => {
+        if (typeof window === 'undefined') return true;
+        const params = new URLSearchParams(window.location.search);
+        const urlShowAll = params.get('showAll');
+        // Explicit URL override takes precedence (allow ?showAll=1 to force on mobile for debugging)
+        if (urlShowAll !== null) return urlShowAll !== '0';
+        const tier = getPerformanceTier();
+        return tier === 'high';
+    });
     // null on both server and client — avoids SSR/hydration mismatch.
     // The initial ?article= URL param is read in a useEffect (after hydration).
     const [articleSlug, setArticleSlug] = useState<string | null>(null);
@@ -807,8 +822,11 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
     const startOrbit = useCallback(() => {
         stopOrbit();
         orbitPausedRef.current = false;
+        const startTime = Date.now();
         const frame = () => {
             if (!map.current || orbitPausedRef.current) return;
+            // Auto-stop after 10 seconds to free CPU
+            if (Date.now() - startTime > 10_000) { stopOrbit(); return; }
             map.current.setBearing(map.current.getBearing() + 0.1);
             orbitRef.current = requestAnimationFrame(frame);
         };

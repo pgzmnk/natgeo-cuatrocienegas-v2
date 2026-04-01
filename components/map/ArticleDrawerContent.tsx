@@ -138,6 +138,34 @@ function activateEmbeddedScripts(container: HTMLElement) {
     });
 }
 
+// Module-level fetch cache keyed by slug+lang. Prevents redundant network
+// requests when reopening the same article or when components remount.
+type FetchResult = { article: ArticlePostDocument; wfRes: { html?: string; lightboxUrl?: string; videoUrl?: string } | null };
+const fetchCache = new Map<string, Promise<FetchResult>>();
+
+function fetchArticleData(slug: string, lang: SimpleLocale): Promise<FetchResult> {
+    const key = `${slug}:${lang}`;
+    const cached = fetchCache.get(key);
+    if (cached) return cached;
+
+    const promise = (async () => {
+        const client = createClient();
+        const fullLocale = getFullLocale(lang);
+        const [article, wfRes] = await Promise.all([
+            client.getByUID('article_post', slug, { lang: fullLocale }),
+            fetch(`/api/webflow/${encodeURIComponent(slug)}?locale=${lang}`)
+                .then(r => r.ok ? r.json() : null)
+                .catch(() => null),
+        ]);
+        return { article: article as ArticlePostDocument, wfRes };
+    })();
+
+    // Remove from cache on failure so retries are possible
+    promise.catch(() => fetchCache.delete(key));
+    fetchCache.set(key, promise);
+    return promise;
+}
+
 export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
     slug,
     lang,
@@ -168,33 +196,23 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
         setVideoUrl(null);
         setShouldLoadGallery(false);
 
-        (async () => {
-            try {
-                const client = createClient();
-                const fullLocale = getFullLocale(lang);
-
-                const [article, wfRes] = await Promise.all([
-                    client.getByUID('article_post', slug, { lang: fullLocale }),
-                    fetch(`/api/webflow/${encodeURIComponent(slug)}?locale=${lang}`)
-                        .then(r => r.ok ? r.json() : null)
-                        .catch(() => null),
-                ]);
-
+        fetchArticleData(slug, lang)
+            .then(({ article, wfRes }) => {
                 if (cancelled) return;
-                setStaleArticle(article as ArticlePostDocument);
+                setStaleArticle(article);
                 setWebflowHtml(wfRes?.html ?? null);
                 setLightboxUrl(wfRes?.lightboxUrl ?? null);
                 setVideoUrl(wfRes?.videoUrl ?? null);
                 setStatus('success');
-            } catch (e: unknown) {
+            })
+            .catch((e: unknown) => {
                 if (cancelled) return;
                 if (e && typeof e === 'object' && 'type' in e && (e as { type: string }).type === 'NotFound') {
                     setStatus('notfound');
                 } else {
                     setStatus('error');
                 }
-            }
-        })();
+            });
 
         return () => { cancelled = true; };
     }, [slug, lang]);
@@ -302,6 +320,17 @@ export const ArticleDrawerContent: React.FC<ArticleDrawerContentProps> = ({
         prevHtmlRef.current = webflowHtml;
 
         node.innerHTML = webflowHtml;
+
+        // Post-process images: add lazy loading and cap widths for CDN images
+        node.querySelectorAll('img').forEach((img) => {
+            img.loading = 'lazy';
+            img.decoding = 'async';
+            const src = img.getAttribute('src') || '';
+            // Webflow CDN images support width params
+            if (src.includes('uploads-ssl.webflow.com') && !src.includes('?')) {
+                img.setAttribute('src', `${src}?w=768`);
+            }
+        });
 
         const timer = setTimeout(() => {
             activateEmbeddedScripts(node);

@@ -256,6 +256,19 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
     const [hasEntered, setHasEntered] = useState(false);
     const [dragDisabled, setDragDisabled] = useState(false);
 
+    // Detect desktop vs mobile to mount ArticleDrawerContent only once.
+    // Matches the Tailwind `md:` breakpoint (768px).
+    const [isMdUp, setIsMdUp] = useState(() =>
+        typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+    );
+    useEffect(() => {
+        const mq = window.matchMedia('(min-width: 768px)');
+        setIsMdUp(mq.matches);
+        const handler = (e: MediaQueryListEvent) => setIsMdUp(e.matches);
+        mq.addEventListener('change', handler);
+        return () => mq.removeEventListener('change', handler);
+    }, []);
+
     // Keep current size when switching between articles from inside the drawer.
     // Only force inset on fresh open (null -> slug), or when maxState disallows full.
     useEffect(() => {
@@ -309,29 +322,24 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
 
     const canExpand = maxState !== 'inset';
 
-    const desktopContent = slug ? (
+    // Mount ArticleDrawerContent only once — in whichever shell is active.
+    // Both shells stay mounted for layout/animation, but the heavy content
+    // (fetches, scripts, DOM) lives in only one, halving memory/network use.
+    const activeScrollRef = isMdUp ? desktopScrollRef : mobileScrollRef;
+    const articleContent = slug ? (
         <ArticleDrawerContent
             slug={slug}
             lang={lang}
             articles={articles}
             onOpenArticle={onOpenArticle}
-            scrollContainerRef={desktopScrollRef as React.RefObject<HTMLElement>}
+            scrollContainerRef={activeScrollRef as React.RefObject<HTMLElement>}
             onClose={onClose}
             compact={true}
         />
     ) : children;
 
-    const mobileContent = slug ? (
-        <ArticleDrawerContent
-            slug={slug}
-            lang={lang}
-            articles={articles}
-            onOpenArticle={onOpenArticle}
-            scrollContainerRef={mobileScrollRef as React.RefObject<HTMLElement>}
-            onClose={onClose}
-            compact
-        />
-    ) : children;
+    const desktopContent = isMdUp ? articleContent : children;
+    const mobileContent = isMdUp ? children : articleContent;
 
     return (
         <DrawerContext.Provider value={{ setDragDisabled }}>

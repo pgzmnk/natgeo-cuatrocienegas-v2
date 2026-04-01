@@ -57,7 +57,7 @@ const ArticleCard: React.FC<CardProps> = ({
     const isSelected = selectedArticleId === article.uid;
 
     const imgSrc = isFilled.image(article.data.article_main_image)
-        ? asImageSrc(article.data.article_main_image, { w: 720 })
+        ? asImageSrc(article.data.article_main_image, { w: 320 })
         : null;
 
     return (
@@ -98,6 +98,8 @@ const ArticleCard: React.FC<CardProps> = ({
                     <img
                         src={imgSrc}
                         alt={article.data.article_main_image?.alt || ''}
+                        loading="lazy"
+                        decoding="async"
                         style={{
                             position: 'absolute',
                             inset: 0,
