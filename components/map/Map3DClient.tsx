@@ -1092,7 +1092,7 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
         return () => clearInterval(interval);
     }, [mapReady]);
 
-    // Fix mobile viewport height and lock page scroll on mount
+    // Keep map route viewport-locked and prevent page scroll leakage
     useEffect(() => {
         const setVh = () => {
             const vh = window.innerHeight * 0.01;
@@ -1102,14 +1102,22 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
         window.addEventListener('resize', setVh);
         window.addEventListener('orientationchange', setVh);
 
-        // Lock body scroll on mobile to prevent pull-to-refresh
+        const originalBodyOverflow = document.body.style.overflow;
+        const originalBodyPosition = document.body.style.position;
+        const originalBodyWidth = document.body.style.width;
+        const originalBodyHeight = document.body.style.height;
+        const originalHtmlOverflow = document.documentElement.style.overflow;
+
+        // Lock page scroll for the map route on all viewports.
+        document.body.style.overflow = 'hidden';
+        document.documentElement.style.overflow = 'hidden';
+
+        // Preserve existing mobile hard-lock behavior for touch devices.
         const isMobile = window.innerWidth < 768;
         if (isMobile) {
-            document.body.style.overflow = 'hidden';
             document.body.style.position = 'fixed';
             document.body.style.width = '100%';
             document.body.style.height = '100%';
-            document.documentElement.style.overflow = 'hidden';
 
             // Prevent touchmove on document to block pull-to-refresh
             const preventPullToRefresh = (e: TouchEvent) => {
@@ -1129,17 +1137,22 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
                 window.removeEventListener('resize', setVh);
                 window.removeEventListener('orientationchange', setVh);
                 document.removeEventListener('touchmove', preventPullToRefresh);
-                document.body.style.overflow = '';
-                document.body.style.position = '';
-                document.body.style.width = '';
-                document.body.style.height = '';
-                document.documentElement.style.overflow = '';
+                document.body.style.overflow = originalBodyOverflow;
+                document.body.style.position = originalBodyPosition;
+                document.body.style.width = originalBodyWidth;
+                document.body.style.height = originalBodyHeight;
+                document.documentElement.style.overflow = originalHtmlOverflow;
             };
         }
 
         return () => {
             window.removeEventListener('resize', setVh);
             window.removeEventListener('orientationchange', setVh);
+            document.body.style.overflow = originalBodyOverflow;
+            document.body.style.position = originalBodyPosition;
+            document.body.style.width = originalBodyWidth;
+            document.body.style.height = originalBodyHeight;
+            document.documentElement.style.overflow = originalHtmlOverflow;
         };
     }, []);
 
