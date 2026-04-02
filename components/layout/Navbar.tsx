@@ -83,17 +83,16 @@ const Navbar: React.FC<NavbarProps> = ({ settings }) => {
                     animate={{ y: 0, opacity: 1 }}
                     transition={{ duration: 0.6, ease: "easeOut" }}
                 >
-                    <p className="font-switzer text-xs md:text-sm font-medium tracking-wide">
-                        {locale === 'es' ? 'Trabajo en progreso, Ponte en contacto por ' : 'Work in Progress, Get in Touch via '}
-                        <a 
-                            href="https://www.linkedin.com/in/plinioguzman/" 
-                            target="_blank" 
-                            rel="noopener noreferrer"
-                            className="underline decoration-2 underline-offset-2 hover:decoration-black/60 transition-all duration-200 font-semibold"
-                        >
-                            LinkedIn
-                        </a>
-                    </p>
+                    <a
+                        href="https://airtable.com/appAuVrP3bg7wy7Pk/pag8u2USGXWyWdfu9/form"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-switzer text-xs md:text-sm font-semibold tracking-wide underline decoration-2 underline-offset-2 hover:decoration-black/60 transition-all duration-200"
+                    >
+                        {locale === 'es'
+                            ? 'Unete a la lista de espera por email para recibir una notificacion cuando lancemos el sitio'
+                            : 'Join email waitlist to get notified when the site launches'}
+                    </a>
                 </motion.div>
             )}
             
