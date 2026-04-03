@@ -45,7 +45,10 @@ export default function RootLayout({
     children: React.ReactNode;
 }) {
     return (
-        <html suppressHydrationWarning>
+        <html lang="en" suppressHydrationWarning>
+            <head>
+                <link rel="icon" href="/favicon.ico" sizes="any" />
+            </head>
             <body className={`${averiaSerifLibre.variable} ${bambaBold.variable} ${boska.variable} ${switzer.variable} ${poppins.variable} ${inter.variable}`}>
                 <Script
                     src="https://static.cdn.prismic.io/prismic.js?new=true&repo=natgeo-cuatrocienegas"

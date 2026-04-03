@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { asImageSrc } from "@prismicio/client";
+import { asImageSrc, asText } from "@prismicio/client";
 import { SliceZone } from "@prismicio/react";
 import { Suspense } from "react";
 import { createClient } from "@/prismicio";
@@ -14,6 +14,7 @@ import ScrollToHash from "@/components/ScrollToHash";
 import ScrollToSection from "@/components/ScrollToSection";
 import WebflowRichText from "@/components/WebflowRichText";
 import SectionNav from "@/components/layout/SectionNav";
+import { articleJsonLd } from "@/lib/jsonLd";
 
 import MapPage from "@/app/[lang]/map/page";
 
@@ -156,6 +157,22 @@ export default async function Page({ params: paramsPromise }: PageProps) {
         const backgroundColor = articleData.article_main_background_color || '#000000';
         const mainColor = articleData.article_main_font_color || '#ffffff';
 
+        const sectionName = getLocalizedSection('articles', lang as SimpleLocale);
+        const articleUrl = `https://www.cuatrocienegas.com/${lang}/${sectionName}/${uid}`;
+        const articleTitle = articleData.meta_title || asText(articleData.article_title) || 'Cuatro Ciénegas';
+        const articleDescription = articleData.meta_description || articleData.description || 'Explore Cuatro Ciénegas';
+        const articleImage = articleData.meta_image?.url || articleData.article_main_image?.url;
+
+        const jsonLd = articleJsonLd({
+            title: articleTitle,
+            description: articleDescription,
+            url: articleUrl,
+            imageUrl: articleImage,
+            publishedTime: articleData.publication_date || undefined,
+            author: articleData.as_told_by || undefined,
+            locale: fullLocale,
+        });
+
         return (
             <main
                 className={`min-h-screen`}
@@ -165,6 +182,10 @@ export default async function Page({ params: paramsPromise }: PageProps) {
                     '--article-text-color': mainColor,
                 } as React.CSSProperties}
             >
+                <script
+                    type="application/ld+json"
+                    dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+                />
                 <ScrollToHash />
                 <ArticleHero data={articleData} locale={lang as SimpleLocale} />
                 <article className="relative max-w-[900px] mx-auto">
@@ -266,6 +287,7 @@ export async function generateMetadata({
         const currentUrl = slug.length > 0 ? `${baseUrl}/${lang}/${slug.join('/')}` : `${baseUrl}/${lang}`;
 
         const pageData = page.data as ArticlePostDocumentData | HomePageDocumentData | PageDocumentData;
+        const defaultDescription = 'Explore the unique ecosystem of Cuatro Ciénegas, Mexico';
 
         // Check for timeline card deep-link: ?section=horizontal_scroll&card=N
         const sectionParam = typeof searchParams.section === 'string' ? searchParams.section : null;
@@ -283,11 +305,11 @@ export async function generateMetadata({
                 const cardUrl = `${currentUrl}?section=horizontal_scroll&card=${isNaN(cardParamRaw) ? '' : String(cardParamRaw)}`;
                 return {
                     title: cardTitle,
-                    description: pageData.meta_description || 'Cuatro Ciénegas',
+                    description: pageData.meta_description || defaultDescription,
                     metadataBase: new URL(baseUrl),
                     openGraph: {
                         title: cardTitle,
-                        description: pageData.meta_description || 'Cuatro Ciénegas',
+                        description: pageData.meta_description || defaultDescription,
                         url: cardUrl,
                         siteName: 'Cuatro Ciénegas',
                         type: 'website',
@@ -297,16 +319,80 @@ export async function generateMetadata({
                     twitter: {
                         card: 'summary_large_image',
                         title: cardTitle,
-                        description: pageData.meta_description || 'Cuatro Ciénegas',
+                        description: pageData.meta_description || defaultDescription,
                         images: cardImage ? [cardImage] : [],
                     },
                 };
             }
         }
 
+        // Article-specific metadata
+        if (docType === PrismicDocumentType.ARTICLE_POST) {
+            const articleData = pageData as ArticlePostDocumentData;
+            const title = articleData.meta_title || asText(articleData.article_title) || 'Cuatro Ciénegas';
+            const description = articleData.meta_description || articleData.description || defaultDescription;
+            const image = articleData.meta_image || articleData.article_main_image;
+            const imageUrl = image ? asImageSrc(image, { w: 1200, h: 630, fit: 'crop' }) : null;
+
+            return {
+                title,
+                description,
+                metadataBase: new URL(baseUrl),
+                alternates: {
+                    canonical: currentUrl,
+                    languages: {
+                        'en': createLocalizedUrl(docType, uid, 'en').replace(/^\//, `${baseUrl}/`),
+                        'es': createLocalizedUrl(docType, uid, 'es').replace(/^\//, `${baseUrl}/`),
+                    }
+                },
+                openGraph: {
+                    title,
+                    description,
+                    url: currentUrl,
+                    siteName: 'Cuatro Ciénegas',
+                    type: 'article',
+                    locale: fullLocale,
+                    ...(articleData.publication_date && {
+                        publishedTime: articleData.publication_date,
+                    }),
+                    ...(articleData.as_told_by && {
+                        authors: [articleData.as_told_by],
+                    }),
+                    images: imageUrl ? [{
+                        url: imageUrl,
+                        width: 1200,
+                        height: 630,
+                        alt: title,
+                    }] : [],
+                },
+                twitter: {
+                    card: 'summary_large_image',
+                    title,
+                    description,
+                    images: imageUrl ? [imageUrl] : [],
+                },
+                robots: {
+                    index: true,
+                    follow: true,
+                    googleBot: {
+                        index: true,
+                        follow: true,
+                        'max-video-preview': -1,
+                        'max-image-preview': 'large',
+                        'max-snippet': -1,
+                    }
+                }
+            };
+        }
+
+        // Default metadata for other pages
+        const title = pageData.meta_title || 'Cuatro Ciénegas';
+        const description = pageData.meta_description || defaultDescription;
+        const imageUrl = pageData.meta_image ? asImageSrc(pageData.meta_image, { w: 1200, h: 630, fit: 'crop' }) : null;
+
         return {
-            title: pageData.meta_title || 'Cuatro Ciénegas',
-            description: pageData.meta_description || 'Cuatro Ciénegas',
+            title,
+            description,
             metadataBase: new URL(baseUrl),
             alternates: {
                 canonical: currentUrl,
@@ -316,24 +402,24 @@ export async function generateMetadata({
                 }
             },
             openGraph: {
-                title: pageData.meta_title || 'Cuatro Ciénegas',
-                description: pageData.meta_description || 'Cuatro Ciénegas',
+                title,
+                description,
                 url: currentUrl,
                 siteName: 'Cuatro Ciénegas',
                 type: 'website',
                 locale: fullLocale,
-                images: pageData.meta_image ? [{
-                    url: asImageSrc(pageData.meta_image, { w: 1200, h: 630, fit: 'crop' }) ?? '',
+                images: imageUrl ? [{
+                    url: imageUrl,
                     width: 1200,
                     height: 630,
-                    alt: pageData.meta_title || 'Cuatro Ciénegas',
+                    alt: title,
                 }] : [],
             },
             twitter: {
                 card: 'summary_large_image',
-                title: pageData.meta_title || 'Cuatro Ciénegas',
-                description: pageData.meta_description || 'Cuatro Ciénegas',
-                images: pageData.meta_image ? [asImageSrc(pageData.meta_image, { w: 1200, h: 630, fit: 'crop' }) ?? ''] : [],
+                title,
+                description,
+                images: imageUrl ? [imageUrl] : [],
             },
             robots: {
                 index: true,
@@ -351,7 +437,7 @@ export async function generateMetadata({
         console.error('Failed to generate metadata:', error);
         return {
             title: 'Cuatro Ciénegas',
-            description: 'Cuatro Ciénegas',
+            description: 'Explore the unique ecosystem of Cuatro Ciénegas, Mexico',
             robots: { index: false, follow: false },
         };
     }

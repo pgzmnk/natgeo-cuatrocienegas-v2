@@ -9,6 +9,7 @@ import { createClient, repositoryName } from "@/prismicio";
 import { getFullLocale, SimpleLocale } from "@/i18n";
 import { resolveLang } from "@/lib/resolveLang";
 import { ViewTransitions } from "next-view-transitions";
+import { organizationJsonLd, websiteJsonLd } from "@/lib/jsonLd";
 
 type Params = Promise<{ lang: string }>;
 
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
     const baseUrl = "https://www.cuatrocienegas.com";
     const defaultTitle = "Cuatro Ciénegas";
-    const defaultDescription = "Cuatro Ciénegas";
+    const defaultDescription = "Explore the unique ecosystem of Cuatro Ciénegas, Mexico";
 
     const defaultMetadata: Metadata = {
         title: {
@@ -103,6 +104,14 @@ export default async function LangLayout({ children, params }: LayoutProps) {
 
     return (
         <ViewTransitions>
+            <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+            />
+            <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+            />
             {/* Google Analytics */}
             <Script
                 src="https://www.googletagmanager.com/gtag/js?id=G-H74H8NMD3S"
