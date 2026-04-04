@@ -167,7 +167,7 @@ export default async function Page({ params: paramsPromise }: PageProps) {
             title: articleTitle,
             description: articleDescription,
             url: articleUrl,
-            imageUrl: articleImage,
+            imageUrl: articleImage ?? undefined,
             publishedTime: articleData.publication_date || undefined,
             author: articleData.as_told_by || undefined,
             locale: fullLocale,
