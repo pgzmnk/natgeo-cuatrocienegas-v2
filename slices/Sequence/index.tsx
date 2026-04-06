@@ -16,22 +16,18 @@ if (typeof window !== 'undefined') {
 export type SequenceProps = SliceComponentProps<Content.SequenceSlice>;
 
 interface TextSection {
-  subtitle: RichTextField;
-  title: RichTextField;
   description: RichTextField;
+  title: RichTextField;
   horizontalPosition: 'left' | 'center' | 'right';
   yPosition: number;
-  textColor: string;
-  backgroundType: 'transparent' | 'color' | 'glassmorphism';
-  backgroundColor: string;
-  startPercentage: number;
-  endPercentage: number;
+  startPercentage: number; // auto-computed from item count
+  endPercentage: number; // auto-computed from item count
 }
 
 const POS = {
-  left: 'text-left max-w-2xl mr-auto',
-  center: 'text-center max-w-5xl mx-auto',
-  right: 'text-right max-w-2xl ml-auto',
+  left: 'text-left mr-auto',
+  center: 'text-center mx-auto',
+  right: 'text-right ml-auto',
 } as const;
 
 const BG = {
@@ -52,12 +48,27 @@ const ALIGN = {
   right: 'text-right',
 } as const;
 
+const ITEM_VISIBLE_SECONDS = 8;
+const ITEM_GAP_SECONDS = 2;
+type TextSize = 'small' | 'medium' | 'large';
+const TEXT_SIZE_WIDTH: Record<TextSize, string> = {
+  small: 'max-w-xl',
+  medium: 'max-w-2xl',
+  large: 'max-w-4xl',
+};
+
 const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   const mainColor = (context as { mainColor?: string })?.mainColor ?? '#FFFFFF';
 
   const primary = slice.primary as Record<string, unknown>;
   const lottieFile = primary.lottie_file as { url?: string } | undefined;
   const lottiePath = lottieFile?.url ?? null;
+  const reversed = (primary.reversed as boolean) ?? false;
+  const textColor = (primary.text_color as string) ?? mainColor;
+  const backgroundType =
+    (primary.background_type as 'transparent' | 'color' | 'glassmorphism') ?? 'transparent';
+  const backgroundColor = (primary.background_color as string) ?? '#000000';
+  const textSize = (primary.text_size as TextSize) ?? 'medium';
 
   const containerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
@@ -69,19 +80,21 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   const sections = useMemo<TextSection[]>(() => {
     const items = primary.text_items as Array<Record<string, unknown>> | undefined;
     if (!items?.length) return [];
-    return items.map((item) => ({
-      subtitle: (item.subtitle as RichTextField) ?? [],
-      title: (item.title as RichTextField) ?? [],
-      description: (item.description as RichTextField) ?? [],
-      horizontalPosition: (item.horizontal_position as 'left' | 'center' | 'right') ?? 'center',
-      yPosition: 50 - ((item.y_position as number) ?? 0) / 2,
-      textColor: (item.text_color as string) ?? mainColor,
-      backgroundType: (item.background_type as 'transparent' | 'color' | 'glassmorphism') ?? 'transparent',
-      backgroundColor: (item.background_color as string) ?? '#000000',
-      startPercentage: (item.start_percentage as number) ?? 0,
-      endPercentage: (item.end_percentage as number) ?? 25,
-    }));
-  }, [primary.text_items, mainColor]);
+    const totalDuration =
+      items.length * ITEM_VISIBLE_SECONDS + Math.max(0, items.length - 1) * ITEM_GAP_SECONDS;
+    return items.map((item, index) => {
+      const startSec = index * (ITEM_VISIBLE_SECONDS + ITEM_GAP_SECONDS);
+      const endSec = startSec + ITEM_VISIBLE_SECONDS;
+      return {
+        description: (item.description as RichTextField) ?? [],
+        title: (item.title as RichTextField) ?? [],
+        horizontalPosition: (item.horizontal_position as 'left' | 'center' | 'right') ?? 'center',
+        yPosition: 50 - ((item.y_position as number) ?? 0) / 2,
+        startPercentage: (startSec / totalDuration) * 100,
+        endPercentage: (endSec / totalDuration) * 100,
+      };
+    });
+  }, [primary.text_items]);
 
   useEffect(() => {
     if (!lottieRef.current || lottieInstanceRef.current) return;
@@ -112,7 +125,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
         currentAnim.addEventListener('DOMLoaded', () => {
           setTotalFrames(Math.max(currentAnim.totalFrames, 1));
           lottieInstanceRef.current = currentAnim;
-          currentAnim.goToAndStop(currentAnim.totalFrames - 1, true);
+          currentAnim.goToAndStop(reversed ? currentAnim.totalFrames - 1 : 0, true);
           setIsReady(true);
         });
       } catch (error) {
@@ -127,7 +140,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
         lottieInstanceRef.current = null;
       }
     };
-  }, [lottiePath]);
+  }, [lottiePath, reversed]);
 
   useGSAP(
     () => {
@@ -186,7 +199,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
         animation: tl,
         onUpdate: (self) => {
           if (lottieInstanceRef.current && totalFrames > 0) {
-            const frame = Math.floor((1 - self.progress) * (totalFrames - 1));
+            const frame = Math.floor((reversed ? 1 - self.progress : self.progress) * (totalFrames - 1));
             lottieInstanceRef.current.goToAndStop(frame, true);
           }
         },
@@ -223,34 +236,21 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
             style={{ top: `${s.yPosition}%`, transform: 'translateY(-50%)' }}
           >
             <div
-              className={`w-full px-8 py-6 rounded-2xl ${POS[s.horizontalPosition]} ${BG[s.backgroundType]}`}
+              className={`w-full px-8 py-6 rounded-2xl ${POS[s.horizontalPosition]} ${TEXT_SIZE_WIDTH[textSize]} ${BG[backgroundType]}`}
               style={{
-                color: s.textColor,
+                color: textColor,
                 backgroundColor:
-                  s.backgroundType === 'color' && s.backgroundColor
-                    ? `${s.backgroundColor}B3`
+                  backgroundType === 'color' && backgroundColor
+                    ? `${backgroundColor}B3`
                     : undefined,
-                textShadow: '0 1px 2px rgba(0, 0, 0, 0.5)',
+                textShadow: '4px 4px 10px rgba(0, 0, 0, 0.7)',
               }}
             >
-              {isFilled.richText(s.subtitle) && (
-                <RichText
-                  field={s.subtitle}
-                  config={{
-                    textColor: s.textColor,
-                    textAlign: ALIGN[s.horizontalPosition],
-                    animated: false,
-                    headingFont: 'font-averia-serif-libre',
-                    bodyFont: 'font-averia-serif-libre',
-                    sizeMode: 'display',
-                  }}
-                />
-              )}
               {isFilled.richText(s.title) && (
                 <RichText
                   field={s.title}
                   config={{
-                    textColor: s.textColor,
+                    textColor,
                     textAlign: ALIGN[s.horizontalPosition],
                     animated: false,
                     headingFont: 'font-bamba-bold',
@@ -263,7 +263,7 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
                 <RichText
                   field={s.description}
                   config={{
-                    textColor: s.textColor,
+                    textColor,
                     textAlign: ALIGN[s.horizontalPosition],
                     animated: false,
                     headingFont: 'font-averia-serif-libre',

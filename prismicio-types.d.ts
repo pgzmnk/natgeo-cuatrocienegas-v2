@@ -518,6 +518,7 @@ export type Map2Document<Lang extends string = string> =
   prismic.PrismicDocumentWithoutUID<Simplify<Map2DocumentData>, "map2", Lang>;
 
 type PageDocumentDataSlicesSlice =
+  | FooterMapSlice
   | IframeSlice
   | ArticleGridBlockSlice
   | MediaScaleSlice
@@ -2376,34 +2377,14 @@ export type MediaScaleSlice = prismic.SharedSlice<
  */
 export interface SequenceSliceDefaultPrimaryTextItemsItem {
   /**
-   * Start Percentage (0-100) field in *Sequence → Default → Primary → Text Items*
-   *
-   * - **Field Type**: Number
-   * - **Placeholder**: 0
-   * - **API ID Path**: sequence.default.primary.text_items[].start_percentage
-   * - **Documentation**: https://prismic.io/docs/fields/number
-   */
-  start_percentage: prismic.NumberField;
-
-  /**
-   * End Percentage (0-100) field in *Sequence → Default → Primary → Text Items*
-   *
-   * - **Field Type**: Number
-   * - **Placeholder**: 25
-   * - **API ID Path**: sequence.default.primary.text_items[].end_percentage
-   * - **Documentation**: https://prismic.io/docs/fields/number
-   */
-  end_percentage: prismic.NumberField;
-
-  /**
-   * Subtitle field in *Sequence → Default → Primary → Text Items*
+   * Description field in *Sequence → Default → Primary → Text Items*
    *
    * - **Field Type**: Rich Text
-   * - **Placeholder**: Discover
-   * - **API ID Path**: sequence.default.primary.text_items[].subtitle
+   * - **Placeholder**: A story about water
+   * - **API ID Path**: sequence.default.primary.text_items[].description
    * - **Documentation**: https://prismic.io/docs/fields/rich-text
    */
-  subtitle: prismic.RichTextField;
+  description: prismic.RichTextField;
 
   /**
    * Title field in *Sequence → Default → Primary → Text Items*
@@ -2414,16 +2395,6 @@ export interface SequenceSliceDefaultPrimaryTextItemsItem {
    * - **Documentation**: https://prismic.io/docs/fields/rich-text
    */
   title: prismic.RichTextField;
-
-  /**
-   * Description field in *Sequence → Default → Primary → Text Items*
-   *
-   * - **Field Type**: Rich Text
-   * - **Placeholder**: A story about water
-   * - **API ID Path**: sequence.default.primary.text_items[].description
-   * - **Documentation**: https://prismic.io/docs/fields/rich-text
-   */
-  description: prismic.RichTextField;
 
   /**
    * Horizontal Position field in *Sequence → Default → Primary → Text Items*
@@ -2450,16 +2421,6 @@ export interface SequenceSliceDefaultPrimaryTextItemsItem {
   y_position: prismic.NumberField;
 
   /**
-   * Text Color field in *Sequence → Default → Primary → Text Items*
-   *
-   * - **Field Type**: Color
-   * - **Placeholder**: #FFFFFF
-   * - **API ID Path**: sequence.default.primary.text_items[].text_color
-   * - **Documentation**: https://prismic.io/docs/fields/color
-   */
-  text_color: prismic.ColorField;
-
-  /**
    * Text Size field in *Sequence → Default → Primary → Text Items*
    *
    * - **Field Type**: Select
@@ -2469,30 +2430,6 @@ export interface SequenceSliceDefaultPrimaryTextItemsItem {
    * - **Documentation**: https://prismic.io/docs/fields/select
    */
   text_size: prismic.SelectField<"small" | "medium" | "large", "filled">;
-
-  /**
-   * Background Type field in *Sequence → Default → Primary → Text Items*
-   *
-   * - **Field Type**: Select
-   * - **Placeholder**: Select background
-   * - **Default Value**: transparent
-   * - **API ID Path**: sequence.default.primary.text_items[].background_type
-   * - **Documentation**: https://prismic.io/docs/fields/select
-   */
-  background_type: prismic.SelectField<
-    "transparent" | "color" | "glassmorphism",
-    "filled"
-  >;
-
-  /**
-   * Background Color (for color type) field in *Sequence → Default → Primary → Text Items*
-   *
-   * - **Field Type**: Color
-   * - **Placeholder**: #000000
-   * - **API ID Path**: sequence.default.primary.text_items[].background_color
-   * - **Documentation**: https://prismic.io/docs/fields/color
-   */
-  background_color: prismic.ColorField;
 }
 
 /**
@@ -2508,6 +2445,51 @@ export interface SequenceSliceDefaultPrimary {
    * - **Documentation**: https://prismic.io/docs/fields/link-to-media
    */
   lottie_file: prismic.LinkToMediaField<prismic.FieldState, never>;
+
+  /**
+   * Reversed field in *Sequence → Default → Primary*
+   *
+   * - **Field Type**: Boolean
+   * - **Placeholder**: *None*
+   * - **Default Value**: false
+   * - **API ID Path**: sequence.default.primary.reversed
+   * - **Documentation**: https://prismic.io/docs/fields/boolean
+   */
+  reversed: prismic.BooleanField;
+
+  /**
+   * Background Type field in *Sequence → Default → Primary*
+   *
+   * - **Field Type**: Select
+   * - **Placeholder**: Select background
+   * - **Default Value**: transparent
+   * - **API ID Path**: sequence.default.primary.background_type
+   * - **Documentation**: https://prismic.io/docs/fields/select
+   */
+  background_type: prismic.SelectField<
+    "transparent" | "color" | "glassmorphism",
+    "filled"
+  >;
+
+  /**
+   * Background Color (for color type) field in *Sequence → Default → Primary*
+   *
+   * - **Field Type**: Color
+   * - **Placeholder**: #000000
+   * - **API ID Path**: sequence.default.primary.background_color
+   * - **Documentation**: https://prismic.io/docs/fields/color
+   */
+  background_color: prismic.ColorField;
+
+  /**
+   * Text Color field in *Sequence → Default → Primary*
+   *
+   * - **Field Type**: Color
+   * - **Placeholder**: #FFFFFF
+   * - **API ID Path**: sequence.default.primary.text_color
+   * - **Documentation**: https://prismic.io/docs/fields/color
+   */
+  text_color: prismic.ColorField;
 
   /**
    * Text Items field in *Sequence → Default → Primary*
