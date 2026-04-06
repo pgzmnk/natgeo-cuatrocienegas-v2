@@ -100,6 +100,7 @@ export default async function LangLayout({ children, params }: LayoutProps) {
     const isMapPage = pathname === '/en/map' || pathname === '/es/map';
     const isThreePage = pathname === '/en/three' || pathname === '/es/three';
     const isHomePage = pathname === '/en' || pathname === '/es' || pathname === '';
+    const isDemoPage = /^\/(en|es)\/demo(?:\/|$)/.test(pathname);
 
     return (
         <ViewTransitions>
@@ -119,7 +120,7 @@ export default async function LangLayout({ children, params }: LayoutProps) {
             <div className={isHomePage ? 'pt-8 md:pt-10' : ''}>
                 {settings && !isThreePage && <Navbar settings={settings} />}
                 {children}
-                {!isMapPage && !isHomePage && <Footer locale={lang as SimpleLocale} />}
+                {!isMapPage && !isHomePage && !isDemoPage && <Footer locale={lang as SimpleLocale} />}
                 {!isMapPage && !isThreePage && <SmoothScroller />}
                 <PrismicPreview repositoryName={repositoryName} />
             </div>
