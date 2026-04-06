@@ -20,33 +20,66 @@
             "select": "media"
           }
         },
+        "reversed": {
+          "type": "Boolean",
+          "config": {
+            "label": "Reversed",
+            "default_value": false
+          }
+        },
+        "background_type": {
+          "type": "Select",
+          "config": {
+            "label": "Background Type",
+            "placeholder": "Select background",
+            "options": [
+              "transparent",
+              "color",
+              "glassmorphism"
+            ],
+            "default_value": "transparent"
+          }
+        },
+        "background_color": {
+          "type": "Color",
+          "config": {
+            "label": "Background Color (for color type)",
+            "placeholder": "#000000"
+          }
+        },
+        "text_color": {
+          "type": "Color",
+          "config": {
+            "label": "Text Color",
+            "placeholder": "#FFFFFF"
+          }
+        },
+        "text_size": {
+          "type": "Select",
+          "config": {
+            "label": "Text Size",
+            "placeholder": "Select size",
+            "options": [
+              "small",
+              "medium",
+              "large"
+            ],
+            "default_value": "medium"
+          }
+        },
         "text_items": {
           "type": "Group",
           "config": {
             "label": "Text Items",
             "repeat": true,
             "fields": {
-              "start_percentage": {
-                "type": "Number",
-                "config": {
-                  "label": "Start Percentage (0-100)",
-                  "placeholder": "0"
-                }
-              },
-              "end_percentage": {
-                "type": "Number",
-                "config": {
-                  "label": "End Percentage (0-100)",
-                  "placeholder": "25"
-                }
-              },
-              "subtitle": {
+              "description": {
                 "type": "StructuredText",
                 "config": {
-                  "label": "Subtitle",
-                  "placeholder": "Discover",
+                  "label": "Description",
+                  "placeholder": "A story about water",
                   "allowTargetBlank": false,
-                  "single": "paragraph,heading1,heading2,heading3,heading4,heading5,heading6,strong,em",
+                  "single": "paragraph,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,list-item,o-list-item",
                   "labels": [
                     "align-left",
                     "align-center",
@@ -63,22 +96,6 @@
                   "placeholder": "Cuatro Ciénegas",
                   "allowTargetBlank": false,
                   "single": "paragraph,heading1,heading2,heading3,heading4,heading5,heading6,strong,em",
-                  "labels": [
-                    "align-left",
-                    "align-center",
-                    "align-right",
-                    "quote",
-                    "highlight"
-                  ]
-                }
-              },
-              "description": {
-                "type": "StructuredText",
-                "config": {
-                  "label": "Description",
-                  "placeholder": "A story about water",
-                  "allowTargetBlank": false,
-                  "single": "paragraph,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,list-item,o-list-item",
                   "labels": [
                     "align-left",
                     "align-center",
@@ -106,46 +123,6 @@
                 "config": {
                   "label": "Y Position (-100 to 100, 0 = center)",
                   "placeholder": "0"
-                }
-              },
-              "text_color": {
-                "type": "Color",
-                "config": {
-                  "label": "Text Color",
-                  "placeholder": "#FFFFFF"
-                }
-              },
-              "text_size": {
-                "type": "Select",
-                "config": {
-                  "label": "Text Size",
-                  "placeholder": "Select size",
-                  "options": [
-                    "small",
-                    "medium",
-                    "large"
-                  ],
-                  "default_value": "medium"
-                }
-              },
-              "background_type": {
-                "type": "Select",
-                "config": {
-                  "label": "Background Type",
-                  "placeholder": "Select background",
-                  "options": [
-                    "transparent",
-                    "color",
-                    "glassmorphism"
-                  ],
-                  "default_value": "transparent"
-                }
-              },
-              "background_color": {
-                "type": "Color",
-                "config": {
-                  "label": "Background Color (for color type)",
-                  "placeholder": "#000000"
                 }
               }
             }
