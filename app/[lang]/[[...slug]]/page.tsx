@@ -233,16 +233,21 @@ export async function generateMetadata({
     const fullLocale = getFullLocale(lang as SimpleLocale);
     const { docType, uid } = getDocumentType(slug, lang as SimpleLocale);
 
-    // Handle map page metadata - use map2 document
+    // Handle map page metadata
     if (docType === PrismicDocumentType.MAP) {
         const client = createClient();
         try {
-            const page = await client.getSingle("map2", { lang: fullLocale });
+            const page = await client.getSingle("map", { lang: fullLocale });
             const baseUrl = 'https://www.cuatrocienegas.com';
             const currentUrl = `${baseUrl}/${lang}/map`;
+            const defaultMapDescription = 'Explore the unique ecosystem of Cuatro Ciénegas, Mexico';
+            const title = page.data.meta_title || 'Map - Cuatro Ciénegas';
+            const description = page.data.meta_description || defaultMapDescription;
+            const imageUrl = page.data.meta_image ? asImageSrc(page.data.meta_image, { w: 1200, h: 630, fit: 'crop' }) : null;
+
             return {
-                title: page.data.meta_title || 'Map - Cuatro Ciénegas',
-                description: page.data.meta_description || 'Explore Cuatro Ciénegas',
+                title,
+                description,
                 metadataBase: new URL(baseUrl),
                 alternates: {
                     canonical: currentUrl,
@@ -252,31 +257,36 @@ export async function generateMetadata({
                     }
                 },
                 openGraph: {
-                    title: page.data.meta_title || 'Map - Cuatro Ciénegas',
-                    description: page.data.meta_description || 'Explore Cuatro Ciénegas',
+                    title,
+                    description,
                     url: currentUrl,
                     siteName: 'Cuatro Ciénegas',
                     type: 'website',
-                    images: page.data.meta_image ? [{
-                        url: asImageSrc(page.data.meta_image, { w: 1200, h: 630, fit: 'crop' }) ?? '',
-                        width: 1200,
-                        height: 630,
-                        alt: page.data.meta_title || 'Cuatro Ciénegas Map',
-                    }] : [],
+                    locale: fullLocale,
+                    images: imageUrl ? [{ url: imageUrl, width: 1200, height: 630, alt: title }] : [],
                 },
                 twitter: {
-                    card: 'summary_large_image' as const,
-                    title: page.data.meta_title || 'Map - Cuatro Ciénegas',
-                    description: page.data.meta_description || 'Explore Cuatro Ciénegas',
-                    images: page.data.meta_image
-                        ? [asImageSrc(page.data.meta_image, { w: 1200, h: 630, fit: 'crop' }) ?? '']
-                        : [],
+                    card: 'summary_large_image',
+                    title,
+                    description,
+                    images: imageUrl ? [imageUrl] : [],
                 },
+                robots: {
+                    index: true,
+                    follow: true,
+                    googleBot: {
+                        index: true,
+                        follow: true,
+                        'max-video-preview': -1,
+                        'max-image-preview': 'large',
+                        'max-snippet': -1,
+                    }
+                }
             };
         } catch {
             return {
                 title: 'Map - Cuatro Ciénegas',
-                description: 'Explore Cuatro Ciénegas',
+                description: 'Explore the unique ecosystem of Cuatro Ciénegas, Mexico',
             };
         }
     }
@@ -298,28 +308,48 @@ export async function generateMetadata({
             const slices = (pageData as any).slices as any[] | undefined;
             const hSlice = slices?.find((s) => s.slice_type === 'horizontal_scroll');
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const item = hSlice?.primary?.timeline?.[cardIdx] as { year?: string; image?: { url?: string } } | undefined;
+            const item = hSlice?.primary?.timeline?.[cardIdx] as { year?: string; image?: { url?: string }; article?: { uid?: string; type?: string } } | undefined;
             if (item) {
-                const cardTitle = item.year ? `${item.year} — Cuatro Ciénegas` : (pageData.meta_title || 'Cuatro Ciénegas');
-                const cardImage = item.image?.url;
+                let cardTitle = item.year ? `${item.year} — Cuatro Ciénegas` : (pageData.meta_title || 'Cuatro Ciénegas');
+                let cardDescription = defaultDescription;
+                let cardImage = item.image?.url ?? null;
+
+                // Resolve linked article for richer metadata
+                if (item.article?.uid && item.article?.type === 'article_post') {
+                    try {
+                        const client = createClient();
+                        const article = await client.getByUID('article_post', item.article.uid, { lang: fullLocale });
+                        const articleData = article.data as ArticlePostDocumentData;
+                        const articleTitle = articleData.meta_title || asText(articleData.article_title);
+                        if (articleTitle) cardTitle = articleTitle;
+                        cardDescription = articleData.meta_description || articleData.description || cardDescription;
+                        if (!cardImage) {
+                            const articleImage = articleData.meta_image || articleData.article_main_image;
+                            cardImage = articleImage ? (asImageSrc(articleImage, { w: 1200, h: 630, fit: 'crop' }) ?? null) : null;
+                        }
+                    } catch {
+                        // Linked article not found — fall back to card data
+                    }
+                }
+
                 const cardUrl = `${currentUrl}?section=horizontal_scroll&card=${isNaN(cardParamRaw) ? '' : String(cardParamRaw)}`;
                 return {
                     title: cardTitle,
-                    description: pageData.meta_description || defaultDescription,
+                    description: cardDescription,
                     metadataBase: new URL(baseUrl),
                     openGraph: {
                         title: cardTitle,
-                        description: pageData.meta_description || defaultDescription,
+                        description: cardDescription,
                         url: cardUrl,
                         siteName: 'Cuatro Ciénegas',
-                        type: 'website',
+                        type: 'article',
                         locale: fullLocale,
                         images: cardImage ? [{ url: cardImage, width: 1200, height: 630, alt: cardTitle }] : [],
                     },
                     twitter: {
                         card: 'summary_large_image',
                         title: cardTitle,
-                        description: pageData.meta_description || defaultDescription,
+                        description: cardDescription,
                         images: cardImage ? [cardImage] : [],
                     },
                 };
