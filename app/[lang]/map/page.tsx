@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { asImageSrc } from "@prismicio/client";
 import { createClient } from "@/prismicio";
 import { getFullLocale, SimpleLocale } from "@/i18n";
-import type { Map2DocumentData } from "@/prismicio-types";
+
 import { Map3DClient } from "@/components/map/Map3DClient";
 
 type PageParams = {
@@ -54,14 +54,16 @@ export async function generateMetadata({
     const client = createClient();
 
     try {
-        const page = await client.getSingle("map2", { lang: fullLocale });
-        const pageData = page.data as Map2DocumentData;
+        const page = await client.getSingle("map", { lang: fullLocale });
         const baseUrl = "https://www.cuatrocienegas.com";
         const currentUrl = `${baseUrl}/${lang}/map`;
+        const title = page.data.meta_title || "Map - Cuatro Ciénegas";
+        const description = page.data.meta_description || "Explore the unique ecosystem of Cuatro Ciénegas, Mexico";
+        const imageUrl = page.data.meta_image ? asImageSrc(page.data.meta_image, { w: 1200, h: 630, fit: 'crop' }) : null;
 
         return {
-            title: pageData.meta_title || "Map - Cuatro Ciénegas",
-            description: pageData.meta_description || "Explore Cuatro Ciénegas",
+            title,
+            description,
             metadataBase: new URL(baseUrl),
             alternates: {
                 canonical: currentUrl,
@@ -71,35 +73,36 @@ export async function generateMetadata({
                 },
             },
             openGraph: {
-                title: pageData.meta_title || "Map - Cuatro Ciénegas",
-                description: pageData.meta_description || "Explore Cuatro Ciénegas",
+                title,
+                description,
                 url: currentUrl,
                 siteName: "Cuatro Ciénegas",
                 type: "website",
                 locale: fullLocale,
-                images: pageData.meta_image
-                    ? [
-                        {
-                            url: asImageSrc(pageData.meta_image) ?? "",
-                            width: 1200,
-                            height: 630,
-                            alt: pageData.meta_title || "Map - Cuatro Ciénegas",
-                        },
-                    ]
-                    : [],
+                images: imageUrl ? [{ url: imageUrl, width: 1200, height: 630, alt: title }] : [],
             },
             twitter: {
                 card: "summary_large_image",
-                title: pageData.meta_title || "Map - Cuatro Ciénegas",
-                description: pageData.meta_description || "Explore Cuatro Ciénegas",
-                images: pageData.meta_image
-                    ? [asImageSrc(pageData.meta_image) ?? ""]
-                    : [],
+                title,
+                description,
+                images: imageUrl ? [imageUrl] : [],
+            },
+            robots: {
+                index: true,
+                follow: true,
+                googleBot: {
+                    index: true,
+                    follow: true,
+                    'max-video-preview': -1,
+                    'max-image-preview': 'large',
+                    'max-snippet': -1,
+                },
             },
         };
     } catch {
         return {
             title: "Map - Cuatro Ciénegas",
+            description: "Explore the unique ecosystem of Cuatro Ciénegas, Mexico",
             robots: { index: false },
         };
     }
