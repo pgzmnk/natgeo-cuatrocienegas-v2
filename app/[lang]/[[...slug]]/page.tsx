@@ -308,21 +308,30 @@ export async function generateMetadata({
             const slices = (pageData as any).slices as any[] | undefined;
             const hSlice = slices?.find((s) => s.slice_type === 'horizontal_scroll');
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const item = hSlice?.primary?.timeline?.[cardIdx] as { year?: string; image?: { url?: string }; article?: { uid?: string; type?: string } } | undefined;
+            const item = hSlice?.primary?.timeline?.[cardIdx] as {
+                year?: string;
+                year_subtitle?: Parameters<typeof asText>[0];
+                description?: Parameters<typeof asText>[0];
+                image?: { url?: string };
+                article?: { id?: string; uid?: string; type?: string; link_type?: string };
+            } | undefined;
             if (item) {
                 let cardTitle = item.year ? `${item.year} — Cuatro Ciénegas` : (pageData.meta_title || 'Cuatro Ciénegas');
-                let cardDescription = defaultDescription;
+                // Use card's own description/subtitle fields first
+                let cardDescription = asText(item.description) || asText(item.year_subtitle) || defaultDescription;
                 let cardImage = item.image?.url ?? null;
 
                 // Resolve linked article for richer metadata
-                if (item.article?.uid && item.article?.type === 'article_post') {
+                if (item.article?.uid) {
                     try {
                         const client = createClient();
                         const article = await client.getByUID('article_post', item.article.uid, { lang: fullLocale });
                         const articleData = article.data as ArticlePostDocumentData;
                         const articleTitle = articleData.meta_title || asText(articleData.article_title);
                         if (articleTitle) cardTitle = articleTitle;
-                        cardDescription = articleData.meta_description || articleData.description || cardDescription;
+                        if (articleData.meta_description || articleData.description) {
+                            cardDescription = articleData.meta_description || articleData.description || cardDescription;
+                        }
                         if (!cardImage) {
                             const articleImage = articleData.meta_image || articleData.article_main_image;
                             cardImage = articleImage ? (asImageSrc(articleImage, { w: 1200, h: 630, fit: 'crop' }) ?? null) : null;
