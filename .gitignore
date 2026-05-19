@@ -45,3 +45,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .claude/worktrees/
+
+# Riptide artifacts (cloud-synced)
+.humanlayer/tasks/

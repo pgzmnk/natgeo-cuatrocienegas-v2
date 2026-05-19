@@ -1,5 +1,5 @@
 {
-  "name": "natgeo_cuatro_cinegas_sandbox",
+  "name": "natgeo_cuatro_cienegas_sandbox",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "slicemachine": "start-slicemachine",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "scrape:lightroom": "tsx scripts/scrape-lightroom.ts"
   },
   "dependencies": {
     "@dotlottie/react-player": "^1.6.19",
@@ -36,9 +37,11 @@
     "three": "^0.181.2"
   },
   "devDependencies": {
+    "@aws-sdk/client-s3": "^3.682.0",
     "@playwright/test": "^1.49.0",
     "@slicemachine/adapter-next": "^0.3.86",
     "@tailwindcss/postcss": "^4",
+    "@types/js-yaml": "^4.0.9",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
@@ -46,8 +49,11 @@
     "baseline-browser-mapping": "^2.9.4",
     "eslint": "^9",
     "eslint-config-next": "16.0.3",
+    "js-yaml": "^4.1.0",
+    "sharp": "^0.34.1",
     "slice-machine-ui": "^2.19.1",
     "tailwindcss": "^4",
+    "tsx": "^4.19.2",
     "typescript": "^5"
   }
 }
