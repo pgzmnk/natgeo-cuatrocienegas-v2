@@ -1,0 +1,24 @@
+# List of Lightroom shared galleries to scrape.
+# Run:  npm run scrape:lightroom -- --list public/lightrooms.yaml [--dry-run] [--limit N]
+#
+# Each entry needs `name` (folder/file slug, kebab-case) and `url` (the
+# Lightroom share URL). Optional `description` overrides the og:description
+# scraped from the share page.
+
+galleries:
+    - name: pozachurince
+      url: https://lightroom.adobe.com/shares/754b842aba4a4621bfc22a3f601beff6
+    - name: lagunachurince
+      url: https://lightroom.adobe.com/shares/8be1884017544d599017f341c7a0a95c
+    - name: labecerra
+      url: https://lightroom.adobe.com/shares/6de1f434d7134deab7271ecf49e7114c
+    - name: ejido
+      url: https://lightroom.adobe.com/shares/57db5f9804924eaf821d8b8e1667e41b
+    - name: playitas
+      url: https://lightroom.adobe.com/shares/d3fd114c715a44a7b1b5729329f28404
+    - name: pozasazules
+      url: https://lightroom.adobe.com/shares/e47f7627e9474798b2bb2e6c11af3ed4
+    - name: dunas
+      url: https://lightroom.adobe.com/shares/f1130cbaf9dc46b2b713b721f392cf03
+    - name: mezquites
+      url: https://lightroom.adobe.com/shares/9ce3835925d34424b069a3ae9b3f452c
