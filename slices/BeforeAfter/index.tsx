@@ -82,10 +82,10 @@ const BeforeAfter: FC<BeforeAfterProps> = ({ slice }) => {
     <section ref={containerRef} data-slice-type={slice.slice_type} data-slice-variation={slice.variation} data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined} data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url ?? undefined} className="relative bg-black h-[300vh]" style={{ isolation: "isolate" }}>
       <div ref={pinRef} className="relative w-full h-dvh flex items-center justify-center">
         <div className="relative w-full md:w-3/4 max-h-full overflow-hidden" style={{ aspectRatio }}>
-          <PrismicNextImage field={after_image} fill style={imageStyle} loading="eager" sizes={imageSizes} />
+          <PrismicNextImage field={after_image} fill style={imageStyle} loading="eager" sizes={imageSizes} fallbackAlt="" />
 
           <div ref={beforeRef} className="absolute inset-0">
-            <PrismicNextImage field={before_image} fill style={imageStyle} loading="eager" sizes={imageSizes} />
+            <PrismicNextImage field={before_image} fill style={imageStyle} loading="eager" sizes={imageSizes} fallbackAlt="" />
           </div>
 
           <div
