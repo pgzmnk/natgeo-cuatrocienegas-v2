@@ -12,17 +12,14 @@
     "scrape:lightroom": "tsx scripts/scrape-lightroom.ts"
   },
   "dependencies": {
-    "@dotlottie/react-player": "^1.6.19",
     "@gsap/react": "^2.1.2",
     "@iconify/react": "^6.0.2",
-    "@lottiefiles/dotlottie-react": "^0.18.8",
     "@prismicio/client": "^7.21.0",
     "@prismicio/next": "^2.0.2",
     "@prismicio/react": "^3.2.2",
     "clsx": "^2.1.1",
     "gsap": "^3.13.0",
     "html-react-parser": "^5.2.17",
-    "keen-slider": "^6.8.6",
     "lenis": "^1.3.15",
     "lottie-web": "^5.13.0",
     "mapbox-3d-tiles": "github:yangjs6/mapbox-3d-tiles",
@@ -32,7 +29,6 @@
     "next-view-transitions": "^0.3.4",
     "react": "19.2.0",
     "react-dom": "19.2.0",
-    "react-fast-marquee": "^1.6.5",
     "tailwind-merge": "^3.4.0",
     "three": "^0.181.2"
   },
