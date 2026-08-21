@@ -1,6 +1,7 @@
 import { Averia_Serif_Libre, Inter, Poppins } from "next/font/google";
 import localFont from "next/font/local";
 import Script from "next/script";
+import { headers } from "next/headers";
 import "@/app/globals.css";
 
 const averiaSerifLibre = Averia_Serif_Libre({
@@ -39,13 +40,28 @@ const switzer = localFont({
     display: "swap",
 });
 
-export default function RootLayout({
+/**
+ * Derive the document language from the pathname that `middleware.ts` attaches
+ * as `x-pathname`. The `[lang]` layout is nested inside this one, so it cannot
+ * set `<html lang>` itself — without this, every /es page was served as
+ * `lang="en"` and announced to screen readers in the wrong language.
+ */
+async function resolveDocumentLang(): Promise<"en" | "es"> {
+    const headersList = await headers();
+    const pathname =
+        headersList.get("x-pathname") || headersList.get("x-invoke-path") || "";
+    return pathname.split("/")[1] === "es" ? "es" : "en";
+}
+
+export default async function RootLayout({
     children,
 }: {
     children: React.ReactNode;
 }) {
+    const lang = await resolveDocumentLang();
+
     return (
-        <html lang="en" suppressHydrationWarning>
+        <html lang={lang} suppressHydrationWarning>
             <head>
                 <link rel="icon" href="/favicon.ico" sizes="any" />
             </head>

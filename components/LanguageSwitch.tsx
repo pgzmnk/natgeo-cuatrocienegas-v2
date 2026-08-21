@@ -128,7 +128,7 @@ export default function LanguageSwitch({ currentLocale }: LanguageSwitchProps) {
             <div className="rounded-xl">
                 <PressableButton
                     className="font-poppins flex items-center justify-center gap-1.5 px-3 h-12 rounded-xl font-bold text-sm tracking-wide border border-[var(--color-pink)] bg-black text-[var(--color-pink)] shadow-[0_8px_24px_rgba(0,0,0,0.28)] hover:bg-[#121212] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-pink)]/90 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
-                    aria-label="Select language"
+                    ariaLabel="Select language"
                     title="Select language"
                     disabled={isLoading}
                     onPress={() => {

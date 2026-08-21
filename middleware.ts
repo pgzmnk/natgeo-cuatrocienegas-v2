@@ -12,6 +12,10 @@ const isStaticAsset = (pathname: string): boolean => {
 const isSpecialFile = (pathname: string): boolean => {
   const specialFiles = [
     '/robots.txt',
+    // Without this, /sitemap.xml is caught by the locale redirect below and sent
+    // to /en/sitemap.xml, which 404s — while robots.txt advertises /sitemap.xml
+    // to crawlers. See NAT-QA-16.
+    '/sitemap.xml',
     '/manifest.json',
     '/favicon.ico',
     '/sw.js',
