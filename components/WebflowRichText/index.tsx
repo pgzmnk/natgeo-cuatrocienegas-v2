@@ -5,6 +5,7 @@ import {
   getLightboxCandidate,
   normalizeVideoEmbedUrl,
   probeIframeUrl,
+  localizeEmbeddedVideos,
 } from "@/lib/webflow";
 import type { SimpleLocale } from "@/i18n";
 import { Suspense } from "react";
@@ -31,9 +32,10 @@ export default async function WebflowRichText({
     // Webflow fetch failed — fall through to empty state
   }
 
-  const html = locale === "es"
+  const rawHtml = locale === "es"
     ? (article?.fieldData.es ?? article?.fieldData.richtext)
     : article?.fieldData.richtext;
+  const html = localizeEmbeddedVideos(rawHtml, locale);
   const lightboxCandidate = getLightboxCandidate(article?.fieldData as Record<string, unknown> | undefined);
   const lightboxUrl = applyLightroomBlackThemeParams(lightboxCandidate);
   const canRenderLightbox = await probeIframeUrl(lightboxUrl);

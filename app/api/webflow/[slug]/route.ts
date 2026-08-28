@@ -5,6 +5,7 @@ import {
   getWebflowArticleBySlug,
   getLightboxCandidate,
   normalizeVideoEmbedUrl,
+  localizeEmbeddedVideos,
 } from "@/lib/webflow";
 
 export async function GET(
@@ -21,7 +22,8 @@ export async function GET(
       return NextResponse.json({ html: null }, { status: 404 });
     }
 
-    const html = locale === "es" ? (article.fieldData.es ?? article.fieldData.richtext) : article.fieldData.richtext;
+    const rawHtml = locale === "es" ? (article.fieldData.es ?? article.fieldData.richtext) : article.fieldData.richtext;
+    const html = localizeEmbeddedVideos(rawHtml, locale === "es" ? "es" : "en");
     const lightboxCandidate = getLightboxCandidate(article.fieldData as Record<string, unknown> | undefined);
     const lightboxUrl = applyLightroomBlackThemeParams(lightboxCandidate);
     const videoCandidate = getVideoCandidate(article.fieldData as Record<string, unknown> | undefined);
