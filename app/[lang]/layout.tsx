@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     const lang = await resolveLang(params);
     const fullLocale = getFullLocale(lang);
 
-    const baseUrl = "https://www.cuatrocienegas.com";
+    const baseUrl = "https://cienegas.org";
     const defaultTitle = "Cuatro Ciénegas";
     const defaultDescription = "Explore the unique ecosystem of Cuatro Ciénegas, Mexico";
 

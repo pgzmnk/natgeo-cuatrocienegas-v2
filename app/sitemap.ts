@@ -3,7 +3,7 @@ import { createClient } from '@/prismicio';
 import { getLocalizedSection } from '@/utils/documentType';
 import type { SimpleLocale } from '@/i18n';
 
-const BASE_URL = 'https://www.cuatrocienegas.com';
+const BASE_URL = 'https://cienegas.org';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const client = createClient();

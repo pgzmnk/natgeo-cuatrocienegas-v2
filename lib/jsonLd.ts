@@ -1,4 +1,4 @@
-const BASE_URL = 'https://www.cuatrocienegas.com';
+const BASE_URL = 'https://cienegas.org';
 
 export const organizationJsonLd = {
     '@context': 'https://schema.org',

@@ -158,7 +158,7 @@ export default async function Page({ params: paramsPromise }: PageProps) {
         const mainColor = articleData.article_main_font_color || '#ffffff';
 
         const sectionName = getLocalizedSection('articles', lang as SimpleLocale);
-        const articleUrl = `https://www.cuatrocienegas.com/${lang}/${sectionName}/${uid}`;
+        const articleUrl = `https://cienegas.org/${lang}/${sectionName}/${uid}`;
         const articleTitle = articleData.meta_title || asText(articleData.article_title) || 'Cuatro Ciénegas';
         const articleDescription = articleData.meta_description || articleData.description || 'Explore Cuatro Ciénegas';
         const articleImage = articleData.meta_image?.url || articleData.article_main_image?.url;
@@ -238,7 +238,7 @@ export async function generateMetadata({
         const client = createClient();
         try {
             const page = await client.getSingle("map", { lang: fullLocale });
-            const baseUrl = 'https://www.cuatrocienegas.com';
+            const baseUrl = 'https://cienegas.org';
             const currentUrl = `${baseUrl}/${lang}/map`;
             const defaultMapDescription = 'Explore the unique ecosystem of Cuatro Ciénegas, Mexico';
             const title = page.data.meta_title || 'Map - Cuatro Ciénegas';
@@ -293,7 +293,7 @@ export async function generateMetadata({
 
     try {
         const page = await fetchDocument(docType, uid, fullLocale);
-        const baseUrl = 'https://www.cuatrocienegas.com';
+        const baseUrl = 'https://cienegas.org';
         const currentUrl = slug.length > 0 ? `${baseUrl}/${lang}/${slug.join('/')}` : `${baseUrl}/${lang}`;
 
         const pageData = page.data as ArticlePostDocumentData | HomePageDocumentData | PageDocumentData;
