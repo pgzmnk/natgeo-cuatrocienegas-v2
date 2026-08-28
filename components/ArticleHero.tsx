@@ -8,7 +8,7 @@ import Image from 'next/image';
 import type { SimpleLocale } from '@/i18n';
 import { getArticleHeroStrings } from '@/utils/articleHeroLocalization';
 import MemoizedAnimatedSubs from '@/animations/AnimatedSubs';
-import { motion, useScroll, useTransform } from 'framer-motion';
+import { motion, useScroll, useTransform } from 'motion/react';
 import ShareButton from '@/components/ShareButton';
 import { cn } from '@/lib/utils';
 import { MEDIA_SIZES } from '@/lib/mediaSizing';
