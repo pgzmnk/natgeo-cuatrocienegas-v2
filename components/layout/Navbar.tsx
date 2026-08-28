@@ -11,6 +11,7 @@ import { useLocale } from '@/utils/clientLocaleUtils';
 import { usePathname } from 'next/navigation';
 import { useTransitionRouter } from 'next-view-transitions';
 import { pageAnimation } from '@/utils/pageTransition';
+import { isMapSegment, mapPath } from '@/lib/mapRoute';
 
 interface NavbarProps {
     settings: SettingsDocument;
@@ -24,7 +25,7 @@ const Navbar: React.FC<NavbarProps> = ({ settings }) => {
 
     // Concise logic for page detection
     const isHomePage = pathSegments.length === 1; // Only locale segment
-    const isMapPage = pathSegments[1] === 'map';
+    const isMapPage = isMapSegment(pathSegments[1]);
 
     const [isVisible, setIsVisible] = useState(true);
     const { scrollY } = useScroll();
@@ -135,7 +136,7 @@ const Navbar: React.FC<NavbarProps> = ({ settings }) => {
                     {!isMapPage && (
                         <div className="rounded-xl">
                             <PressableButton
-                                onPress={() => navigateWithTransition(`/${locale}/map`)}
+                                onPress={() => navigateWithTransition(mapPath(locale))}
                                 className="flex items-center justify-center w-12 h-12 rounded-xl border border-[var(--color-pink)] bg-black text-[var(--color-pink)] shadow-[0_8px_24px_rgba(0,0,0,0.28)] hover:bg-[#121212] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-pink)]/90 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
                                 ariaLabel="Go to map"
                                 title="Go to map"

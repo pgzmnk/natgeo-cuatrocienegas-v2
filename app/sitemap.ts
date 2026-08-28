@@ -53,7 +53,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Map pages (static)
     entries.push(
         { url: `${BASE_URL}/en/map`, changeFrequency: 'monthly', priority: 0.9 },
-        { url: `${BASE_URL}/es/map`, changeFrequency: 'monthly', priority: 0.9 }
+        { url: `${BASE_URL}/es/mapa`, changeFrequency: 'monthly', priority: 0.9 }
     );
 
     return entries;

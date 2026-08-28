@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import TransitionLink from '@/animations/TransitionLink';
 import { SimpleLocale } from '@/i18n';
 import { usePathname } from 'next/navigation';
+import { isMapSegment } from '@/lib/mapRoute';
 
 interface FooterProps {
     locale: SimpleLocale;
@@ -50,7 +51,7 @@ const Footer: React.FC<FooterProps> = ({ locale }) => {
 
     const pathname = usePathname();
     const pathSegments = (pathname || '').split('/').filter(Boolean);
-    const shouldHideFooter = pathSegments[1] === 'map' || pathSegments[1] === 'feedback';
+    const shouldHideFooter = isMapSegment(pathSegments[1]) || pathSegments[1] === 'feedback';
 
     // Check if we're on an article page and get article colors
     useEffect(() => {

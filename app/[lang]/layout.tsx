@@ -10,6 +10,7 @@ import { getFullLocale, SimpleLocale } from "@/i18n";
 import { resolveLang } from "@/lib/resolveLang";
 import { ViewTransitions } from "next-view-transitions";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/jsonLd";
+import { isMapPathname } from '@/lib/mapRoute';
 
 type Params = Promise<{ lang: string }>;
 
@@ -98,7 +99,7 @@ export default async function LangLayout({ children, params }: LayoutProps) {
     // Check if current page is a map, three page, or home page
     const headersList = await headers();
     const pathname = headersList.get('x-pathname') || headersList.get('x-invoke-path') || '';
-    const isMapPage = pathname === '/en/map' || pathname === '/es/map';
+    const isMapPage = isMapPathname(pathname);
     const isThreePage = pathname === '/en/three' || pathname === '/es/three';
     const isHomePage = pathname === '/en' || pathname === '/es' || pathname === '';
     const isDemoPage = /^\/(en|es)\/demo(?:\/|$)/.test(pathname);
