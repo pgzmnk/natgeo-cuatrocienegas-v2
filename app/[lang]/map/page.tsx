@@ -55,7 +55,7 @@ export async function generateMetadata({
 
     try {
         const page = await client.getSingle("map", { lang: fullLocale });
-        const baseUrl = "https://www.cuatrocienegas.com";
+        const baseUrl = "https://cienegas.org";
         const currentUrl = `${baseUrl}/${lang}/map`;
         const title = page.data.meta_title || "Map - Cuatro Ciénegas";
         const description = page.data.meta_description || "Explore the unique ecosystem of Cuatro Ciénegas, Mexico";

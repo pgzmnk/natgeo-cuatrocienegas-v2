@@ -9,6 +9,6 @@ export default function robots(): MetadataRoute.Robots {
                 disallow: ['/api/', '/slice-simulator/', '/design-system/'],
             },
         ],
-        sitemap: 'https://www.cuatrocienegas.com/sitemap.xml',
+        sitemap: 'https://cienegas.org/sitemap.xml',
     };
 }
