@@ -285,6 +285,72 @@ function escapeHtmlAttribute(value: string): string {
     .replace(/>/g, "&gt;");
 }
 
+function decodeHtmlAttribute(value: string): string {
+  return value
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&amp;/g, "&");
+}
+
+/**
+ * Webflow rich text embeds YouTube as a bare `<iframe src=".../embed/ID">` with
+ * no query string at all, so captions stay off and the player follows the
+ * viewer's YouTube account language rather than the article's.
+ *
+ * `normalizeVideoEmbedUrl` already builds a correctly parameterised embed URL
+ * (hl / cc_lang_pref / cc_load_policy) for the standalone video field. This
+ * routes the body's inline embeds through that same function so the two agree
+ * instead of drifting.
+ *
+ * Applied where the body HTML is produced — the API route and the server
+ * component — rather than in the renderers, because the drawer's renderer sets
+ * `innerHTML` inside a `useEffect` in `components/map/**`, which is off limits.
+ *
+ * This only *selects* a caption track. A video with no track in `locale` falls
+ * back to whatever exists; no URL parameter can generate one, and YouTube's
+ * auto-translate is a player-menu feature that embeds cannot trigger.
+ */
+export function localizeEmbeddedVideos(
+  html: string | null | undefined,
+  locale: "en" | "es" = "en"
+): string | null {
+  if (!html) return html ?? null;
+
+  return html.replace(/<iframe\b[^>]*>/gi, (tag) => {
+    const srcMatch =
+      tag.match(/\ssrc\s*=\s*"([^"]*)"/i) ?? tag.match(/\ssrc\s*=\s*'([^']*)'/i);
+    if (!srcMatch) return tag;
+
+    let rawSrc = decodeHtmlAttribute(srcMatch[1]).trim();
+    if (rawSrc.startsWith("//")) rawSrc = `https:${rawSrc}`;
+    if (!isHttpUrl(rawSrc)) return tag;
+
+    let parsed: URL;
+    try {
+      parsed = new URL(rawSrc);
+    } catch {
+      return tag;
+    }
+    if (!isYouTubeUrl(parsed)) return tag;
+
+    const normalized = normalizeVideoEmbedUrl(rawSrc, locale);
+    if (!normalized) return tag;
+
+    let out = tag.replace(srcMatch[0], ` src="${escapeHtmlAttribute(normalized)}"`);
+
+    // Iframes need an accessible name and Webflow supplies none, so a screen
+    // reader announces only "frame". Never overwrite an authored title.
+    if (!/\stitle\s*=/i.test(out)) {
+      const label = locale === "es" ? "Video de YouTube" : "YouTube video";
+      out = out.replace(/<iframe\b/i, `<iframe title="${label}"`);
+    }
+
+    return out;
+  });
+}
+
 export function injectLightboxAfterFirstHeader(html: string, url: string): string {
   if (!html || !url) return html;
 
