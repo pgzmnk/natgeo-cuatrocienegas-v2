@@ -5,6 +5,7 @@ import { createClient } from "@/prismicio";
 import { getFullLocale, SimpleLocale } from "@/i18n";
 
 import { Map3DClient } from "@/components/map/Map3DClient";
+import { mapPath } from '@/lib/mapRoute';
 
 type PageParams = {
     lang: string;
@@ -56,7 +57,7 @@ export async function generateMetadata({
     try {
         const page = await client.getSingle("map", { lang: fullLocale });
         const baseUrl = "https://cienegas.org";
-        const currentUrl = `${baseUrl}/${lang}/map`;
+        const currentUrl = `${baseUrl}${mapPath(lang)}`;
         const title = page.data.meta_title || "Map - Cuatro Ciénegas";
         const description = page.data.meta_description || "Explore the unique ecosystem of Cuatro Ciénegas, Mexico";
         const imageUrl = page.data.meta_image ? asImageSrc(page.data.meta_image, { w: 1200, h: 630, fit: 'crop' }) : null;
@@ -69,7 +70,7 @@ export async function generateMetadata({
                 canonical: currentUrl,
                 languages: {
                     en: `${baseUrl}/en/map`,
-                    es: `${baseUrl}/es/map`,
+                    es: `${baseUrl}/es/mapa`,
                 },
             },
             openGraph: {
