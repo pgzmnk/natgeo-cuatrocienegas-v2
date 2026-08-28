@@ -11,6 +11,7 @@ import RichText from '@/components/RichText';
 import TransitionLink from '@/animations/TransitionLink';
 import { getLocalizedSection } from '@/utils/documentType';
 import { SimpleLocale } from '@/i18n';
+import { useLocale } from '@/utils/clientLocaleUtils';
 import { useSearchParams } from 'next/navigation';
 import usePinnedScroll from '@/hooks/usePinnedScroll';
 import useHydrationReady from '@/hooks/useHydrationReady';
@@ -89,7 +90,16 @@ function parseCardParamToIndex(cardParam: string | null): number | null {
   return n <= 0 ? 0 : n - 1;
 }
 
+const ARROW_LABELS = {
+  en: { prev: 'Previous story', next: 'Next story' },
+  es: { prev: 'Historia anterior', next: 'Historia siguiente' },
+} as const;
+
 const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
+  const { locale } = useLocale();
+  // useLocale() widens its return to `string`, so narrow here rather than
+  // change a shared util in this PR.
+  const arrowLabels = ARROW_LABELS[locale as SimpleLocale] ?? ARROW_LABELS.en;
   const containerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const cardsRef = useRef<(HTMLDivElement | null)[]>([]);
@@ -346,13 +356,13 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
         </div>
 
         {activeIdx > 0 && (
-          <button onClick={() => onCardClick(activeIdx - 1)} className="absolute left-16 sm:left-20 top-1/2 -translate-y-1/2 z-30 w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-all hover:scale-110">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
+          <button onClick={() => onCardClick(activeIdx - 1)} aria-label={arrowLabels.prev} className="absolute left-16 sm:left-20 top-1/2 -translate-y-1/2 z-30 w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-all hover:scale-110">
+            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
           </button>
         )}
         {activeIdx < count - 1 && (
-          <button onClick={() => onCardClick(activeIdx + 1)} className="absolute right-16 sm:right-20 top-1/2 -translate-y-1/2 z-30 w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-all hover:scale-110">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6" /></svg>
+          <button onClick={() => onCardClick(activeIdx + 1)} aria-label={arrowLabels.next} className="absolute right-16 sm:right-20 top-1/2 -translate-y-1/2 z-30 w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-all hover:scale-110">
+            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6" /></svg>
           </button>
         )}
       </div>
