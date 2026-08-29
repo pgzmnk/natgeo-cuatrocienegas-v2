@@ -329,7 +329,7 @@ const FooterMap: FC<FooterMapProps> = ({ slice }) => {
               style={{
                 display: "flex",
                 flexWrap: "wrap",
-                gap: "1rem",
+                gap: "0.5rem 1rem",
                 justifyContent: "center",
               }}
             >
@@ -341,6 +341,12 @@ const FooterMap: FC<FooterMapProps> = ({ slice }) => {
                   color: "rgba(255,255,255,0.8)",
                   fontSize: "0.875rem",
                   textDecoration: "none",
+                  // 14px text gave a 21px-tall target. Grow the box, not the type.
+                  display: "inline-flex",
+                  alignItems: "center",
+                  minHeight: "44px",
+                  padding: "0 0.75rem",
+                  touchAction: "manipulation",
                 }}
               >
                 {content.termsOfUse}
@@ -353,6 +359,12 @@ const FooterMap: FC<FooterMapProps> = ({ slice }) => {
                   color: "rgba(255,255,255,0.8)",
                   fontSize: "0.875rem",
                   textDecoration: "none",
+                  // 14px text gave a 21px-tall target. Grow the box, not the type.
+                  display: "inline-flex",
+                  alignItems: "center",
+                  minHeight: "44px",
+                  padding: "0 0.75rem",
+                  touchAction: "manipulation",
                 }}
               >
                 {content.privacyPolicy}
@@ -366,6 +378,12 @@ const FooterMap: FC<FooterMapProps> = ({ slice }) => {
                   fontSize: "0.875rem",
                   textDecoration: "none",
                   cursor: "pointer",
+                  // 14px text gave a 21px-tall target. Grow the box, not the type.
+                  display: "inline-flex",
+                  alignItems: "center",
+                  minHeight: "44px",
+                  padding: "0 0.75rem",
+                  touchAction: "manipulation",
                 }}
               >
                 {content.cookieSettings}

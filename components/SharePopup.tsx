@@ -96,7 +96,7 @@ export const SharePopup: React.FC<SharePopupProps> = ({ onClose, url, title, ima
             >
                 <button
                     onClick={onClose}
-                    className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-xl bg-white/5 text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+                    className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-xl bg-white/5 text-white/70 transition-colors hover:bg-white/10 hover:text-white touch-manipulation after:absolute after:content-[''] after:-inset-1 after:rounded-xl"
                 >
                     <svg
                         width="16"

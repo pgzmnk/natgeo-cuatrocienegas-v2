@@ -18,6 +18,17 @@ const createMarkerElement = (location: LocationData, isSelected: boolean): HTMLD
     el.className = 'marker-with-label';
     el.style.display = 'flex';
     el.style.alignItems = 'center';
+    // Markers are the map's only spatial entry point into a story, and the row's
+    // height was set by its tallest child: a 24x24 dot beside a ~25px label, so
+    // ~26px of live target sitting directly on Mapbox's pan surface. A touch that
+    // landed a few pixels low was consumed as a drag and the story never opened —
+    // silently, which reads as "this pin isn't tappable".
+    //
+    // Vertical growth only. The Marker is anchor:'left' (transform translate(0,-50%))
+    // and the row is already alignItems:'center', so raising min-height expands the
+    // box symmetrically about the anchored centre: the dot and label do not move.
+    // Horizontal padding WOULD move the dot off its anchor.
+    el.style.minHeight = '44px';
     el.style.cursor = 'pointer';
     el.style.transition = 'transform 0.2s';
     if (isSelected) {

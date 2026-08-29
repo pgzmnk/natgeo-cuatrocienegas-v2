@@ -323,7 +323,7 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
                             u.searchParams.set('card', String(i + 1)); // 1-based in URL
                             setShareOpen({ url: u.toString(), title: item.year || 'Cuatro Ciénegas', image: item.image?.url ?? undefined });
                           }}
-                          className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/70 hover:text-white transition-all flex-shrink-0 cursor-pointer"
+                          className="relative w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/70 hover:text-white transition-all flex-shrink-0 cursor-pointer touch-manipulation after:absolute after:content-[''] after:-inset-1.5 after:rounded-full"
                           aria-label="Share"
                         >
                           <ShareIcon />
