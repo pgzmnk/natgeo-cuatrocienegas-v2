@@ -230,6 +230,16 @@ const FooterMap: FC<FooterMapProps> = ({ slice }) => {
         minHeight: "var(--app-height, 100vh)",
         background: "#000",
         boxSizing: "border-box",
+        // Flex column so the hint and the footer scrim occupy DISJOINT bands.
+        // Both used to be absolutely positioned — the hint centred on top:50%,
+        // the scrim pinned to bottom:0 — so nothing stopped them colliding, and
+        // once the CTA went full-width the button covered the middle line of the
+        // hint entirely ("Dive into / [button] / story" at 360x640). The scrim's
+        // height is content-driven and varies by locale and tap-target size, so
+        // no hardcoded offset can be correct in both en and es; making the two
+        // siblings in a column makes the separation structural instead.
+        display: "flex",
+        flexDirection: "column",
       }}
     >
       {/* Map fills the entire section */}
@@ -242,16 +252,28 @@ const FooterMap: FC<FooterMapProps> = ({ slice }) => {
       <div
         aria-hidden
         style={{
-          position: "absolute",
           // Desktop composition: the hint occupies the right 37.5%. On a 393px
           // phone that is 123px — about four characters at this type size, so
           // "story" broke mid-word into "stor" / "y". min() keeps the desktop
           // placement and guarantees at least 20rem of measure once the viewport
-          // is too narrow for it (on 1920 the first term still wins, unchanged).
-          left: "min(calc(50% + 12.5%), calc(100% - 20rem))",
-          right: "clamp(1.5rem, 5vw, 3rem)",
-          top: "50%",
-          transform: "translateY(-50%)",
+          // is too narrow for it. max() keeps a real left gutter below 320px,
+          // where calc(100% - 20rem) alone goes negative and clipped the first
+          // letter of every line ("ive into / ach site's / tory" at 280px).
+          marginLeft:
+            "min(calc(50% + 12.5%), max(clamp(1.5rem, 5vw, 3rem), calc(100% - 20rem)))",
+          marginRight: "clamp(1.5rem, 5vw, 3rem)",
+          // Take the band above the scrim and centre within it, rather than
+          // centring on the section and overlapping the scrim.
+          // 1 0 auto, and no min-height override: a flex item must NOT be
+          // allowed to shrink below its content here. With `flex:1 1 auto;
+          // min-height:0` the band shrank under the hint in short viewports and
+          // `align-items:center` then pushed the overflow out BOTH sides — the
+          // first line rendered above y=0 (top -95.8 at 667x375 es). Refusing to
+          // shrink makes the section grow past its min-height instead, which is
+          // the correct trade: a slightly taller last section beats clipped type.
+          flex: "1 0 auto",
+          display: "flex",
+          alignItems: "center",
           zIndex: 8,
           pointerEvents: "none",
           userSelect: "none",
@@ -274,7 +296,14 @@ const FooterMap: FC<FooterMapProps> = ({ slice }) => {
               margin: 0,
               fontFamily: "var(--font-bamba-bold, system-ui, sans-serif)",
               fontWeight: 700,
-              fontSize: "clamp(2rem, 5.5vw + 0.5rem, 4rem)",
+              // The width-only clamp ignored short viewports: in landscape the
+              // es string "Sumergete en la historia de cada sitio" rendered a
+              // 351.9px line box in a 234.9px column, running 53.1px past the
+              // right edge of an 851px viewport, and at 932x430 the block was
+              // 488.3px tall in a 430px section with the first line starting
+              // above y=0. The 9vh term caps it by height: 35.4px at 851x393,
+              // unchanged at 393x852 and unchanged at the 4rem desktop cap.
+              fontSize: "clamp(2rem, min(5.5vw + 0.5rem, 9vh), 4rem)",
               lineHeight: 1.1,
               letterSpacing: "0.02em",
               color: "var(--color-pink)",
@@ -297,12 +326,13 @@ const FooterMap: FC<FooterMapProps> = ({ slice }) => {
       {/* Footer content overlaid at the bottom with a gradient scrim */}
       <div
         style={{
-          position: "absolute",
-          bottom: 0,
-          left: 0,
-          right: 0,
+          // Was absolute/bottom:0; now the last item in the section's column,
+          // which is what guarantees it can never sit on top of the hint.
+          position: "relative",
           zIndex: 10,
-          padding: "3rem 2rem",
+          // Constant 3rem top/bottom took 324.4px — 82.5% of a 393px-tall
+          // landscape section — for a band that is mostly dimmed gradient.
+          padding: "clamp(1rem, 6vh, 3rem) 2rem",
           background:
             "linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.5) 60%, transparent 100%)",
         }}
