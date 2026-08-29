@@ -227,7 +227,7 @@ const FooterMap: FC<FooterMapProps> = ({ slice }) => {
       data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined}
       style={{
         position: "relative",
-        minHeight: "100vh",
+        minHeight: "var(--app-height, 100vh)",
         background: "#000",
         boxSizing: "border-box",
       }}
@@ -243,7 +243,12 @@ const FooterMap: FC<FooterMapProps> = ({ slice }) => {
         aria-hidden
         style={{
           position: "absolute",
-          left: "calc(50% + 12.5%)",
+          // Desktop composition: the hint occupies the right 37.5%. On a 393px
+          // phone that is 123px — about four characters at this type size, so
+          // "story" broke mid-word into "stor" / "y". min() keeps the desktop
+          // placement and guarantees at least 20rem of measure once the viewport
+          // is too narrow for it (on 1920 the first term still wins, unchanged).
+          left: "min(calc(50% + 12.5%), calc(100% - 20rem))",
           right: "clamp(1.5rem, 5vw, 3rem)",
           top: "50%",
           transform: "translateY(-50%)",
@@ -273,7 +278,9 @@ const FooterMap: FC<FooterMapProps> = ({ slice }) => {
               lineHeight: 1.1,
               letterSpacing: "0.02em",
               color: "var(--color-pink)",
-              overflowWrap: "break-word",
+              // normal, not break-word: a squeezed column should overflow or
+              // wrap between words, never split one.
+              overflowWrap: "normal",
               textShadow: "0 1px 3px rgba(0,0,0,0.35)",
             }}
           >
@@ -308,7 +315,7 @@ const FooterMap: FC<FooterMapProps> = ({ slice }) => {
               href={`/${locale}/${mapLocale}`}
               label={content.unfurlMap}
               ariaLabel={content.unfurlMapAria}
-              className="inline-flex w-auto max-w-full mx-auto justify-center sm:justify-center"
+              className="w-full sm:inline-flex sm:w-auto max-w-full mx-auto justify-center"
             />
           </div>
 
