@@ -173,9 +173,34 @@ const FooterMap: FC<FooterMapProps> = ({ slice }) => {
           style: "mapbox://styles/pliniofused/cmgihmkc4002t01qnauk54yxg",
           center: CUATRO_CIENEGAS_CENTER,
           zoom: FOOTER_MAP_ZOOM,
-          scrollZoom: false,
+          // The footer map is decorative: a backdrop for the CTA with clickable
+          // pins. It has no controls, no reset, and nothing anywhere in this
+          // slice calls setCenter/flyTo/setZoom, so any camera the user moves
+          // is moved permanently.
+          //
+          // It also fills the whole last screen (measured 393x852 = 100% of the
+          // viewport on an iPhone 15). With interaction on, Mapbox attached
+          // dragPan, dragRotate, touchZoomRotate and touchPitch — `scrollZoom:
+          // false` alone left every one of those at its enabled default — so
+          // every swipe on the final screen panned the basemap sideways while
+          // Lenis scrolled the page vertically: two handlers acting on one
+          // gesture. Measured: a drag starting on the map produced 11 of 11
+          // touchmove events with defaultPrevented === true, against 0 of 10
+          // for the identical drag starting on the footer scrim. Panning is
+          // also what dragged pins off-screen, where .mapboxgl-map's own
+          // overflow:hidden sheared their labels off at the screen edge.
+          //
+          // A CSS `touch-action` fix does NOT work here and was tested: with
+          // the Mapbox touch classes stripped and touch-action computing to
+          // `auto`, the page still moved 0px and 14 of 14 touchmoves were
+          // preventDefault'd, because DragPanHandler calls preventDefault in JS
+          // regardless of touch-action. Only turning the handlers off works.
+          //
+          // Marker clicks are unaffected: each pin is a DOM element carrying
+          // its own click listener (see syncArticleMarkers above), not a
+          // Mapbox map event.
+          interactive: false,
           attributionControl: false,
-          interactive: true,
         });
 
         map.on("load", () => {
