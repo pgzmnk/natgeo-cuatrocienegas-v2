@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { scrollToElement } from '@/utils/scrollTo';
 
@@ -138,6 +138,34 @@ export default function SectionNav() {
     return () => window.removeEventListener('pinned:wheel', onPinnedWheel);
   }, [isHomePage]);
 
+  // ── Mobile rail: reveal while scrolling, fade out when idle ───────────────
+  // The desktop rail can afford to sit there permanently; a phone cannot. The
+  // rail fades in the moment the page moves and fades out ~1.2s after it stops,
+  // so it is present exactly while the user is travelling and invisible during
+  // the full-bleed photography in between.
+  const [revealed, setRevealed] = useState(false);
+  // Separate from `revealed` so that touching or focusing the rail holds it open
+  // regardless of the idle timer — otherwise it can fade out from under a thumb
+  // that is still choosing a destination.
+  const [held, setHeld] = useState(false);
+  const hideTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!isHomePage) return;
+    const onScroll = () => {
+      setRevealed(true);
+      if (hideTimer.current !== null) window.clearTimeout(hideTimer.current);
+      hideTimer.current = window.setTimeout(() => setRevealed(false), 1200);
+    };
+    // Lenis drives the real document scroll, so window scroll events fire
+    // normally and no library hook is needed here.
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (hideTimer.current !== null) window.clearTimeout(hideTimer.current);
+    };
+  }, [isHomePage]);
+
   const handleClick = (section: Section) => {
     scrollToElement(section.el);
 
@@ -152,7 +180,81 @@ export default function SectionNav() {
 
   if (!isHomePage || sections.length === 0) return null;
 
+  const railOpen = revealed || held;
+
   return (
+    <>
+      {/* ── Mobile rail ──────────────────────────────────────────────────────
+          Right edge rather than the desktop rail's left edge: on a phone this
+          is the thumb side, and the left edge is where iOS's back-swipe lives.
+          Inset from the very edge so a horizontal drag starting on the rail is
+          not competing with the system edge gesture.
+
+          Each row is a 44x44 target holding a 6px dot, so the hit area meets the
+          44px minimum without the dots themselves becoming heavy. Eight rows is
+          352px, vertically centred — clear of the navbar above and of the fixed
+          map CTA at the bottom of the first viewport.
+
+          Hidden state is opacity + pointer-events, never `display`, so the nav
+          stays in the accessibility tree and keyboard focus can still reach it;
+          focus-within brings it back visually and re-enables pointer events. */}
+      <nav
+        aria-label="Section navigation"
+        className={`
+          md:hidden fixed right-1 top-1/2 -translate-y-1/2 z-50
+          flex flex-col items-end
+          transition-opacity duration-300 motion-reduce:transition-none
+          focus-within:opacity-100 focus-within:pointer-events-auto
+          ${railOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}
+        `}
+        onTouchStart={() => setHeld(true)}
+        onTouchEnd={() => setHeld(false)}
+        onTouchCancel={() => setHeld(false)}
+      >
+        {sections.map((section) => {
+          const { id, label } = section;
+          const isActive = activeId === id;
+          return (
+            <button
+              key={id}
+              onClick={() => handleClick(section)}
+              onFocus={() => setHeld(true)}
+              onBlur={() => setHeld(false)}
+              aria-label={label}
+              aria-current={isActive ? 'true' : undefined}
+              className="relative h-11 w-11 flex items-center justify-end pr-2 cursor-pointer"
+              style={{ touchAction: 'manipulation' }}
+            >
+              {/* Label for the active section only — sits to the LEFT of the
+                  rail and is absolutely positioned, so revealing it never
+                  shifts the dots. */}
+              <span
+                className={`
+                  absolute right-full mr-2 px-2.5 py-1 rounded-md
+                  bg-black/70 backdrop-blur-sm
+                  font-bamba-bold text-[0.6875rem] leading-none tracking-wide
+                  text-[var(--color-pink)] whitespace-nowrap pointer-events-none
+                  transition-opacity duration-200 motion-reduce:transition-none
+                  ${isActive ? 'opacity-100' : 'opacity-0'}
+                `}
+              >
+                {label}
+              </span>
+              <span
+                className={`
+                  block rounded-full pointer-events-none
+                  transition-all duration-300 motion-reduce:transition-none
+                  ${isActive
+                    ? 'h-2.5 w-2.5 bg-white shadow-[0_0_0_3px_rgba(0,0,0,0.35)]'
+                    : 'h-1.5 w-1.5 bg-white/45 shadow-[0_0_0_2px_rgba(0,0,0,0.3)]'
+                  }
+                `}
+              />
+            </button>
+          );
+        })}
+      </nav>
+
     <nav
       aria-label="Section navigation"
       className="fixed left-0 top-1/2 -translate-y-1/2 z-50 hidden md:flex flex-col items-center py-3 gap-1 bg-black/20 backdrop-blur-sm rounded-r-md"
@@ -216,5 +318,6 @@ export default function SectionNav() {
         );
       })}
     </nav>
+    </>
   );
 }
