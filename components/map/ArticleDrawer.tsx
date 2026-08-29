@@ -29,8 +29,13 @@ const OPEN_TWEEN = { type: "tween" as const, duration: 2.0, ease: [0.16, 1, 0.3,
 const DESKTOP_INSET_W = '33vw';
 const DESKTOP_FULL_W = '80vw';
 
-// Mobile: inset = peek state, full = 70vh so collapse button stays below navbar
-const MOBILE_INSET_H = '40vh';
+// Mobile: inset = peek state, full = 70vh so collapse button stays below navbar.
+// 40vh (267px on a 375x667 phone) was consumed almost entirely by the hero image
+// and title block — 260.6px of the 266.8px window — so no story card was ever
+// visible without scrolling a sheet that gives no hint it scrolls. The landing
+// panel also cannot be expanded: Map3DClient passes maxState='inset', which
+// disables the expand tab, making the peek height the only height it ever has.
+const MOBILE_INSET_H = '52vh';
 const MOBILE_FULL_H = '70vh';
 
 const SHADOW = '-16px 0 48px rgba(0,0,0,0.32), -4px 0 16px rgba(0,0,0,0.18), 0 12px 32px rgba(0,0,0,0.18)';

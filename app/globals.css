@@ -325,7 +325,7 @@ body {
   margin: 0 0 0.8rem;
   color: var(--color-beige);
   font-family: var(--font-switzer);
-  font-size: 10px;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;

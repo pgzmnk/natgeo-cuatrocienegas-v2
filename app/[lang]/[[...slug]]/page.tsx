@@ -15,8 +15,9 @@ import ScrollToSection from "@/components/ScrollToSection";
 import WebflowRichText from "@/components/WebflowRichText";
 import SectionNav from "@/components/layout/SectionNav";
 import { articleJsonLd } from "@/lib/jsonLd";
+import { redirect } from 'next/navigation';
+import { mapPath } from '@/lib/mapRoute';
 
-import MapPage from "@/app/[lang]/map/page";
 
 
 type PageParams = {
@@ -125,9 +126,24 @@ export default async function Page({ params: paramsPromise }: PageProps) {
 
     const { docType, uid } = getDocumentType(slug, lang as SimpleLocale);
 
-    // Handle map page early - MapPage handles its own data fetching
+    // This branch is unreachable in practice and must not import the map page.
+    //
+    // getDocumentType returns MAP only for the slug ['map'], and app/[lang]/map is
+    // a concrete route segment, which Next always resolves ahead of this optional
+    // catch-all — so /[lang]/map never arrives here. (/es/mapa is rewritten onto
+    // /es/map in next.config beforeFiles, so it lands on the concrete route too.)
+    //
+    // It mattered because rendering <MapPage> put components/map/Map3DClient.tsx
+    // into this route's client reference manifest, and with it mapbox-gl,
+    // mapbox-3d-tiles and three — roughly 794 KB gzip of map engine shipped to
+    // /en, /es and every article route, none of which ever execute it. A dynamic
+    // `await import()` does not help: the App Router still registers client
+    // components reached that way in the parent route's graph.
+    //
+    // Redirecting rather than deleting keeps the behaviour correct if routing
+    // precedence ever changes, and references no map module at all.
     if (docType === PrismicDocumentType.MAP) {
-        return <MapPage params={paramsPromise} />;
+        redirect(mapPath(lang as SimpleLocale));
     }
 
     let page;

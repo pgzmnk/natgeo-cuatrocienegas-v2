@@ -286,7 +286,7 @@ const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale, containerRef, c
     const shareTitle = asText(data.article_title) || 'Cuatro Ciénegas';
 
     return (
-        <section ref={sectionRef} className="relative min-h-screen w-full overflow-visible" role="banner" aria-label="Article hero section">
+        <section ref={sectionRef} className="relative min-h-[100svh] w-full overflow-visible" role="banner" aria-label="Article hero section">
             {backgroundImageSrc && (
                 <>
                     <div className="absolute inset-0 z-10">
@@ -308,7 +308,7 @@ const ArticleHero: React.FC<ArticleHeroProps> = ({ data, locale, containerRef, c
                 </div>
             )}
 
-            <div className="relative z-20 min-h-screen flex flex-col justify-center items-center px-4 sm:px-6 lg:px-8 text-center">
+            <div className="relative z-20 min-h-[100svh] flex flex-col justify-center items-center px-4 sm:px-6 lg:px-8 text-center">
                 {isFilled.richText(data.article_title) && (
                     <motion.div className="mb-6 sm:mb-8 lg:mb-12 max-w-7xl w-full" style={{ y: titleY }}>
                         <PrismicRichText

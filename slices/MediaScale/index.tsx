@@ -33,7 +33,7 @@ const getYouTubeVideoId = (url: string): string | null => {
 const MediaScale: FC<MediaScaleProps> = ({ slice }) => {
   const containerRef = useRef<HTMLElement>(null);
   const revealRef = useRef<HTMLDivElement>(null);
-  const { windowWidth, windowHeight } = useWindowSize();
+  const { windowWidth } = useWindowSize();
   const { locale } = useLocale();
 
   const centerPhrase = slice.primary.center_phrase;
@@ -62,10 +62,13 @@ const MediaScale: FC<MediaScaleProps> = ({ slice }) => {
     return () => { trigger.kill(); };
   }, []);
 
+  // Width only. windowHeight changes every time the mobile URL bar moves, which
+  // forced a full ScrollTrigger.refresh() mid-scroll on phones. The trigger below
+  // uses invalidateOnRefresh, so it still re-measures on the refreshes that do run.
   useEffect(() => {
     const timeoutId = setTimeout(() => ScrollTrigger.refresh(), 100);
     return () => clearTimeout(timeoutId);
-  }, [windowWidth, windowHeight]);
+  }, [windowWidth]);
 
   if (!shouldRenderContent) {
     return (
