@@ -1,5 +1,5 @@
 import { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { asImageSrc, asText } from "@prismicio/client";
 import { SliceZone } from "@prismicio/react";
 import { Suspense } from "react";
@@ -15,9 +15,8 @@ import ScrollToSection from "@/components/ScrollToSection";
 import WebflowRichText from "@/components/WebflowRichText";
 import SectionNav from "@/components/layout/SectionNav";
 import { articleJsonLd } from "@/lib/jsonLd";
-import { redirect } from 'next/navigation';
-import { mapPath } from '@/lib/mapRoute';
 
+import { mapPath } from '@/lib/mapRoute';
 
 
 type PageParams = {
