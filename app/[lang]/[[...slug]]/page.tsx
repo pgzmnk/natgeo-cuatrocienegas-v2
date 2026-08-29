@@ -17,6 +17,7 @@ import SectionNav from "@/components/layout/SectionNav";
 import { articleJsonLd } from "@/lib/jsonLd";
 
 import MapPage from "@/app/[lang]/map/page";
+import HeroMapCta from '@/components/landing/HeroMapCta';
 
 
 type PageParams = {
@@ -146,6 +147,7 @@ export default async function Page({ params: paramsPromise }: PageProps) {
                 <SectionNav />
                 <ScrollToSection />
                 <SliceZone slices={page.data.slices} components={components} />
+                <HeroMapCta />
             </main>
         );
     }
