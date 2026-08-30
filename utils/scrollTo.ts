@@ -10,12 +10,13 @@ interface WindowWithLenis extends Window {
  * scrollIntoView() bypasses Lenis and the scroll position gets overridden back
  * to wherever Lenis thinks the page should be.
  */
-export function scrollToElement(el: Element): void {
-  const top = el.getBoundingClientRect().top + window.scrollY;
+export function scrollToElement(el: Element, offset = 0): void {
+  const top = el.getBoundingClientRect().top + window.scrollY + offset;
   const lenis = (window as WindowWithLenis).lenis;
   if (lenis) {
     lenis.scrollTo(top, { duration: 1.2 });
   } else {
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (offset) window.scrollBy(0, offset);
   }
 }
