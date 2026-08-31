@@ -1,37 +1,145 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🏜️ Cuatro Ciénegas — *Ancient Archives, Modern Thirst*
 
-## Getting Started
+Interactive scrollytelling for **National Geographic** about water loss in the Cuatro Ciénegas basin, Coahuila, Mexico. A scroll-driven narrative wrapped around a 3D photogrammetry map and six long-form articles.
 
-First, run the development server:
+🌐 **Live:** [cienegas.org](https://cienegas.org) · 🇬🇧 `/en` · 🇪🇸 `/es`
+
+> 📖 **Coding agents and anyone making changes: read [`CONTEXT.md`](./CONTEXT.md) first.** It is the source of truth for schemas, fragile files, and known gaps. This README is the orientation; that file is the contract.
+
+---
+
+## 🚀 Quickstart
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local     # then fill in the values below
+npm run dev                    # → http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 🔑 Environment
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variable | Purpose | Required |
+|---|---|---|
+| `NEXT_PUBLIC_MAPBOX_TOKEN` | Mapbox GL basemap + tilesets | ✅ maps are blank without it |
+| `WEBFLOW_API_TOKEN` | Fetches article rich-text bodies | ✅ articles render empty without it |
+| `WEBFLOW_COLLECTION_ID` | Which Webflow collection to read | ✅ |
+| `SITE_PASSWORD` | Gates the site pre-launch | ➖ optional |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Prismic is read via the public API — no token needed for reads.
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
+## 🧱 Stack
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Layer | Tech |
+|---|---|
+| 🖼️ Framework | Next.js **16** (App Router) · React **19** · TypeScript |
+| 📐 Structure CMS | **Prismic** — slices are page sections |
+| ✍️ Article bodies | **Webflow** — rich-text HTML only |
+| 🎨 Styling | **Tailwind v4** — tokens in `app/globals.css` `@theme` |
+| 🎬 Scroll animation | **GSAP** + ScrollTrigger + SplitText *(premium — needs a license)* |
+| 🪄 Smooth scroll | **Lenis** — global `window.lenis`, bridged to ScrollTrigger's RAF |
+| 🗺️ Map | **Mapbox GL v3** + **Three.js** via `mapbox-3d-tiles` |
+| 🌍 i18n | Custom (`i18n.ts`) — `en` / `es` |
+| ▲ Hosting | Vercel |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## 🏗️ Architecture
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Two CMSs, on purpose
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-# natgeo_cuatro_cienegas_sandbox
+The single most surprising thing about this repo. **Prismic owns page structure; Webflow owns article prose.**
+
+```mermaid
+flowchart LR
+  P["📦 Prismic<br/>slices, schemas, nav"] --> R["🧭 app/[lang]/[[...slug]]<br/>universal router"]
+  W["✍️ Webflow<br/>article rich text"] --> R
+  R --> S["🧩 SliceZone<br/>13 slice components"]
+  R --> M["🗺️ Map3DClient<br/>Mapbox + Three.js"]
+  S --> V["🖥️ Rendered page"]
+  M --> V
+```
+
+### 🧭 Routing — one file dispatches everything
+
+`app/[lang]/[[...slug]]/page.tsx` reads the slug, resolves a document type, and dispatches:
+
+| URL | Document | Renders |
+|---|---|---|
+| `/[lang]` | `home_page` singleton | `<SliceZone>` |
+| `/[lang]/articles/[uid]` | `article_post` | `ArticleHero` + `<SliceZone>` + Webflow body |
+| `/[lang]/map` | — | `Map3DClient` *(concrete route, bypasses SliceZone)* |
+| anything else | `page` | `<SliceZone>` |
+
+🇪🇸 **Localized segments:** `articles` → `artículos`, `map` → `mapa`. `/es/mapa` is rewritten onto the real route in `next.config.ts` `beforeFiles`, with a permanent redirect the other way so there's exactly one canonical URL. All of it goes through `lib/mapRoute.ts` — **don't hardcode the segment anywhere else.**
+
+⚠️ The catch-all's `MAP` branch `redirect()`s rather than rendering the map. That is deliberate: rendering it there pulled `mapbox-gl` + `three` into every non-map route's client bundle (**+762 KB gzip**). A dynamic `import()` does *not* help — the App Router still registers client components reached that way.
+
+### 🧩 Slices
+
+13 components in `slices/`, registered in `slices/index.ts` (**generated by Slice Machine — don't hand-edit**).
+
+**Rule: slices are deliberately isolated.** Minimal cross-slice reuse, no shared state between them. This is a design decision, not drift — it keeps a CMS editor's rearrangement from breaking anything.
+
+Every slice carries `nav_title` + `nav_icon`, which `components/layout/SectionNav.tsx` reads to build the section rail (left on desktop, right on mobile).
+
+### 🪄 Scroll — the fragile core
+
+`animations/SmoothScrolling.tsx` boots Lenis, exposes `window.lenis`, and drives GSAP from the same RAF loop.
+
+- 📍 **Always scroll via `utils/scrollTo.ts`**, never `scrollIntoView()` — Lenis will yank the position back.
+- 📌 Three slices pin: `Sequence` (its own 500vh GSAP pin) plus `BlockSequence` and `HorizontalScroll` (via `hooks/usePinnedScroll.ts`). Inside a pin, scroll position ≠ document position, and wheel/touch are `preventDefault`ed — so `scroll` listeners go silent. The two `usePinnedScroll` slices broadcast **`pinned:wheel`**; listen for that instead. `Sequence` does not emit it.
+
+---
+
+## 🚫 Do not touch without care
+
+| File | Why |
+|---|---|
+| `components/map/Map3DClient.tsx` | 1,400 lines of Mapbox + Three.js lifecycle |
+| `animations/SmoothScrolling.tsx` | Lenis ↔ ScrollTrigger bridge |
+| `hooks/usePinnedScroll.ts` | Pin math for three slices |
+| `public/theatre/*.json` | Animation keyframes |
+| `slices/index.ts` | Slice Machine output |
+| `customtypes/` | Prismic schemas — changing these breaks live content |
+| `app/globals.css` | Shared; serialize changes across branches |
+
+---
+
+## 🧪 Commands
+
+```bash
+npm run dev            # 🔥 dev server
+npm run build          # 📦 production build
+npm start              # ▶️  serve the build
+npm run lint           # 🧹 eslint
+npx tsc --noEmit       # 🔍 typecheck
+npm run test:e2e       # 🎭 playwright
+npm run slicemachine   # 🧩 slice editor → http://localhost:9999
+```
+
+---
+
+## 📂 Where things live
+
+```
+app/[lang]/            🧭 routes — [[...slug]] is the universal router
+slices/                🧩 Prismic slice components (13)
+components/map/        🗺️ Map3DClient, ArticleDrawer, LandingPanel*
+components/layout/      Navbar, Footer, SectionNav
+animations/            🪄 Lenis + GSAP setup
+lib/  utils/  hooks/    shared logic (mapRoute, scrollTo, webflow)
+CONTEXT.md             📖 source of truth — read before changing anything
+CONTEXT-ISSUES/        📋 per-issue scoping docs (NAT-XX)
+```
+
+---
+
+## 🤝 Contributing
+
+1. 📖 Read `CONTEXT.md`, then the relevant `CONTEXT-ISSUES/NAT-XX-*.md`.
+2. 🌿 Branch from `main`; one concern per PR.
+3. ✅ `tsc --noEmit` clean and `eslint` no worse than `main` before pushing.
+4. 📱 Check **375 / 393 / 768 / 1440** and both locales — Spanish strings run longer and have caught real layout bugs.
+5. 🔗 Vercel builds a preview per PR; paste the link in the description.
