@@ -12,6 +12,7 @@ import { ViewTransitions } from "next-view-transitions";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/jsonLd";
 import { isMapPathname } from '@/lib/mapRoute';
 import GsapConfig from '@/animations/GsapConfig';
+import ScrollAnchor from '@/animations/ScrollAnchor';
 
 type Params = Promise<{ lang: string }>;
 
@@ -134,6 +135,7 @@ export default async function LangLayout({ children, params }: LayoutProps) {
                 {!isMapPage && !isHomePage && !isDemoPage && <Footer locale={lang as SimpleLocale} />}
                 {!isMapPage && !isThreePage && <SmoothScroller />}
                 {!isThreePage && <GsapConfig />}
+                {!isThreePage && <ScrollAnchor />}
                 <PrismicPreview repositoryName={repositoryName} />
             </div>
         </ViewTransitions>
