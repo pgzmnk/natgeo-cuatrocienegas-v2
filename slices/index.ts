@@ -14,5 +14,6 @@ export const components = {
   media_overlay: dynamic(() => import("./MediaOverlay")),
   media_scale: dynamic(() => import("./MediaScale")),
   sequence: dynamic(() => import("./Sequence")),
+  text_image: dynamic(() => import("./TextImage")),
   two_columns: dynamic(() => import("./TwoColumns")),
 };
