@@ -274,7 +274,15 @@ const HorizontalScroll: FC<HorizontalScrollProps> = ({ slice }) => {
 
   return (
     <section ref={containerRef} className="relative w-full bg-black" data-slice-type={slice.slice_type} data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined} data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url ?? undefined} style={{ height: '200vh', isolation: 'isolate' }}>
-      <div ref={innerRef} className="relative w-full overflow-hidden" style={{ height: '100dvh' }}>
+      {/* overflow-clip, not overflow-hidden: `hidden` made this a scroll container
+          with 3147px of hidden horizontal range at 393px, so focusing any
+          off-screen card control (Tab, or any assistive-tech focus move) set
+          scrollLeft 0 -> 414 and shifted the whole track 414px left with no way
+          to get it back — wheel and scroll-away-and-return both left it there.
+          `clip` clips identically but creates no scroll container, so there is
+          no scrollLeft for focus to move. The 20 line-mask-* elements on this
+          same page already use overflow: clip and are provably immune. */}
+      <div ref={innerRef} className="relative w-full overflow-clip" style={{ height: '100dvh' }}>
         <div ref={overlayRef} className="absolute inset-0 bg-black z-50 pointer-events-none" />
 
         <div className="absolute inset-0 flex items-center justify-center pt-[96px] sm:pt-[112px] pb-10">

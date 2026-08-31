@@ -28,7 +28,14 @@ const createArticleMarkerEl = (loc: LocationData): HTMLDivElement => {
   const label = document.createElement("div");
   label.textContent = loc.title || loc.name;
   label.style.cssText =
-    "margin-left:6px;padding:6px 10px;background:rgba(0,0,0,0.82);color:#FFE8E8;border-radius:4px;font-size:24px;font-weight:600;line-height:1.1;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.22);transition:all 0.2s;font-family:var(--font-averia-serif-libre,serif);";
+    // 24px was already a deliberate halving of an earlier 48px, but it did not
+    // go far enough: rendered markers measured 192-302px wide, i.e. 49-77% of a
+    // 393px phone, and the peer slice renders the same strings at 11px. The
+    // label is anchored to the RIGHT of its pin (Marker anchor:"left"), so an
+    // over-wide label is what pushes text off the map, where .mapboxgl-map's own
+    // overflow:hidden shears it at the screen edge. Cap the width and ellipsize
+    // rather than let one pin claim three quarters of the viewport.
+    "margin-left:6px;padding:6px 10px;background:rgba(0,0,0,0.82);color:#FFE8E8;border-radius:4px;font-size:clamp(13px,3.4vw,24px);font-weight:600;line-height:1.1;white-space:nowrap;max-width:min(60vw,220px);overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 6px rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.22);transition:all 0.2s;font-family:var(--font-averia-serif-libre,serif);";
 
   el.addEventListener("mouseenter", () => {
     dot.style.transform = "scale(1.2)";
@@ -45,7 +52,11 @@ const createArticleMarkerEl = (loc: LocationData): HTMLDivElement => {
 };
 
 const CUATRO_CIENEGAS_CENTER: [number, number] = [-102.113834, 26.875622];
-const FOOTER_MAP_ZOOM = 12;
+// The 8 enabled pins span 13.30km; zoom 12 shows about 6.70km, so three pins sat
+// entirely off-screen at rest and only 3 of 8 labels were fully legible. 10.3
+// covers the full spread with margin. This is the framing of a decorative
+// backdrop, not a navigation surface — the pins are duplicated by the Unfurl CTA.
+const FOOTER_MAP_ZOOM = 10.3;
 
 const footerContent = {
   en: {
