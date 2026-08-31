@@ -1335,8 +1335,23 @@ export const Map3DClient: React.FC<Map3DClientProps> = ({ articles, lang, landin
         <div
             className="w-full flex flex-col relative bg-black/90 overflow-hidden"
             style={{
+                // `--app-height` is 100dvh wherever dvh is supported (globals.css
+                // :188-197), which is already the correct "visible viewport, whatever
+                // the browser chrome is doing" value.
+                //
+                // `min-height: -webkit-fill-available` used to sit under it, and the
+                // two disagree: html carries `height: -webkit-fill-available` too, and
+                // in Safari that resolves to the LARGE viewport — the height with the
+                // toolbars hidden. A min-height taken from it therefore wins over the
+                // dvh height whenever the chrome is actually showing, and the map
+                // container ends up taller than the window it lives in. The surplus is
+                // what produced a vertical scroll on the map component, which both
+                // competes with Mapbox's own wheel-zoom and shifts the map in the page.
+                //
+                // Dropping it leaves one height source instead of two that contradict
+                // each other. Also removes the last consumer of the mixed
+                // vh/-webkit-fill-available sizing flagged during the mobile audit.
                 height: "var(--app-height, 100vh)",
-                minHeight: "-webkit-fill-available",
                 boxSizing: "border-box",
                 touchAction: "pan-x pan-y pinch-zoom",
                 padding: "8px",
