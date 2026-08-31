@@ -14,6 +14,7 @@ import ScrollToHash from "@/components/ScrollToHash";
 import ScrollToSection from "@/components/ScrollToSection";
 import WebflowRichText from "@/components/WebflowRichText";
 import SectionNav from "@/components/layout/SectionNav";
+import HeroMapCta from '@/components/landing/HeroMapCta';
 import { articleJsonLd } from "@/lib/jsonLd";
 
 import MapPage from "@/app/[lang]/map/page";
@@ -146,6 +147,7 @@ export default async function Page({ params: paramsPromise }: PageProps) {
                 <SectionNav />
                 <ScrollToSection />
                 <SliceZone slices={page.data.slices} components={components} />
+                <HeroMapCta />
             </main>
         );
     }

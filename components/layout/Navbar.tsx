@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { motion, useScroll, useMotionValueEvent } from 'motion/react';
+import React from 'react';
+import { motion } from 'motion/react';
 import { PrismicNextImage } from '@prismicio/next';
 import TransitionLink from '@/animations/TransitionLink';
 import LanguageSwitch from '@/components/LanguageSwitch';
@@ -27,44 +27,21 @@ const Navbar: React.FC<NavbarProps> = ({ settings }) => {
     const isHomePage = pathSegments.length === 1; // Only locale segment
     const isMapPage = isMapSegment(pathSegments[1]);
 
-    const [isVisible, setIsVisible] = useState(true);
-    const { scrollY } = useScroll();
-    const lastScrollY = React.useRef(0);
-
-    useMotionValueEvent(scrollY, "change", (latest) => {
-        const previous = lastScrollY.current;
-        const delta = latest - previous;
-
-        // Always show at the top
-        if (latest <= 50) {
-            setIsVisible(true);
-            lastScrollY.current = latest;
-            return;
-        }
-
-        // Only react to meaningful scroll changes (threshold of 5px)
-        if (Math.abs(delta) < 5) return;
-
-        if (delta > 0 && latest > 100) {
-            // Scrolling down and past threshold
-            setIsVisible(false);
-        } else if (delta < 0) {
-            // Scrolling up
-            setIsVisible(true);
-        }
-
-        lastScrollY.current = latest;
-    });
-
-    // Listen for pinned section wheel events (where scrollY doesn't change)
-    React.useEffect(() => {
-        const onPinnedWheel = (e: Event) => {
-            const { up } = (e as CustomEvent).detail;
-            setIsVisible(up);
-        };
-        window.addEventListener('pinned:wheel', onPinnedWheel);
-        return () => window.removeEventListener('pinned:wheel', onPinnedWheel);
-    }, []);
+    // The header renders visible, with no entrance animation and no hide-on-scroll.
+    //
+    // It previously carried initial={{y:-100,opacity:0}} and derived its visible
+    // state entirely from framer's animate prop. Measured on a production build,
+    // the header stayed at the server-rendered initial — opacity:0,
+    // translateY(-100px), getAnimations() empty at 300ms/1s/3s/6s — so the only
+    // persistent route to the map was never painted. Making visibility depend on
+    // an animation running means the primary navigation disappears whenever
+    // hydration is slow, fails, or is disabled.
+    //
+    // Hide-on-scroll went with it. It buys back reading space on long text pages,
+    // but this is a 48px floating button cluster over a 19,432px one-way
+    // narrative: one downward scroll hid the map route for the rest of the page,
+    // and scroll restoration replaying a saved position arrived as a single large
+    // positive delta that latched it hidden at rest with no user input.
 
     const navigateWithTransition = React.useCallback((href: string) => {
         if (!document.startViewTransition) {
@@ -97,7 +74,7 @@ const Navbar: React.FC<NavbarProps> = ({ settings }) => {
                 </motion.div>
             )}
             
-            <motion.header className={`fixed left-4 w-full py-3 md:py-6 pl-3 lg:pl-6 pr-6 lg:pr-12 z-[var(--z-nav)] ${isHomePage ? 'top-8 md:top-10' : 'top-2 md:top-4'} ${isMapPage ? 'pointer-events-none' : ''}`} style={isHomePage || isMapPage ? undefined : { mixBlendMode: 'difference' }} initial={{ y: -100, opacity: 0 }} animate={{ y: 0, opacity: isVisible ? 1 : 0 }} transition={{ duration: 0.6, ease: "easeOut" }}>
+            <motion.header className={`fixed inset-x-4 w-auto py-3 md:py-6 pl-3 lg:pl-6 pr-6 lg:pr-12 z-[var(--z-nav)] ${isHomePage ? 'top-8 md:top-10' : 'top-2 md:top-4'} ${isMapPage ? 'pointer-events-none' : ''}`} >
                 <nav className="flex items-center justify-between w-full gap-4">
                 <TransitionLink href={`/${locale}`} className={`flex items-center focus:outline-none ${isMapPage ? 'pointer-events-none select-none opacity-0' : ''} ${settings.data.site_logo?.url ? 'pointer-events-none opacity-0' : ''}`} aria-label={`${settings.data.site_title} - Home`} aria-hidden={settings.data.site_logo?.url ? true : undefined} tabIndex={settings.data.site_logo?.url ? -1 : undefined}>
                     {settings.data.site_logo?.url ? (
