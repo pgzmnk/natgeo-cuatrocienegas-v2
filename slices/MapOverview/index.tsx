@@ -465,7 +465,6 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
           onClick={handleExplore}
           label={t.unfurlMap}
           ariaLabel={t.unfurlMapAria}
-          labelClassName="text-sm"
           className="mt-2 w-full sm:w-fit justify-center sm:justify-start"
         />
       </div>

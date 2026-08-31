@@ -40,8 +40,14 @@ function SummaryContent({ expanded, onExpand, summary, moreLabel }: SummaryProps
                     type="button"
                     onClick={onExpand}
                     style={{
-                        marginTop: '6px',
-                        padding: 0,
+                        // 29x18 was the smallest target in the product and the only
+                        // one short on both axes, at the lower-left of a bottom sheet —
+                        // the far side of a right-handed thumb arc. The negative margin
+                        // plus padding grows the hit box to 45x44 while the glyph stays
+                        // visually 6px below the paragraph and left-aligned with it.
+                        marginTop: '-7px',
+                        padding: '13px 16px 13px 0',
+                        touchAction: 'manipulation',
                         border: 'none',
                         background: 'none',
                         fontFamily: 'var(--font-switzer, sans-serif)',

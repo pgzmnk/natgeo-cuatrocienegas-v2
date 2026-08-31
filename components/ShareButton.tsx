@@ -57,7 +57,7 @@ export const ShareButton: React.FC<ShareButtonProps> = ({ url, title, image, ove
     };
 
     const baseClass =
-        'inline-flex items-center gap-2 rounded-xl px-3 py-2 font-switzer text-xs font-medium tracking-wide transition-colors pointer-events-auto touch-manipulation cursor-pointer';
+        'inline-flex items-center gap-2 rounded-xl px-3 py-2 min-h-[44px] font-switzer text-xs font-medium tracking-wide transition-colors pointer-events-auto touch-manipulation cursor-pointer';
     const className = showCopied
         ? `${baseClass} bg-emerald-500/15 text-emerald-100 border border-emerald-400/25`
         : overlay

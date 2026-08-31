@@ -110,12 +110,12 @@ const Footer: React.FC<FooterProps> = ({ locale }) => {
                     <h3 className="font-bold text-sm tracking-wider mb-6" style={{ color: headingColor }}>
                         {content.privacyTitle}
                     </h3>
-                    <nav className="flex flex-col sm:flex-row gap-4 sm:gap-8 items-center">
+                    <nav className="flex flex-col sm:flex-row gap-y-2 sm:gap-y-0 sm:gap-x-8 items-center">
                         <a
                             href={content.termsUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-sm hover:underline transition-all"
+                            className="inline-flex items-center justify-center min-h-[44px] px-3 text-sm hover:underline transition-all"
                             style={{ color: linkColor }}
                         >
                             {content.termsOfUse}
@@ -124,7 +124,7 @@ const Footer: React.FC<FooterProps> = ({ locale }) => {
                             href={content.privacyUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-sm hover:underline transition-all"
+                            className="inline-flex items-center justify-center min-h-[44px] px-3 text-sm hover:underline transition-all"
                             style={{ color: linkColor }}
                         >
                             {content.privacyPolicy}
@@ -133,7 +133,7 @@ const Footer: React.FC<FooterProps> = ({ locale }) => {
                             href={content.cookiesUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-sm hover:underline transition-all cursor-pointer"
+                            className="inline-flex items-center justify-center min-h-[44px] px-3 text-sm hover:underline transition-all cursor-pointer"
                             style={{ color: linkColor }}
                         >
                             {content.cookieSettings}
