@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { scrollToElement } from '@/utils/scrollTo';
 
@@ -138,8 +138,77 @@ export default function SectionNav() {
     return () => window.removeEventListener('pinned:wheel', onPinnedWheel);
   }, [isHomePage]);
 
-  const handleClick = (section: Section) => {
-    scrollToElement(section.el);
+  // ── Mobile rail: reveal while scrolling, fade out when idle ───────────────
+  // The desktop rail can afford to sit there permanently; a phone cannot. The
+  // rail fades in the moment the page moves and fades out ~1.2s after it stops,
+  // so it is present exactly while the user is travelling and invisible during
+  // the full-bleed photography in between.
+  const [revealed, setRevealed] = useState(false);
+  const hideTimer = useRef<number | null>(null);
+  const showTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!isHomePage) return;
+    const poke = () => {
+      setRevealed(true);
+      // Deliberately NOT reset by subsequent pokes: interactivity should begin
+      // 300ms after the rail first starts appearing, not 300ms after the reader
+      // stops scrolling — otherwise continuous scrolling would keep pushing it
+      // back and the rail would never become tappable.
+      if (showTimer.current === null) {
+        showTimer.current = window.setTimeout(() => {
+          setInteractive(true);
+          showTimer.current = null;
+        }, 300);
+      }
+      if (hideTimer.current !== null) window.clearTimeout(hideTimer.current);
+      hideTimer.current = window.setTimeout(() => {
+        setRevealed(false);
+        setInteractive(false);
+        if (showTimer.current !== null) {
+          window.clearTimeout(showTimer.current);
+          showTimer.current = null;
+        }
+      }, 1200);
+    };
+    // Lenis drives the real document scroll, so window scroll events fire
+    // normally on ordinary ground. Inside a pinned track they do NOT:
+    // usePinnedScroll preventDefaults wheel and touchmove, so a reader moving
+    // through BlockSequence or HorizontalScroll — 3,408px, 23% of the page, and
+    // where they dwell longest — produced zero scroll events and the rail never
+    // appeared. Those slices already broadcast `pinned:wheel`, which had an
+    // empty listener sitting here doing nothing; poke off it too.
+    window.addEventListener('scroll', poke, { passive: true });
+    window.addEventListener('pinned:wheel', poke);
+    return () => {
+      window.removeEventListener('scroll', poke);
+      window.removeEventListener('pinned:wheel', poke);
+      if (hideTimer.current !== null) window.clearTimeout(hideTimer.current);
+      if (showTimer.current !== null) window.clearTimeout(showTimer.current);
+    };
+  }, [isHomePage]);
+
+  // S3: pointer-events must not lead the fade in. Enabling them with `railOpen`
+  // made the rail tappable at opacity 0.007 — a tap on an all-but-invisible
+  // control jumped the reader 3000 -> 15836. Interactivity now waits out the
+  // 300ms fade-in and is dropped the instant the rail starts fading out, so the
+  // rail is only ever live while it is actually legible.
+  const [interactive, setInteractive] = useState(false);
+
+  const handleClick = (section: Section, e?: React.MouseEvent<HTMLButtonElement>) => {
+    // Land 1px inside the track. Resting exactly on a pinned trigger's start
+    // while travelling upward fires onEnterBack, which sets the card index to
+    // count-1: jumping back to "History" from the footer showed card 12 of 12,
+    // then snapped to card 1 on the next wheel. Entering in the direction of
+    // travel avoids showing the reader the ending first.
+    scrollToElement(section.el, 1);
+
+    // B1: a touch leaves the button focused, and `focus-within` then held the
+    // rail open indefinitely — still opacity 1 / pointer-events auto after 15s
+    // idle and across further scrolling. That turned the rail into a permanent
+    // tap sink over the map: a pan gesture at the footer hit BUTTON[Intro]
+    // instead of the canvas and threw the reader from scrollY 14588 to 0.
+    e?.currentTarget.blur();
 
     // Update ?section=<slug or slice_type> in URL without reload
     const url = new URL(window.location.href);
@@ -152,7 +221,100 @@ export default function SectionNav() {
 
   if (!isHomePage || sections.length === 0) return null;
 
+  const railOpen = revealed;
+
   return (
+    <>
+      {/* ── Mobile rail ──────────────────────────────────────────────────────
+          Right edge rather than the desktop rail's left edge: on a phone this
+          is the thumb side, and the left edge is where iOS's back-swipe lives.
+
+          WIDTH IS 32px, NOT 44px, and that is deliberate. The page's own gutter
+          is 2rem, so every centred CTA ends exactly 32px from the edge — the
+          "Unfurl map" button spans x 32-361 in a 393px viewport. A 44px rail
+          flush right overlapped it by 16px at every portrait width, and a tap
+          6px inside the CTA fired a rail dot instead: scrollY 4560 -> 14588.
+          A 32px rail abuts that gutter exactly and cannot overlap it, at any
+          width, by construction. Rows stay 44px tall, so each target is 32x44 —
+          past the 24x24 AA floor, short of the 44x44 the rest of this app uses,
+          which is the trade that keeps the primary CTA reachable.
+
+          The <nav> spans the full height but is pointer-events:none; only the
+          eight button boxes are ever live. Centring happens inside a band that
+          is padded clear of the navbar, so the rail cannot slide under the fixed
+          chrome — in landscape it previously put two stops beneath the banner
+          and header, where one of them fired "Go to map" instead of navigating.
+          Under 500px of height the rows compress to 32px so all eight still fit
+          below the chrome (8 x 32 = 256px inside a ~263px band). */}
+      <nav
+        aria-label="Section navigation"
+        className="md:hidden fixed right-0 top-0 bottom-0 z-50 flex flex-col justify-center items-end pointer-events-none pt-[104px] pb-2"
+      >
+        <div
+          className={`
+            flex flex-col items-end rounded-l-lg
+            bg-black/55 backdrop-blur-sm
+            transition-opacity duration-300 motion-reduce:transition-none
+            has-[:focus-visible]:opacity-100
+            ${railOpen ? 'opacity-100' : 'opacity-0'}
+          `}
+        >
+          {sections.map((section) => {
+            const { id, label } = section;
+            const isActive = activeId === id;
+            return (
+              <button
+                key={id}
+                onClick={(e) => handleClick(section, e)}
+                aria-label={label}
+                aria-current={isActive ? 'true' : undefined}
+                className={`
+                  relative h-11 w-8 [@media(max-height:500px)]:h-8
+                  flex items-center justify-end pr-2.5 cursor-pointer
+                  focus-visible:outline-none focus-visible:ring-2
+                  focus-visible:ring-[var(--color-pink)] focus-visible:ring-inset
+                  ${interactive ? 'pointer-events-auto' : 'pointer-events-none'}
+                `}
+                style={{ touchAction: 'manipulation' }}
+              >
+                {/* Only the active section is labelled. Absolutely positioned to
+                    the LEFT of the rail so revealing it never shifts the dots.
+                    aria-hidden because the button already carries the same text
+                    as its accessible name — without this a screen reader reads
+                    every label twice. */}
+                <span
+                  aria-hidden
+                  className={`
+                    absolute right-full mr-2 px-2.5 py-1 rounded-md
+                    bg-black/80 backdrop-blur-sm
+                    font-bamba-bold text-[0.6875rem] leading-none tracking-wide
+                    text-[var(--color-pink)] whitespace-nowrap pointer-events-none
+                    transition-opacity duration-200 motion-reduce:transition-none
+                    ${isActive ? 'opacity-100' : 'opacity-0'}
+                  `}
+                >
+                  {label}
+                </span>
+                {/* Dots sat at 1.88:1 over mid-grey and 1.06:1 over light — the
+                    only reason they read at all was the sandbox's black render.
+                    The scrim above plus an opaque ring give them a floor that
+                    does not depend on what the slice behind happens to be.
+                    Scrim alpha is 0.55, not 0.35: at 0.35 the inactive dot still
+                    came out 2.22:1 over a light backdrop. 0.55 yields 3.78:1
+                    there, 6.84:1 over mid-grey and 11:1 over black. */}
+                <span
+                  className={`
+                    block rounded-full pointer-events-none ring-1 ring-black/70
+                    transition-all duration-300 motion-reduce:transition-none
+                    ${isActive ? 'h-2.5 w-2.5 bg-white' : 'h-1.5 w-1.5 bg-white/75'}
+                  `}
+                />
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
     <nav
       aria-label="Section navigation"
       className="fixed left-0 top-1/2 -translate-y-1/2 z-50 hidden md:flex flex-col items-center py-3 gap-1 bg-black/20 backdrop-blur-sm rounded-r-md"
@@ -216,5 +378,6 @@ export default function SectionNav() {
         );
       })}
     </nav>
+    </>
   );
 }
