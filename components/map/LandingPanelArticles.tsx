@@ -115,16 +115,19 @@ const ArticleCard: React.FC<CardProps> = ({
                         position: 'absolute',
                         top: '7px',
                         left: '7px',
-                        padding: '2px 7px',
+                        padding: '3px 8px',
                         borderRadius: '4px',
                         background: 'rgba(255,255,255,0.92)',
                         fontFamily: 'var(--font-switzer, sans-serif)',
-                        fontSize: '9px',
+                        // was 9px — the smallest text the application rendered, on
+                        // every card in the related-stories rail under an open article
+                        // (mode="single" forces the tag on).
+                        fontSize: '0.6875rem',
                         fontWeight: 600,
                         letterSpacing: '0.05em',
                         textTransform: 'uppercase',
                         color: 'rgba(0,0,0,0.55)',
-                        lineHeight: '16px',
+                        lineHeight: '14px',
                         backdropFilter: 'blur(4px)',
                         WebkitBackdropFilter: 'blur(4px)',
                     }}>
@@ -158,7 +161,13 @@ const ArticleCard: React.FC<CardProps> = ({
                         fontFamily: 'var(--font-averia-serif-libre, serif)',
                         fontSize: 'clamp(10px, 2.6vw, 12px)',
                         lineHeight: 1.3,
-                        color: 'rgba(0,0,0,0.42)',
+                        // 0.42 composited to #949494 on the white card: 3.04:1, an AA
+                        // failure at this size. 0.58 clears 4.5:1 on all three panel
+                        // grounds — white 4.76, the #f5f0e8 sheet 4.61, the #e7e0d6
+                        // facts card 4.44. Size deliberately unchanged: the card is
+                        // ~96px wide by design, and enlarging the type here would
+                        // truncate more, not less.
+                        color: 'rgba(0,0,0,0.58)',
                         display: '-webkit-box',
                         WebkitLineClamp: 1,
                         WebkitBoxOrient: 'vertical' as React.CSSProperties['WebkitBoxOrient'],
@@ -199,11 +208,11 @@ const ArticlesSection: React.FC<SectionProps> = ({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <div style={{
                 fontFamily: 'var(--font-switzer, sans-serif)',
-                fontSize: '10px',
+                fontSize: '0.75rem',
                 fontWeight: 600,
                 letterSpacing: '0.08em',
                 textTransform: 'uppercase',
-                color: 'rgba(0,0,0,0.4)',
+                color: 'rgba(0,0,0,0.58)',
                 paddingBottom: '2px',
             }}>
                 {title}

@@ -11,6 +11,7 @@ import { resolveLang } from "@/lib/resolveLang";
 import { ViewTransitions } from "next-view-transitions";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/jsonLd";
 import { isMapPathname } from '@/lib/mapRoute';
+import GsapConfig from '@/animations/GsapConfig';
 
 type Params = Promise<{ lang: string }>;
 
@@ -132,6 +133,7 @@ export default async function LangLayout({ children, params }: LayoutProps) {
                 {children}
                 {!isMapPage && !isHomePage && !isDemoPage && <Footer locale={lang as SimpleLocale} />}
                 {!isMapPage && !isThreePage && <SmoothScroller />}
+                {!isThreePage && <GsapConfig />}
                 <PrismicPreview repositoryName={repositoryName} />
             </div>
         </ViewTransitions>

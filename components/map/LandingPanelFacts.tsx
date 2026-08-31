@@ -123,11 +123,12 @@ const LandingPanelFacts: React.FC<LandingPanelFactsProps> = ({ lang }) => {
         }}>
             <div style={{
                 fontFamily: 'var(--font-switzer, sans-serif)',
-                fontSize: '10px',
+                fontSize: '0.75rem',
                 fontWeight: 600,
                 letterSpacing: '0.08em',
                 textTransform: 'uppercase',
-                color: 'rgba(0,0,0,0.4)',
+                // 0.4 on the #e7e0d6 facts card was 2.75:1. 0.58 gives 4.92:1.
+                color: 'rgba(0,0,0,0.58)',
             }}>
                 <span>{aiLabel}</span>
             </div>

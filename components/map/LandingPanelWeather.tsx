@@ -246,9 +246,9 @@ const LandingPanelWeather: React.FC<LandingPanelWeatherProps> = ({ lang }) => {
                         <div style={{ fontFamily: 'var(--font-switzer, sans-serif)' }}>
                             <div
                                 style={{
-                                    color: 'rgba(0, 0, 0, 0.42)',
+                                    color: 'rgba(0, 0, 0, 0.58)',
                                     fontWeight: 500,
-                                    fontSize: '10px',
+                                    fontSize: '0.75rem',
                                     marginBottom: '3px',
                                     letterSpacing: '0.02em',
                                 }}
@@ -268,9 +268,9 @@ const LandingPanelWeather: React.FC<LandingPanelWeatherProps> = ({ lang }) => {
                         <div style={{ fontFamily: 'var(--font-switzer, sans-serif)' }}>
                             <div
                                 style={{
-                                    color: 'rgba(0, 0, 0, 0.42)',
+                                    color: 'rgba(0, 0, 0, 0.58)',
                                     fontWeight: 500,
-                                    fontSize: '10px',
+                                    fontSize: '0.75rem',
                                     marginBottom: '3px',
                                     letterSpacing: '0.02em',
                                 }}
@@ -290,9 +290,9 @@ const LandingPanelWeather: React.FC<LandingPanelWeatherProps> = ({ lang }) => {
                         <div style={{ fontFamily: 'var(--font-switzer, sans-serif)' }}>
                             <div
                                 style={{
-                                    color: 'rgba(0, 0, 0, 0.42)',
+                                    color: 'rgba(0, 0, 0, 0.58)',
                                     fontWeight: 500,
-                                    fontSize: '10px',
+                                    fontSize: '0.75rem',
                                     marginBottom: '3px',
                                     letterSpacing: '0.02em',
                                 }}
@@ -312,9 +312,9 @@ const LandingPanelWeather: React.FC<LandingPanelWeatherProps> = ({ lang }) => {
                         <div style={{ fontFamily: 'var(--font-switzer, sans-serif)' }}>
                             <div
                                 style={{
-                                    color: 'rgba(0, 0, 0, 0.42)',
+                                    color: 'rgba(0, 0, 0, 0.58)',
                                     fontWeight: 500,
-                                    fontSize: '10px',
+                                    fontSize: '0.75rem',
                                     marginBottom: '3px',
                                     letterSpacing: '0.02em',
                                 }}

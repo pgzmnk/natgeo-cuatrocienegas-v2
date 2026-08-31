@@ -8,6 +8,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
 import type { AnimationItem } from 'lottie-web';
 import RichText from '@/components/RichText';
+import { getPerformanceTier } from '@/hooks/usePerformanceDetection';
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger);
@@ -99,6 +100,17 @@ const Sequence: FC<SequenceProps> = ({ slice, context }) => {
   useEffect(() => {
     if (!lottieRef.current || lottieInstanceRef.current) return;
     if (!lottiePath) {
+      setIsReady(true);
+      return;
+    }
+
+    // The hero Lottie is ~18.9 MB and was fetched unconditionally, including on
+    // save-data, 2G and <=2 GB-RAM devices. getPerformanceTier() already
+    // classifies exactly those as 'low'; it had been written and then never
+    // imported anywhere. Falling through here takes the same path a document
+    // with an empty lottie_file takes, so the pin and the .seq-text timeline
+    // still run — the animation is simply not downloaded.
+    if (getPerformanceTier() === 'low') {
       setIsReady(true);
       return;
     }

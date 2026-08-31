@@ -53,8 +53,11 @@ export const LandingPanelContent: React.FC<LandingPanelContentProps> = ({
             <div
                 style={{
                     position: 'relative',
-                    height: '25vh',
-                    minHeight: 140,
+                    // Was 25vh/140 — 62.5% of the 40vh sheet on every phone, since both
+                    // were vh-derived. Clamped so it scales with the viewport but can
+                    // never take the whole peek again.
+                    height: 'clamp(96px, 12vh, 200px)',
+                    minHeight: 96,
                     background: '#d2c8b9',
                     boxSizing: 'border-box',
                 }}
@@ -125,12 +128,9 @@ export const LandingPanelContent: React.FC<LandingPanelContentProps> = ({
                         {subtitle}
                     </p>
                 </div>
-                <div style={SECTION_STYLE}>
-                    <LandingPanelWeather lang={lang} />
-                </div>
-                <div style={SECTION_STYLE}>
-                    <LandingPanelFacts lang={lang} />
-                </div>
+                {/* Stories first: this is the panel's purpose and the only navigation
+                    into an article. Weather and facts are context and can sit below
+                    the fold of the peek state. */}
                 <div>
                     <LandingPanelArticles
                         articles={articles}
@@ -138,6 +138,12 @@ export const LandingPanelContent: React.FC<LandingPanelContentProps> = ({
                         onOpenArticle={onOpenArticle}
                         lang={lang}
                     />
+                </div>
+                <div style={SECTION_STYLE}>
+                    <LandingPanelWeather lang={lang} />
+                </div>
+                <div style={SECTION_STYLE}>
+                    <LandingPanelFacts lang={lang} />
                 </div>
             </div>
         </div>
