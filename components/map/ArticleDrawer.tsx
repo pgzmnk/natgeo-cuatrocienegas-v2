@@ -366,7 +366,13 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
         if (info.offset.y > 80) {
             if (size === 'full') { setSize('inset'); onSizeChange?.('inset'); }
             else onClose();
-        } else if (info.offset.y < -80) {
+        } else if (info.offset.y < -80 && maxState !== 'inset') {
+            // `maxState !== 'inset'` mirrors the guard toggleSize already has.
+            // Without it a swipe up on the LANDING sheet reached 70vh — a state
+            // canExpand forbids, so no tab button is rendered for it, and the
+            // only way out is CollapseButton, which collapses rather than
+            // closes while still labelled "Close article". Pre-existing, but
+            // this PR plants a grab pill that advertises exactly that gesture.
             setSize('full'); onSizeChange?.('full');
         }
     };
@@ -527,6 +533,19 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
                                     background: 'rgba(245, 240, 232, 0.92)',
                                     touchAction: 'none',
                                     cursor: 'grab',
+                                    // framer sets userSelect/WebkitUserSelect/
+                                    // WebkitTouchCallout to 'none' inside the SAME
+                                    // `props.drag && props.dragListener !== false`
+                                    // gate that writes touch-action (use-props.mjs:36-47),
+                                    // so dragListener={false} drops them too. Restored
+                                    // HERE ONLY, not on the sheet: on main they applied
+                                    // to the whole panel, which meant the article body
+                                    // could not be selected and iOS Look-Up/Translate
+                                    // was dead over a longread. Scoped to 28px of chrome,
+                                    // the drawer body now behaves like the article route.
+                                    userSelect: 'none',
+                                    WebkitUserSelect: 'none',
+                                    WebkitTouchCallout: 'none',
                                 }}
                             >
                                 <span style={{ width: 40, height: 4, borderRadius: 2, background: 'rgba(0,0,0,0.22)' }} />
