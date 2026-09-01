@@ -48,7 +48,7 @@ function DiamondIcon({ active }: { active: boolean }) {
       <path
         d="M6 0L12 6L6 12L0 6Z"
         fill={active ? 'white' : 'rgba(255,255,255,0.35)'}
-        className="transition-colors duration-300"
+        className="transition-colors duration-300 motion-reduce:transition-none"
       />
     </svg>
   );
@@ -163,14 +163,6 @@ export default function SectionNav() {
     return () => observer.disconnect();
   }, [isHomePage, sections, showLabel]);
 
-  // Listen for pinned:wheel events — supplementary awareness
-  useEffect(() => {
-    if (!isHomePage) return;
-    const onPinnedWheel = (_e: Event) => { };
-    window.addEventListener('pinned:wheel', onPinnedWheel);
-    return () => window.removeEventListener('pinned:wheel', onPinnedWheel);
-  }, [isHomePage]);
-
   // ── Mobile rail: reveal while scrolling, fade out when idle ───────────────
   // The desktop rail can afford to sit there permanently; a phone cannot. The
   // rail fades in the moment the page moves and fades out ~1.2s after it stops,
@@ -254,8 +246,6 @@ export default function SectionNav() {
 
   if (!isHomePage || sections.length === 0) return null;
 
-  const railOpen = revealed;
-
   return (
     <>
       {/* ── Mobile rail ──────────────────────────────────────────────────────
@@ -289,7 +279,7 @@ export default function SectionNav() {
             bg-black/55 backdrop-blur-sm
             transition-opacity duration-300 motion-reduce:transition-none
             has-[:focus-visible]:opacity-100
-            ${railOpen ? 'opacity-100' : 'opacity-0'}
+            ${revealed ? 'opacity-100' : 'opacity-0'}
           `}
         >
           {sections.map((section) => {
@@ -361,23 +351,27 @@ export default function SectionNav() {
       className="fixed left-0 top-1/2 -translate-y-1/2 z-50 hidden md:flex flex-col items-center py-3 gap-1 bg-black/20 backdrop-blur-sm rounded-r-md"
       style={{ width: 32 }}
     >
-      {sections.map((section, index) => {
+      {sections.map((section) => {
         const { id, label, iconUrl } = section;
         const isActive = activeId === id;
-        const isIntroNav = index === 0;
-        // Intro: label on hover only, so the hero stays uncluttered. Everywhere
-        // else it appears when the reader arrives in the slice and leaves again
-        // after LABEL_HOLD_MS — `flashId`, not `isActive`, which held it up for
-        // the entire slice and was the reason the rail read as wide.
-        const tooltipVisible =
-          isIntroNav
-            ? 'opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0'
-            : flashId === id
-              ? 'opacity-100 translate-x-0'
-              : 'opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0';
+        // The label appears when the reader arrives in the slice and leaves
+        // again after LABEL_HOLD_MS — `flashId`, not `isActive`, which held it
+        // up for the entire slice and was the reason the rail read as wide.
+        //
+        // The `isIntroNav` arm this replaced was dead: its branch was
+        // byte-identical to the inactive branch, and showLabel is never called
+        // for the first section anyway, so `flashId` can never equal it. The
+        // opening slice still gets hover-only labelling — now by construction
+        // rather than by a special case.
         return (
           <div key={id} className="relative group flex items-center justify-center w-full">
+            {/* aria-hidden: the button below already carries this exact string as
+                its accessible name, and `opacity-0` does not remove a node from
+                the accessibility tree — so without this a screen reader read
+                every section name twice. The mobile rail has carried the same
+                attribute, for the same reason, since it was written. */}
             <span
+              aria-hidden
               className={`
                 absolute left-full ml-2
                 px-2.5 py-1
@@ -385,7 +379,9 @@ export default function SectionNav() {
                 bg-black/80 rounded-md shadow-lg
                 pointer-events-none
                 transition-all duration-200 motion-reduce:transition-none
-                ${tooltipVisible}
+                ${flashId === id
+                  ? 'opacity-100 translate-x-0'
+                  : 'opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0'}
               `}
             >
               {label}
@@ -399,10 +395,11 @@ export default function SectionNav() {
               onClick={() => handleClick(section)}
               aria-label={label}
               aria-current={isActive ? 'true' : undefined}
-              title={isIntroNav ? undefined : label}
               className={`
                 w-7 h-7 flex items-center justify-center cursor-pointer
-                transition-all duration-300 rounded-sm
+                transition-all duration-300 motion-reduce:transition-none rounded-sm
+                focus-visible:outline-none focus-visible:ring-2
+                focus-visible:ring-[var(--color-pink)] focus-visible:ring-inset
                 ${isActive
                   ? 'bg-white/20 scale-110'
                   : 'bg-transparent hover:bg-white/10'
@@ -413,7 +410,7 @@ export default function SectionNav() {
                 <img
                   src={iconUrl}
                   alt=""
-                  className={`w-4 h-4 object-contain transition-opacity duration-300 ${isActive ? 'opacity-100' : 'opacity-60 group-hover:opacity-80'}`}
+                  className={`w-4 h-4 object-contain transition-opacity duration-300 motion-reduce:transition-none ${isActive ? 'opacity-100' : 'opacity-60 group-hover:opacity-80'}`}
                   loading="lazy"
                   decoding="async"
                   draggable={false}
