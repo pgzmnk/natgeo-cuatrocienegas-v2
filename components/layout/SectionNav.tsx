@@ -1,8 +1,15 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { usePathname } from 'next/navigation';
 import { scrollToElement } from '@/utils/scrollTo';
+
+// How long a section's label stays up after that section becomes the active one.
+// The label is an orientation cue, not a permanent chrome element: on a 1440px
+// screen the widest of them ("Evidencing Collapse") measured 246px of text and
+// put 302px of ink — 21% of the viewport — over the photography for as long as
+// the reader stayed in that slice. It now appears on arrival and leaves again.
+const LABEL_HOLD_MS = 1200;
 
 const LABEL_MAP: Record<string, string> = {
   sequence: 'Intro',
@@ -41,7 +48,7 @@ function DiamondIcon({ active }: { active: boolean }) {
       <path
         d="M6 0L12 6L6 12L0 6Z"
         fill={active ? 'white' : 'rgba(255,255,255,0.35)'}
-        className="transition-colors duration-300"
+        className="transition-colors duration-300 motion-reduce:transition-none"
       />
     </svg>
   );
@@ -51,6 +58,24 @@ export default function SectionNav() {
   const pathname = usePathname();
   const [sections, setSections] = useState<Section[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
+  // The label currently being shown. Distinct from activeId: the dot stays lit
+  // for the whole slice, the name does not.
+  const [flashId, setFlashId] = useState<string | null>(null);
+  const flashTimer = useRef<number | null>(null);
+  const lastActiveRef = useRef<string | null>(null);
+
+  const showLabel = useCallback((id: string) => {
+    setFlashId(id);
+    if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
+    flashTimer.current = window.setTimeout(() => {
+      setFlashId(null);
+      flashTimer.current = null;
+    }, LABEL_HOLD_MS);
+  }, []);
+
+  useEffect(() => () => {
+    if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
+  }, []);
 
   const pathSegments = (pathname || '').split('/').filter(Boolean);
   const isHomePage = pathSegments.length === 1;
@@ -108,8 +133,16 @@ export default function SectionNav() {
         }
       });
 
-      if (bestId) {
-        setActiveId(prev => (prev === bestId ? prev : bestId));
+      if (bestId && bestId !== lastActiveRef.current) {
+        const isFirstSection = sections.length > 0 && sections[0].id === bestId;
+        const isInitialResolve = lastActiveRef.current === null;
+        lastActiveRef.current = bestId;
+        setActiveId(bestId);
+        // Flash the name only when the reader arrives somewhere new. Not on the
+        // first resolve — that fires on load, before anyone has travelled — and
+        // never for the opening slice, whose full-bleed hero is the one place
+        // the rail is meant to stay out of the way.
+        if (!isInitialResolve && !isFirstSection) showLabel(bestId);
       }
     };
 
@@ -128,15 +161,7 @@ export default function SectionNav() {
     recomputeActive();
 
     return () => observer.disconnect();
-  }, [isHomePage, sections]);
-
-  // Listen for pinned:wheel events — supplementary awareness
-  useEffect(() => {
-    if (!isHomePage) return;
-    const onPinnedWheel = (_e: Event) => { };
-    window.addEventListener('pinned:wheel', onPinnedWheel);
-    return () => window.removeEventListener('pinned:wheel', onPinnedWheel);
-  }, [isHomePage]);
+  }, [isHomePage, sections, showLabel]);
 
   // ── Mobile rail: reveal while scrolling, fade out when idle ───────────────
   // The desktop rail can afford to sit there permanently; a phone cannot. The
@@ -221,8 +246,6 @@ export default function SectionNav() {
 
   if (!isHomePage || sections.length === 0) return null;
 
-  const railOpen = revealed;
-
   return (
     <>
       {/* ── Mobile rail ──────────────────────────────────────────────────────
@@ -256,7 +279,7 @@ export default function SectionNav() {
             bg-black/55 backdrop-blur-sm
             transition-opacity duration-300 motion-reduce:transition-none
             has-[:focus-visible]:opacity-100
-            ${railOpen ? 'opacity-100' : 'opacity-0'}
+            ${revealed ? 'opacity-100' : 'opacity-0'}
           `}
         >
           {sections.map((section) => {
@@ -277,8 +300,13 @@ export default function SectionNav() {
                 `}
                 style={{ touchAction: 'manipulation' }}
               >
-                {/* Only the active section is labelled. Absolutely positioned to
-                    the LEFT of the rail so revealing it never shifts the dots.
+                {/* The label appears when the reader arrives in a section and
+                    leaves again after LABEL_HOLD_MS, same rule as the desktop
+                    rail. It used to track `isActive`, and since every scroll
+                    event re-pokes the rail open, that meant the name sat over
+                    the photography for the whole of a long scroll. Absolutely
+                    positioned to the LEFT of the rail so revealing it never
+                    shifts the dots.
                     aria-hidden because the button already carries the same text
                     as its accessible name — without this a screen reader reads
                     every label twice. */}
@@ -290,7 +318,7 @@ export default function SectionNav() {
                     font-bamba-bold text-[0.6875rem] leading-none tracking-wide
                     text-[var(--color-pink)] whitespace-nowrap pointer-events-none
                     transition-opacity duration-200 motion-reduce:transition-none
-                    ${isActive ? 'opacity-100' : 'opacity-0'}
+                    ${flashId === id ? 'opacity-100' : 'opacity-0'}
                   `}
                 >
                   {label}
@@ -315,46 +343,63 @@ export default function SectionNav() {
         </div>
       </nav>
 
+    {/* Desktop rail. Width 40 -> 32, matching the mobile rail. The 28px buttons
+        are unchanged, so the whole saving comes out of dead gutter rather than
+        out of the hit area. */}
     <nav
       aria-label="Section navigation"
       className="fixed left-0 top-1/2 -translate-y-1/2 z-50 hidden md:flex flex-col items-center py-3 gap-1 bg-black/20 backdrop-blur-sm rounded-r-md"
-      style={{ width: 40 }}
+      style={{ width: 32 }}
     >
-      {sections.map((section, index) => {
+      {sections.map((section) => {
         const { id, label, iconUrl } = section;
         const isActive = activeId === id;
-        const isIntroNav = index === 0;
-        // Intro: tooltip only on hover so the hero stays uncluttered; others: show when active or hover
-        const tooltipVisible =
-          isIntroNav
-            ? 'opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0'
-            : isActive
-              ? 'opacity-100 translate-x-0'
-              : 'opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0';
+        // The label appears when the reader arrives in the slice and leaves
+        // again after LABEL_HOLD_MS — `flashId`, not `isActive`, which held it
+        // up for the entire slice and was the reason the rail read as wide.
+        //
+        // The `isIntroNav` arm this replaced was dead: its branch was
+        // byte-identical to the inactive branch, and showLabel is never called
+        // for the first section anyway, so `flashId` can never equal it. The
+        // opening slice still gets hover-only labelling — now by construction
+        // rather than by a special case.
         return (
           <div key={id} className="relative group flex items-center justify-center w-full">
+            {/* aria-hidden: the button below already carries this exact string as
+                its accessible name, and `opacity-0` does not remove a node from
+                the accessibility tree — so without this a screen reader read
+                every section name twice. The mobile rail has carried the same
+                attribute, for the same reason, since it was written. */}
             <span
+              aria-hidden
               className={`
-                absolute left-full ml-4
-                px-4 py-2
-                text-lg font-bamba-bold text-[var(--color-pink)] whitespace-nowrap
-                bg-black/80 rounded-lg shadow-lg
+                absolute left-full ml-2
+                px-2.5 py-1
+                text-sm font-bamba-bold text-[var(--color-pink)] whitespace-nowrap
+                bg-black/80 rounded-md shadow-lg
                 pointer-events-none
-                transition-all duration-200
-                ${tooltipVisible}
+                transition-all duration-200 motion-reduce:transition-none
+                ${flashId === id
+                  ? 'opacity-100 translate-x-0'
+                  : 'opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0'}
               `}
             >
               {label}
             </span>
 
-            {/* Square button */}
+            {/* Square button. aria-current is new: the visible name is now
+                transient, so the rail's only remaining "you are here" is the
+                button's own styling. The mobile rail already marked the current
+                section programmatically; this one did not. */}
             <button
               onClick={() => handleClick(section)}
               aria-label={label}
-              title={isIntroNav ? undefined : label}
+              aria-current={isActive ? 'true' : undefined}
               className={`
                 w-7 h-7 flex items-center justify-center cursor-pointer
-                transition-all duration-300 rounded-sm
+                transition-all duration-300 motion-reduce:transition-none rounded-sm
+                focus-visible:outline-none focus-visible:ring-2
+                focus-visible:ring-[var(--color-pink)] focus-visible:ring-inset
                 ${isActive
                   ? 'bg-white/20 scale-110'
                   : 'bg-transparent hover:bg-white/10'
@@ -365,7 +410,7 @@ export default function SectionNav() {
                 <img
                   src={iconUrl}
                   alt=""
-                  className={`w-4 h-4 object-contain transition-opacity duration-300 ${isActive ? 'opacity-100' : 'opacity-60 group-hover:opacity-80'}`}
+                  className={`w-4 h-4 object-contain transition-opacity duration-300 motion-reduce:transition-none ${isActive ? 'opacity-100' : 'opacity-60 group-hover:opacity-80'}`}
                   loading="lazy"
                   decoding="async"
                   draggable={false}
