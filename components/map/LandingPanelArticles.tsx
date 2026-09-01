@@ -225,7 +225,18 @@ const ArticlesSection: React.FC<SectionProps> = ({
                     gap: `${CARD_GAP}px`,
                     overflowX: 'auto',
                     overflowY: 'hidden',
-                    overscrollBehavior: 'contain',
+                    // `contain` on BOTH axes meant a vertical swipe that started on a
+                    // story card scrolled nothing at all: the rail cannot scroll on y,
+                    // and `contain` stopped the gesture chaining out to the sheet that
+                    // can. On a 393px phone this rail is 351x118 directly under the
+                    // title — the largest single target in the landing sheet — so the
+                    // most natural place to put a thumb was the one place the sheet
+                    // would not move. Containment is still what we want on x, to stop a
+                    // fast flick running off the end of the rail into the page behind.
+                    // Measured at 393x852: `contain` gives 0px of sheet travel from a
+                    // 170px vertical swipe on a card, `contain auto` gives 174px, with
+                    // horizontal travel unchanged at ~174px either way.
+                    overscrollBehavior: 'contain auto',
                     paddingBottom: '4px',
                     scrollbarWidth: 'none',
                 }}
