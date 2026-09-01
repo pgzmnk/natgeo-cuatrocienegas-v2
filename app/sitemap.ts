@@ -40,7 +40,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
 
     // Pages
+    //
+    // `demo` and `feedback` are internal surfaces that happen to be authored as
+    // Prismic `page` documents, so they were swept into the sitemap alongside
+    // real content — /en/demo was live in it. A sitemap should list only
+    // canonical, indexable URLs; these are now excluded here and disallowed in
+    // robots.ts, so the two signals agree.
+    const NOT_INDEXABLE = new Set(['demo', 'feedback']);
+
     for (const page of pages) {
+        if (page.uid && NOT_INDEXABLE.has(page.uid)) continue;
         const lang = page.lang.split('-')[0];
         entries.push({
             url: `${BASE_URL}/${lang}/${page.uid}`,
