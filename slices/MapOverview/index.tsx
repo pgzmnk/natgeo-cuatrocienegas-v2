@@ -420,7 +420,7 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
       data-slice-variation={slice.variation}
       data-nav-title={(slice.primary as Record<string, unknown>).nav_title as string | undefined}
       data-nav-icon={((slice.primary as Record<string, unknown>).nav_icon as { url?: string } | undefined)?.url ?? undefined}
-      className="relative min-h-[100svh] md:flex md:flex-row"
+      className="relative min-h-[100svh] flex flex-col md:flex-row"
     >
       {/* Map panel — fills full section height on mobile; viewport stays sticky while text flows */}
       <div className="absolute inset-0 w-full pointer-events-none md:relative md:inset-auto md:pointer-events-auto md:w-1/2 md:min-h-full md:shrink-0">
@@ -468,6 +468,32 @@ const MapOverview: FC<MapOverviewProps> = ({ slice }) => {
           className="mt-2 w-full sm:w-fit justify-center sm:justify-start"
         />
       </div>
+
+      {/*
+        * Mobile black tail.
+        *
+        * The map panel above is `absolute inset-0`, so it spans the WHOLE
+        * section. The gradient that fades it out lives on the text panel, which
+        * is in normal flow and therefore only as tall as its own content. Where
+        * the section's min-h-[100svh] floor is taller than that text, the
+        * difference was bare, ungradiented map: the slice faded to black and
+        * then showed the rotating basin again underneath, mapbox logo and all,
+        * immediately before the next section.
+        *
+        * Measured on a production build of main:
+        *   393x852   text 968px, section 968px  ->   0px exposed  (text wins)
+        *   578x900   text 787px, section 900px  -> 114px exposed
+        *  1440x900   desktop two-column layout  ->   0px exposed
+        * So it appears whenever the layout is the mobile one (<768px) and the
+        * copy is shorter than the viewport — roughly 500-767px wide, and on any
+        * short phone in landscape.
+        *
+        * This absorbs exactly that leftover height and paints it black. It is
+        * 0px tall whenever the text already fills the section, so the common
+        * portrait case renders identically to before and the gradient itself is
+        * untouched at every width.
+        */}
+      <div aria-hidden className="relative z-10 flex-1 bg-black md:hidden" />
     </section>
   );
 };
