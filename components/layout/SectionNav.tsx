@@ -11,11 +11,17 @@ import { scrollToElement } from '@/utils/scrollTo';
 // the reader stayed in that slice. It now appears on arrival and leaves again.
 const LABEL_HOLD_MS = 1200;
 
+// Fallbacks for slices whose nav_title an editor has not filled in. Without an
+// entry here sliceLabel() de-snake-cases the schema name, so the rail read
+// "Before After" and "Footer Map" — raw field names, in English, on both
+// locales. Mitigation, not a fix: the real repair is authoring nav_title.
 const LABEL_MAP: Record<string, string> = {
   sequence: 'Intro',
   map_overview: 'Map',
   horizontal_scroll: 'Timeline',
   block_sequence: 'Story',
+  before_after: 'Then & Now',
+  footer_map: 'Explore the Map',
 };
 
 function sliceLabel(type: string): string {
@@ -35,22 +41,134 @@ interface Section {
   el: Element;
 }
 
-function DiamondIcon({ active }: { active: boolean }) {
+// One indicator for both rails: the authored nav_icon when an editor has supplied
+// one, otherwise the diamond. The mobile rail used to draw a plain dot and never
+// read iconUrl at all, so an authored icon appeared on desktop and silently
+// vanished on a phone. No document currently sets the field — 0 of 8 sections on
+// /en and /es — which is exactly why it was easy to miss.
+//
+// The contrast treatment is the one the mobile dots were given and the desktop
+// diamond never was. Measured as sRGB relative luminance over the composited
+// stack (scrim over the slice, mark over the scrim), against the 3:1 floor WCAG
+// 1.4.11 sets for non-text:
+//
+//                        over white   over mid-grey   over black
+//   before  inactive       1.19:1        2.07:1          3.01:1
+//   before  active         1.45:1        3.69:1         12.63:1
+//   after   inactive       3.47:1        7.25:1         11.45:1
+//   after   active         3.24:1
+//
+// Neither half is sufficient alone: scrim /20 -> /55 on its own leaves the
+// inactive mark at 1.91:1, and fill 0.35 -> 0.75 on its own leaves it at 1.44:1.
+// It takes the scrim, the fill and an opaque stroke together.
+//
+// viewBox is "-1 -1 14 14" rather than "0 0 12 12" so the stroke is not clipped
+// at the four vertices, where the diamond meets the box exactly.
+function RailIndicator({
+  active,
+  iconUrl,
+  size,
+}: {
+  active: boolean;
+  iconUrl: string | null;
+  size: number;
+}) {
+  if (iconUrl) {
+    return (
+      <img
+        src={iconUrl}
+        alt=""
+        className={`object-contain pointer-events-none transition-opacity duration-300 motion-reduce:transition-none ${active ? 'opacity-100' : 'opacity-75'}`}
+        style={{ width: size, height: size, filter: 'drop-shadow(0 0 1px rgba(0,0,0,0.9))' }}
+        loading="lazy"
+        decoding="async"
+        draggable={false}
+      />
+    );
+  }
   return (
     <svg
-      width="12"
-      height="12"
-      viewBox="0 0 12 12"
+      width={size}
+      height={size}
+      viewBox="-1 -1 14 14"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className="pointer-events-none"
+      className="block pointer-events-none"
+      aria-hidden
     >
       <path
         d="M6 0L12 6L6 12L0 6Z"
-        fill={active ? 'white' : 'rgba(255,255,255,0.35)'}
-        className="transition-colors duration-300 motion-reduce:transition-none"
+        fill={active ? '#ffffff' : 'rgba(255,255,255,0.75)'}
+        stroke="rgba(0,0,0,0.7)"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+        className="transition-all duration-300 motion-reduce:transition-none"
       />
     </svg>
+  );
+}
+
+interface RailItemProps {
+  section: Section;
+  isActive: boolean;
+  labelShown: boolean;
+  /** Which edge the rail hugs. Decides which side the label unfurls towards. */
+  side: 'left' | 'right';
+  /** Row height, the one genuinely per-rail dimension: 44px for a thumb, 28px for a pointer. */
+  rowClass: string;
+  /** Whether this row accepts input. The mobile rail withholds it while fading. */
+  live: boolean;
+  onActivate: (section: Section, e: React.MouseEvent<HTMLButtonElement>) => void;
+}
+
+// The single row shared by both rails. Everything that used to differ between
+// them for no reason — label type, corner radius, transition, focus ring,
+// indicator, aria — now differs in exactly one place or not at all.
+function RailItem({ section, isActive, labelShown, side, rowClass, live, onActivate }: RailItemProps) {
+  const { label, iconUrl } = section;
+  const onLeft = side === 'left';
+  return (
+    <button
+      onClick={(e) => onActivate(section, e)}
+      aria-label={label}
+      aria-current={isActive ? 'true' : undefined}
+      className={`
+        group relative w-8 ${rowClass}
+        flex items-center justify-center cursor-pointer
+        transition-all duration-300 motion-reduce:transition-none
+        focus-visible:outline-none focus-visible:ring-2
+        focus-visible:ring-[var(--color-pink)] focus-visible:ring-inset
+        ${live ? 'pointer-events-auto' : 'pointer-events-none'}
+      `}
+      style={{ touchAction: 'manipulation' }}
+    >
+      {/* aria-hidden: the button already carries this string as its accessible
+          name, and opacity-0 does not remove a node from the accessibility tree. */}
+      <span
+        aria-hidden
+        className={`
+          absolute ${onLeft ? 'left-full ml-2' : 'right-full mr-2'}
+          px-2.5 py-1 rounded-md
+          bg-black/80 backdrop-blur-sm
+          font-bamba-bold text-xs leading-none tracking-wide
+          text-[var(--color-pink)] whitespace-nowrap pointer-events-none
+          transition-all duration-200 motion-reduce:transition-none
+          ${labelShown
+            ? 'opacity-100 translate-x-0'
+            : `opacity-0 ${onLeft ? '-translate-x-2' : 'translate-x-2'} group-hover:opacity-100 group-hover:translate-x-0`}
+        `}
+      >
+        {label}
+      </span>
+      {/* Active is carried by size and fill, the model the mobile rail already
+          used (its dot went 6px -> 10px). The desktop rail additionally had a
+          `bg-white/20 scale-110` plate behind the mark; that is gone, because a
+          20%-white plate under a now-brighter diamond lowers the diamond's own
+          contrast against its immediate background — the exact thing this change
+          set out to fix. 8 -> 12px is a 50% jump, wider than the 4px the two
+          rails used to disagree about. */}
+      <RailIndicator active={isActive} iconUrl={iconUrl} size={isActive ? 12 : 8} />
+    </button>
   );
 }
 
@@ -248,181 +366,91 @@ export default function SectionNav() {
 
   return (
     <>
-      {/* ── Mobile rail ──────────────────────────────────────────────────────
-          Right edge rather than the desktop rail's left edge: on a phone this
-          is the thumb side, and the left edge is where iOS's back-swipe lives.
+      {/* ── Mobile rail — right edge ─────────────────────────────────────────
+          Right rather than the desktop rail's left: on a phone this is the
+          thumb side, and the left edge is where iOS's back-swipe lives.
 
-          WIDTH IS 32px, NOT 44px, and that is deliberate. The page's own gutter
-          is 2rem, so every centred CTA ends exactly 32px from the edge — the
-          "Unfurl map" button spans x 32-361 in a 393px viewport. A 44px rail
-          flush right overlapped it by 16px at every portrait width, and a tap
-          6px inside the CTA fired a rail dot instead: scrollY 4560 -> 14588.
-          A 32px rail abuts that gutter exactly and cannot overlap it, at any
-          width, by construction. Rows stay 44px tall, so each target is 32x44 —
-          past the 24x24 AA floor, short of the 44x44 the rest of this app uses,
-          which is the trade that keeps the primary CTA reachable.
+          WIDTH IS 32px, NOT 44px, and that is deliberate. The page gutter is
+          2rem, so every centred CTA ends exactly 32px from the edge — "Unfurl
+          map" spans x 32-361 at 393px. A 44px rail flush right overlapped it by
+          16px at every portrait width, and a tap 6px inside the CTA fired a rail
+          stop instead: scrollY 4560 -> 14588. A 32px rail abuts that gutter
+          exactly and cannot overlap it, at any width, by construction. Rows stay
+          44px tall, so each target is 32x44 — past the 24x24 AA floor, short of
+          the 44x44 the rest of the app uses, which is the trade that keeps the
+          primary CTA reachable.
 
           The <nav> spans the full height but is pointer-events:none; only the
-          eight button boxes are ever live. Centring happens inside a band that
-          is padded clear of the navbar, so the rail cannot slide under the fixed
-          chrome — in landscape it previously put two stops beneath the banner
-          and header, where one of them fired "Go to map" instead of navigating.
-          Under 500px of height the rows compress to 32px so all eight still fit
-          below the chrome (8 x 32 = 256px inside a ~263px band). */}
+          rows are ever live. Centring happens inside a band padded clear of the
+          fixed chrome, so the rail cannot slide underneath it. Under 500px of
+          height the rows compress to 32px so all eight still fit. */}
       <nav
         aria-label="Section navigation"
         className="md:hidden fixed right-0 top-0 bottom-0 z-50 flex flex-col justify-center items-end pointer-events-none pt-[104px] pb-2"
       >
         <div
           className={`
-            flex flex-col items-end rounded-l-lg
+            flex flex-col items-center w-8 rounded-l-lg
             bg-black/55 backdrop-blur-sm
             transition-opacity duration-300 motion-reduce:transition-none
             has-[:focus-visible]:opacity-100
             ${revealed ? 'opacity-100' : 'opacity-0'}
           `}
         >
-          {sections.map((section) => {
-            const { id, label } = section;
-            const isActive = activeId === id;
-            return (
-              <button
-                key={id}
-                onClick={(e) => handleClick(section, e)}
-                aria-label={label}
-                aria-current={isActive ? 'true' : undefined}
-                className={`
-                  relative h-11 w-8 [@media(max-height:500px)]:h-8
-                  flex items-center justify-end pr-2.5 cursor-pointer
-                  focus-visible:outline-none focus-visible:ring-2
-                  focus-visible:ring-[var(--color-pink)] focus-visible:ring-inset
-                  ${interactive ? 'pointer-events-auto' : 'pointer-events-none'}
-                `}
-                style={{ touchAction: 'manipulation' }}
-              >
-                {/* The label appears when the reader arrives in a section and
-                    leaves again after LABEL_HOLD_MS, same rule as the desktop
-                    rail. It used to track `isActive`, and since every scroll
-                    event re-pokes the rail open, that meant the name sat over
-                    the photography for the whole of a long scroll. Absolutely
-                    positioned to the LEFT of the rail so revealing it never
-                    shifts the dots.
-                    aria-hidden because the button already carries the same text
-                    as its accessible name — without this a screen reader reads
-                    every label twice. */}
-                <span
-                  aria-hidden
-                  className={`
-                    absolute right-full mr-2 px-2.5 py-1 rounded-md
-                    bg-black/80 backdrop-blur-sm
-                    font-bamba-bold text-[0.6875rem] leading-none tracking-wide
-                    text-[var(--color-pink)] whitespace-nowrap pointer-events-none
-                    transition-opacity duration-200 motion-reduce:transition-none
-                    ${flashId === id ? 'opacity-100' : 'opacity-0'}
-                  `}
-                >
-                  {label}
-                </span>
-                {/* Dots sat at 1.88:1 over mid-grey and 1.06:1 over light — the
-                    only reason they read at all was the sandbox's black render.
-                    The scrim above plus an opaque ring give them a floor that
-                    does not depend on what the slice behind happens to be.
-                    Scrim alpha is 0.55, not 0.35: at 0.35 the inactive dot still
-                    came out 2.22:1 over a light backdrop. 0.55 yields 3.78:1
-                    there, 6.84:1 over mid-grey and 11:1 over black. */}
-                <span
-                  className={`
-                    block rounded-full pointer-events-none ring-1 ring-black/70
-                    transition-all duration-300 motion-reduce:transition-none
-                    ${isActive ? 'h-2.5 w-2.5 bg-white' : 'h-1.5 w-1.5 bg-white/75'}
-                  `}
-                />
-              </button>
-            );
-          })}
+          {sections.map((section) => (
+            <RailItem
+              key={section.id}
+              section={section}
+              side="right"
+              rowClass="h-11 [@media(max-height:500px)]:h-8"
+              isActive={activeId === section.id}
+              labelShown={flashId === section.id}
+              live={interactive}
+              onActivate={handleClick}
+            />
+          ))}
         </div>
       </nav>
 
-    {/* Desktop rail. Width 40 -> 32, matching the mobile rail. The 28px buttons
-        are unchanged, so the whole saving comes out of dead gutter rather than
-        out of the hit area. */}
-    <nav
-      aria-label="Section navigation"
-      className="fixed left-0 top-1/2 -translate-y-1/2 z-50 hidden md:flex flex-col items-center py-3 gap-1 bg-black/20 backdrop-blur-sm rounded-r-md"
-      style={{ width: 32 }}
-    >
-      {sections.map((section) => {
-        const { id, label, iconUrl } = section;
-        const isActive = activeId === id;
-        // The label appears when the reader arrives in the slice and leaves
-        // again after LABEL_HOLD_MS — `flashId`, not `isActive`, which held it
-        // up for the entire slice and was the reason the rail read as wide.
-        //
-        // The `isIntroNav` arm this replaced was dead: its branch was
-        // byte-identical to the inactive branch, and showLabel is never called
-        // for the first section anyway, so `flashId` can never equal it. The
-        // opening slice still gets hover-only labelling — now by construction
-        // rather than by a special case.
-        return (
-          <div key={id} className="relative group flex items-center justify-center w-full">
-            {/* aria-hidden: the button below already carries this exact string as
-                its accessible name, and `opacity-0` does not remove a node from
-                the accessibility tree — so without this a screen reader read
-                every section name twice. The mobile rail has carried the same
-                attribute, for the same reason, since it was written. */}
-            <span
-              aria-hidden
-              className={`
-                absolute left-full ml-2
-                px-2.5 py-1
-                text-sm font-bamba-bold text-[var(--color-pink)] whitespace-nowrap
-                bg-black/80 rounded-md shadow-lg
-                pointer-events-none
-                transition-all duration-200 motion-reduce:transition-none
-                ${flashId === id
-                  ? 'opacity-100 translate-x-0'
-                  : 'opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0'}
-              `}
-            >
-              {label}
-            </span>
+      {/* ── Desktop rail — left edge ─────────────────────────────────────────
+          Same <RailItem> as above; only the edge, the row height and the
+          auto-hide differ, because only those three follow from the device.
 
-            {/* Square button. aria-current is new: the visible name is now
-                transient, so the rail's only remaining "you are here" is the
-                button's own styling. The mobile rail already marked the current
-                section programmatically; this one did not. */}
-            <button
-              onClick={() => handleClick(section)}
-              aria-label={label}
-              aria-current={isActive ? 'true' : undefined}
-              className={`
-                w-7 h-7 flex items-center justify-center cursor-pointer
-                transition-all duration-300 motion-reduce:transition-none rounded-sm
-                focus-visible:outline-none focus-visible:ring-2
-                focus-visible:ring-[var(--color-pink)] focus-visible:ring-inset
-                ${isActive
-                  ? 'bg-white/20 scale-110'
-                  : 'bg-transparent hover:bg-white/10'
-                }
-              `}
-            >
-              {iconUrl ? (
-                <img
-                  src={iconUrl}
-                  alt=""
-                  className={`w-4 h-4 object-contain transition-opacity duration-300 motion-reduce:transition-none ${isActive ? 'opacity-100' : 'opacity-60 group-hover:opacity-80'}`}
-                  loading="lazy"
-                  decoding="async"
-                  draggable={false}
-                />
-              ) : (
-                <DiamondIcon active={isActive} />
-              )}
-            </button>
-          </div>
-        );
-      })}
-    </nav>
+          The wrapper spans the full height and centres the rail inside it,
+          rather than the old `top-1/2 -translate-y-1/2` on the bar itself.
+          Those are equivalent when there is no padding — a full-height column
+          with justify-center puts a 276px rail at (H-276)/2, which is exactly
+          where the translate put it — so the ordinary desktop case is
+          pixel-identical. What it buys is the ability to pad clear of the fixed
+          chrome when there is not enough height, which the translate could not
+          express: a landscape phone is 393px tall and >=768px wide, so it gets
+          THIS rail, and the header's 136px bottom edge (top-10 + py-6 + 48px of
+          content) covered the first three stops at z-index 9999 against the
+          rail's 50. The padding is gated on height so it costs nothing at
+          1440x900.
+
+          pointer-events also move here: the <nav> was a 32x276px always-on hit
+          sink pinned to the left edge of a page whose centrepiece is a
+          draggable map. Now only the rows take input, matching the mobile rail. */}
+      <nav
+        aria-label="Section navigation"
+        className="hidden md:flex fixed left-0 top-0 bottom-0 z-50 flex-col justify-center items-start pointer-events-none [@media(max-height:600px)]:pt-[136px] [@media(max-height:600px)]:pb-2"
+      >
+        <div className="flex flex-col items-center w-8 rounded-r-lg bg-black/55 backdrop-blur-sm py-3 gap-1 [@media(max-height:560px)]:py-1 [@media(max-height:560px)]:gap-0">
+          {sections.map((section) => (
+            <RailItem
+              key={section.id}
+              section={section}
+              side="left"
+              rowClass="h-7"
+              isActive={activeId === section.id}
+              labelShown={flashId === section.id}
+              live
+              onActivate={handleClick}
+            />
+          ))}
+        </div>
+      </nav>
     </>
   );
 }
