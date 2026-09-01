@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useDragControls } from 'motion/react';
 import type { SimpleLocale } from '@/i18n';
 import type { ArticlePostDocument } from '@/prismicio-types';
 import ArticleDrawerContent from './ArticleDrawerContent';
@@ -37,6 +37,10 @@ const DESKTOP_FULL_W = '80vw';
 // disables the expand tab, making the peek height the only height it ever has.
 const MOBILE_INSET_H = '52vh';
 const MOBILE_FULL_H = '70vh';
+
+// Height of the mobile sheet's grab handle. The scroller starts below it, so the
+// drag surface and the scroll surface never overlap.
+const MOBILE_GRAB_H = 28;
 
 const SHADOW = '-16px 0 48px rgba(0,0,0,0.32), -4px 0 16px rgba(0,0,0,0.18), 0 12px 32px rgba(0,0,0,0.18)';
 const MOBILE_SHADOW = '0 -12px 40px rgba(0,0,0,0.35), 0 -4px 20px rgba(0,0,0,0.2), 0 16px 32px rgba(0,0,0,0.18)';
@@ -194,14 +198,19 @@ const CollapseButton: React.FC<CollapseButtonProps> = ({ orientation, onClick })
         boxShadow: '4px 0 12px rgba(0,0,0,0.12)',
     };
 
+    // Top-RIGHT on mobile, not top-centre. The centre of that 28px band is now the
+    // sheet's grab handle, and a 56px close button sat exactly on top of the
+    // grabber pill: it hid the affordance, and a drag started in the middle of the
+    // strip landed on a <button> instead of moving the sheet. Corner-right is also
+    // the more conventional place for a sheet's dismiss control.
     const horizontal: React.CSSProperties = {
         top: 0,
-        left: '50%',
-        transform: 'translateX(-50%)',
+        right: 0,
         width: '56px',
         height: '28px',
         borderTop: 'none',
-        borderRadius: '0 0 8px 8px',
+        borderRight: 'none',
+        borderRadius: '0 0 0 8px',
         boxShadow: '0 4px 12px rgba(0,0,0,0.12)',
     };
 
@@ -261,6 +270,28 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
     const [tabHovered, setTabHovered] = useState(false);
     const [hasEntered, setHasEntered] = useState(false);
     const [dragDisabled, setDragDisabled] = useState(false);
+    // Drag is started by hand from the grab handle (see dragListener={false} on
+    // the mobile sheet) rather than by framer's own pointerdown listener on the
+    // whole sheet. Two separate failures came from that listener owning the
+    // entire surface:
+    //
+    //   1. render/html/use-props.mjs:36-48 writes `touch-action: pan-x` onto any
+    //      element with drag="y", but only when `dragListener !== false`. The
+    //      inner scroller carries `touch-action: pan-y`, and the effective touch
+    //      action is the INTERSECTION down the ancestor chain: pan-x n pan-y is
+    //      `none`. WebKit applies that intersection strictly, so on iOS nothing
+    //      inside the sheet could pan on either axis — neither the article body
+    //      nor the story-card rail.
+    //   2. VisualElementDragControls.mjs:417-419 attaches that listener natively
+    //      on the sheet element. React 19 delegates its own handlers at the root
+    //      container, so the scroller's `onPointerDown={e => e.stopPropagation()}`
+    //      runs afterwards and cannot stop it. Every vertical swipe in the body
+    //      therefore started a sheet drag, and handleMobileDragEnd turned it into
+    //      a resize or a close.
+    //
+    // Handing the gesture to a dedicated handle scopes `touch-action: none` to
+    // 28px of chrome instead of the whole sheet, and leaves the content to scroll.
+    const dragControls = useDragControls();
     const [isMdUp, setIsMdUp] = useState(() =>
         typeof window !== 'undefined' ? window.innerWidth >= 768 : true
     );
@@ -415,7 +446,11 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
                                     inset: 0,
                                     overflowY: 'auto',
                                     overscrollBehavior: 'contain',
-                                    touchAction: 'pan-y',
+                                    // Both axes, for the same reason as the mobile sheet: a
+                                    // touch laptop or an iPad at >=768px gets this shell, and
+                                    // `pan-y` here left the nested story-card rail unable to
+                                    // pan horizontally.
+                                    touchAction: 'pan-x pan-y',
                                 }}
                                 onPointerDown={(e) => e.stopPropagation()}
                                 onWheel={(e) => e.stopPropagation()}
@@ -448,6 +483,8 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
                             overflow: 'visible',
                         }}
                         drag={!dragDisabled ? "y" : false}
+                        dragListener={false}
+                        dragControls={dragControls}
                         dragConstraints={{ top: 0 }}
                         dragElastic={0.1}
                         onDragEnd={handleMobileDragEnd}
@@ -467,15 +504,50 @@ export const ArticleDrawer: React.FC<ArticleDrawerProps> = ({ maxState, slug, la
                         )}
 
                         <div style={{ ...GLASS_PANEL, boxShadow: MOBILE_SHADOW, borderTop: '2px solid rgba(255,255,255,0.9)' }}>
+                            {/*
+                              * Grab handle. The only surface that starts a sheet drag, and the
+                              * only one carrying `touch-action: none`. It also gives the sheet
+                              * the affordance it never had: nothing previously signalled that
+                              * it moved at all, so the gesture was both undiscoverable and, by
+                              * owning the whole panel, the reason the content would not scroll.
+                              */}
+                            <div
+                                onPointerDown={(e) => { if (!dragDisabled) dragControls.start(e); }}
+                                aria-hidden
+                                style={{
+                                    position: 'absolute',
+                                    top: 0,
+                                    left: 0,
+                                    right: 0,
+                                    height: MOBILE_GRAB_H,
+                                    zIndex: 2,
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    background: 'rgba(245, 240, 232, 0.92)',
+                                    touchAction: 'none',
+                                    cursor: 'grab',
+                                }}
+                            >
+                                <span style={{ width: 40, height: 4, borderRadius: 2, background: 'rgba(0,0,0,0.22)' }} />
+                            </div>
                             <div
                                 ref={mobileScrollRef}
                                 className="article-drawer-scroll"
                                 style={{
                                     position: 'absolute',
-                                    inset: 0,
+                                    top: MOBILE_GRAB_H,
+                                    left: 0,
+                                    right: 0,
+                                    bottom: 0,
                                     overflowY: 'auto',
                                     overscrollBehavior: 'contain',
-                                    touchAction: 'pan-y',
+                                    // Was `pan-y`, which intersected with the story-card rail's
+                                    // own `auto` to leave the rail pan-y as well — a horizontal
+                                    // swipe on a card moved nothing. Both axes are allowed here;
+                                    // overscroll-behavior: contain still stops the gesture
+                                    // chaining out to the page behind the sheet.
+                                    touchAction: 'pan-x pan-y',
                                     paddingBottom: 'env(safe-area-inset-bottom)',
                                     boxSizing: 'border-box',
                                 }}
