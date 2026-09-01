@@ -118,7 +118,7 @@
         "id": "lagunachurince_5dec2025",
         "url": "https://geoml-fused.s3.us-west-2.amazonaws.com/images/photogrammetry_outputs/demo_5dec2025_lagunachurince_PL_CuatroCienegas_Dia7_Mavic3Pro_T3/lagunachurince_5dec2025_Dia7_T3_3dtiles_cesium_v1p0/tileset.json",
         "positionz": 890,
-        "hide": false
+        "hide": true
     },
     {
         "id": "playitas_5dec2025",
