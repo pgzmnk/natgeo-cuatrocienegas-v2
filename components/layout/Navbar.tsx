@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import { motion } from 'motion/react';
 import { PrismicNextImage } from '@prismicio/next';
 import TransitionLink from '@/animations/TransitionLink';
 import LanguageSwitch from '@/components/LanguageSwitch';
@@ -28,6 +27,17 @@ const Navbar: React.FC<NavbarProps> = ({ settings }) => {
     const isMapPage = isMapSegment(pathSegments[1]);
 
     // The header renders visible, with no entrance animation and no hide-on-scroll.
+    // It is a plain <header>: it was still a <motion.header> carrying nothing but
+    // a className, which is a framer component doing no animation at all.
+    //
+    // The yellow banner below had the ORIGINAL form of the bug this comment
+    // describes, and kept it. framer server-renders a component's `initial`
+    // variant, so the banner shipped as
+    //   style="opacity:0;transform:translateY(-50px)"
+    // on a fixed top-0 element — the pre-launch email CTA was invisible until
+    // hydration finished, and invisible forever without JS. It is now a plain
+    // div with a CSS keyframe (.banner-drop, globals.css) whose resting state is
+    // the visible one. With those two gone, this file no longer imports framer.
     //
     // It previously carried initial={{y:-100,opacity:0}} and derived its visible
     // state entirely from framer's animate prop. Measured on a production build,
@@ -55,11 +65,8 @@ const Navbar: React.FC<NavbarProps> = ({ settings }) => {
         <>
             {/* Yellow banner - only on home page */}
             {isHomePage && (
-                <motion.div 
-                    className="fixed top-0 left-0 w-full bg-[#FFCC00] text-black text-center py-2.5 md:py-3 px-4 z-[var(--z-nav-banner)] border-b border-black/20"
-                    initial={{ y: -50, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    transition={{ duration: 0.6, ease: "easeOut" }}
+                <div
+                    className="banner-drop fixed top-0 left-0 w-full bg-[#FFCC00] text-black text-center py-2.5 md:py-3 px-4 z-[var(--z-nav-banner)] border-b border-black/20"
                 >
                     <a
                         href="https://airtable.com/appAuVrP3bg7wy7Pk/pag8u2USGXWyWdfu9/form"
@@ -71,10 +78,10 @@ const Navbar: React.FC<NavbarProps> = ({ settings }) => {
                             ? 'Unete a la lista de espera por email para recibir una notificacion cuando lancemos el sitio'
                             : 'Join email waitlist to get notified when the site launches'}
                     </a>
-                </motion.div>
+                </div>
             )}
             
-            <motion.header className={`fixed inset-x-4 w-auto py-3 md:py-6 pl-3 lg:pl-6 pr-6 lg:pr-12 z-[var(--z-nav)] ${isHomePage ? 'top-8 md:top-10' : 'top-2 md:top-4'} ${isMapPage ? 'pointer-events-none' : ''}`} >
+            <header className={`fixed inset-x-4 w-auto py-3 md:py-6 pl-3 lg:pl-6 pr-6 lg:pr-12 z-[var(--z-nav)] ${isHomePage ? 'top-8 md:top-10' : 'top-2 md:top-4'} ${isMapPage ? 'pointer-events-none' : ''}`} >
                 <nav className="flex items-center justify-between w-full gap-4">
                 <TransitionLink href={`/${locale}`} className={`flex items-center focus:outline-none ${isMapPage ? 'pointer-events-none select-none opacity-0' : ''} ${settings.data.site_logo?.url ? 'pointer-events-none opacity-0' : ''}`} aria-label={`${settings.data.site_title} - Home`} aria-hidden={settings.data.site_logo?.url ? true : undefined} tabIndex={settings.data.site_logo?.url ? -1 : undefined}>
                     {settings.data.site_logo?.url ? (
@@ -126,7 +133,7 @@ const Navbar: React.FC<NavbarProps> = ({ settings }) => {
                     )}
                 </div>
             </nav>
-        </motion.header>
+        </header>
 
             {/* Map-only floating home button in topmost layer */}
             {!isHomePage && isMapPage && (
