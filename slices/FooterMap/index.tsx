@@ -63,17 +63,10 @@ const footerContent = {
     visitMapHintLines: ["Dive into", "each site's", "story"] as const,
     unfurlMap: "Unfurl Map",
     unfurlMapAria: "Unfurl map — open the full map",
-    privacyTitle: "PRIVACY POLICY & LEGAL",
-    termsOfUse: "Terms of Use",
-    privacyPolicy: "Privacy Policy",
-    cookieSettings: "Cookies Settings",
-    termsUrl: "https://disneytermsofuse.com/spanish-latin-american/",
-    privacyUrl: "https://privacy.thewaltdisneycompany.com/en/privacy-policy/",
-    cookiesUrl:
-      "https://privacy.thewaltdisneycompany.com/en/privacy-controls/online-tracking-and-advertising/",
-    copyright1: "Copyright © 2025 National Geographic Society",
-    copyright2:
-      "Copyright © 2025 National Geographic Partners, LLC. All rights reserved",
+    grantAcknowledgment:
+      "This project was supported by a grant from the National Geographic Society.",
+    independentSiteNote:
+      "cienegas.org is an independent project site and is not operated by National Geographic.",
   },
   es: {
     visitMapHintLines: [
@@ -83,18 +76,10 @@ const footerContent = {
     ] as const,
     unfurlMap: "Desplegar mapa",
     unfurlMapAria: "Desplegar el mapa — abrir el mapa completo",
-    privacyTitle: "POLÍTICA DE PRIVACIDAD Y LEGAL",
-    termsOfUse: "Términos de Uso",
-    privacyPolicy: "Política de Privacidad",
-    cookieSettings: "Configuración de Cookies",
-    termsUrl: "https://disneytermsofuse.com/spanish-latin-american/",
-    privacyUrl:
-      "https://privacy.thewaltdisneycompany.com/es-es/politica-de-privacidad/",
-    cookiesUrl:
-      "https://privacy.thewaltdisneycompany.com/en/privacy-controls/online-tracking-and-advertising/",
-    copyright1: "Copyright © 2025 National Geographic Society",
-    copyright2:
-      "Copyright © 2025 National Geographic Partners, LLC. Todos los derechos reservados",
+    grantAcknowledgment:
+      "Este proyecto contó con el apoyo de una beca de la National Geographic Society.",
+    independentSiteNote:
+      "cienegas.org es un sitio independiente del proyecto y no es operado por National Geographic.",
   },
 };
 
@@ -385,86 +370,7 @@ const FooterMap: FC<FooterMapProps> = ({ slice }) => {
             />
           </div>
 
-          {/* Privacy & Legal */}
-          <div style={{ marginBottom: "1.5rem" }}>
-            <h3
-              style={{
-                color: "#ffffff",
-                fontWeight: "bold",
-                fontSize: "0.75rem",
-                letterSpacing: "0.1em",
-                marginBottom: "1rem",
-              }}
-            >
-              {content.privacyTitle}
-            </h3>
-            <nav
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                gap: "0.5rem 1rem",
-                justifyContent: "center",
-              }}
-            >
-              <a
-                href={content.termsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  color: "rgba(255,255,255,0.8)",
-                  fontSize: "0.875rem",
-                  textDecoration: "none",
-                  // 14px text gave a 21px-tall target. Grow the box, not the type.
-                  display: "inline-flex",
-                  alignItems: "center",
-                  minHeight: "44px",
-                  padding: "0 0.75rem",
-                  touchAction: "manipulation",
-                }}
-              >
-                {content.termsOfUse}
-              </a>
-              <a
-                href={content.privacyUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  color: "rgba(255,255,255,0.8)",
-                  fontSize: "0.875rem",
-                  textDecoration: "none",
-                  // 14px text gave a 21px-tall target. Grow the box, not the type.
-                  display: "inline-flex",
-                  alignItems: "center",
-                  minHeight: "44px",
-                  padding: "0 0.75rem",
-                  touchAction: "manipulation",
-                }}
-              >
-                {content.privacyPolicy}
-              </a>
-              <a
-                href={content.cookiesUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  color: "rgba(255,255,255,0.8)",
-                  fontSize: "0.875rem",
-                  textDecoration: "none",
-                  cursor: "pointer",
-                  // 14px text gave a 21px-tall target. Grow the box, not the type.
-                  display: "inline-flex",
-                  alignItems: "center",
-                  minHeight: "44px",
-                  padding: "0 0.75rem",
-                  touchAction: "manipulation",
-                }}
-              >
-                {content.cookieSettings}
-              </a>
-            </nav>
-          </div>
-
-          {/* Copyright */}
+          {/* Grant acknowledgment */}
           <div
             style={{
               color: "rgba(255,255,255,0.5)",
@@ -472,8 +378,8 @@ const FooterMap: FC<FooterMapProps> = ({ slice }) => {
               lineHeight: "1.6",
             }}
           >
-            <p>{content.copyright1}</p>
-            <p>{content.copyright2}</p>
+            <p>{content.grantAcknowledgment}</p>
+            <p>{content.independentSiteNote}</p>
           </div>
         </div>
       </div>
