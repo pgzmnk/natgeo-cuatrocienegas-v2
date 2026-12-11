@@ -18,27 +18,13 @@ interface ArticleColors {
 const footerContent = {
     en: {
         ctaButton: 'CONTINUE EXPLORING',
-        privacyTitle: 'PRIVACY POLICY & LEGAL',
-        termsOfUse: 'Terms of Use',
-        privacyPolicy: 'Privacy Policy',
-        cookieSettings: 'Cookies Settings',
-        termsUrl: 'https://disneytermsofuse.com/spanish-latin-american/',
-        privacyUrl: 'https://privacy.thewaltdisneycompany.com/en/privacy-policy/',
-        cookiesUrl: 'https://privacy.thewaltdisneycompany.com/en/privacy-controls/online-tracking-and-advertising/',
-        copyright1: 'Copyright © 2025 National Geographic Society',
-        copyright2: 'Copyright © 2025 National Geographic Partners, LLC. All rights reserved'
+        grantAcknowledgment: 'This project was supported by a grant from the National Geographic Society.',
+        independentSiteNote: 'cienegas.org is an independent project site and is not operated by National Geographic.'
     },
     es: {
         ctaButton: 'CONTINUAR EXPLORANDO',
-        privacyTitle: 'POLÍTICA DE PRIVACIDAD Y LEGAL',
-        termsOfUse: 'Términos de Uso',
-        privacyPolicy: 'Política de Privacidad',
-        cookieSettings: 'Configuración de Cookies',
-        termsUrl: 'https://disneytermsofuse.com/spanish-latin-american/',
-        privacyUrl: 'https://privacy.thewaltdisneycompany.com/es-es/politica-de-privacidad/',
-        cookiesUrl: 'https://privacy.thewaltdisneycompany.com/en/privacy-controls/online-tracking-and-advertising/',
-        copyright1: 'Copyright © 2025 National Geographic Society',
-        copyright2: 'Copyright © 2025 National Geographic Partners, LLC. Todos los derechos reservados'
+        grantAcknowledgment: 'Este proyecto contó con el apoyo de una beca de la National Geographic Society.',
+        independentSiteNote: 'cienegas.org es un sitio independiente del proyecto y no es operado por National Geographic.'
     }
 };
 
@@ -80,9 +66,7 @@ const Footer: React.FC<FooterProps> = ({ locale }) => {
 
     // Use article colors if available, otherwise use default colors
     const footerBg = articleColors.backgroundColor || '#FFFAEC';
-    const headingColor = articleColors.textColor || '#1e3a8a';
-    const linkColor = articleColors.textColor || '#1e3a8a';
-    const copyrightColor = articleColors.textColor ? `${articleColors.textColor}99` : '#6b7280'; // 60% opacity for article text
+    const acknowledgmentColor = articleColors.textColor ? `${articleColors.textColor}99` : '#6b7280'; // 60% opacity for article text
 
     return (
         <footer className="w-full pb-16 pt-[20vh]" style={{ backgroundColor: footerBg }}>
@@ -105,46 +89,10 @@ const Footer: React.FC<FooterProps> = ({ locale }) => {
                     </button>
                 </TransitionLink>
 
-                {/* Privacy & Legal Section */}
-                <div className="mb-12 text-center">
-                    <h3 className="font-bold text-sm tracking-wider mb-6" style={{ color: headingColor }}>
-                        {content.privacyTitle}
-                    </h3>
-                    <nav className="flex flex-col sm:flex-row gap-y-2 sm:gap-y-0 sm:gap-x-8 items-center">
-                        <a
-                            href={content.termsUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center justify-center min-h-[44px] px-3 text-sm hover:underline transition-all"
-                            style={{ color: linkColor }}
-                        >
-                            {content.termsOfUse}
-                        </a>
-                        <a
-                            href={content.privacyUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center justify-center min-h-[44px] px-3 text-sm hover:underline transition-all"
-                            style={{ color: linkColor }}
-                        >
-                            {content.privacyPolicy}
-                        </a>
-                        <a
-                            href={content.cookiesUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center justify-center min-h-[44px] px-3 text-sm hover:underline transition-all cursor-pointer"
-                            style={{ color: linkColor }}
-                        >
-                            {content.cookieSettings}
-                        </a>
-                    </nav>
-                </div>
-
-                {/* Copyright Text */}
-                <div className="text-center text-xs leading-relaxed" style={{ color: copyrightColor }}>
-                    <p>{content.copyright1}</p>
-                    <p>{content.copyright2}</p>
+                {/* Grant acknowledgment */}
+                <div className="text-center text-xs leading-relaxed" style={{ color: acknowledgmentColor }}>
+                    <p>{content.grantAcknowledgment}</p>
+                    <p>{content.independentSiteNote}</p>
                 </div>
             </div>
         </footer>
